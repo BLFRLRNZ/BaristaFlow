@@ -3,16 +3,18 @@ let raf = 0;
 function bump() { S.ver++; schedule(); notifSoon(); }
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
 function paint() { renderChrome(); renderMain(); refreshSheets(); }
-const VIEWS = {oggi: vOggi, banco: vBanco, produzione: vProduzione, schede: vSchede, magazzino: vMagazzino, acquisti: vAcquisti, prezzi: vPrezzi, fornitori: vFornitori, impostazioni: vImpostazioni};
-const TITOLI = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: "Prezzi d'acquisto", fornitori: 'Fornitori', impostazioni: 'Impostazioni'};
+const VIEWS = {oggi: vOggi, banco: vBanco, produzione: vProduzione, schede: vSchede, magazzino: vMagazzino, acquisti: vAcquisti, prezzi: vPrezzi, fornitori: vFornitori, impostazioni: vImpostazioni, haccp: vHaccp};
+const TITOLI = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: "Prezzi d'acquisto", fornitori: 'Fornitori', impostazioni: 'Impostazioni', haccp: 'Registro HACCP'};
 const TAB = {schede: 'produzione', prezzi: 'acquisti', fornitori: 'acquisti'};
 const route = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'oggi'; };
 
 function renderChrome() {
-  const r = route(), tab = TAB[r] || r;
+  // il registro HACCP ha la sua sezione quando è attivo; spento, si apre da Impostazioni
+  const r = route(), hc = hcOn(), tab = r === 'haccp' && !hc ? 'impostazioni' : TAB[r] || r;
   $$('#tabs a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#tabs a[data-tab=banco]').hidden = !vendite();
-  const cl = $('#cfgLink'); if (r === 'impostazioni') cl.setAttribute('aria-current', 'page'); else cl.removeAttribute('aria-current');
+  $('#tabs a[data-tab=haccp]').hidden = !hc; $('#tabs').classList.toggle('t5', hc);   // cinque sezioni: sul telefono il + si stacca dalla barra
+  const cl = $('#cfgLink'); if (tab === 'impostazioni') cl.setAttribute('aria-current', 'page'); else cl.removeAttribute('aria-current');
   const sub = cfg().nome || 'Banco e laboratorio';
   $('#bizName').textContent = sub; $('#bizName2').textContent = sub;
   $('#tbTitle').textContent = TITOLI[r];
@@ -214,6 +216,7 @@ function vOggi() {
     ${servNote()}
     ${sample && S.mode === 'local' ? '' : modeNote()}
     ${sample ? demoBanner() : primiPassi()}
+    ${haccpCard()}
     <div class="tiles">${tile('red', exp.length, 'Lotti scaduti da smaltire', 'scaduti', IC.alert)}${tile('amb', soon.length, w === 1 ? 'In scadenza entro domani' : `In scadenza entro ${w} giorni`, 'scadenza', IC.clock)}${tile('amb', under.length, 'Articoli sotto scorta', 'scorta', IC.box)}${tile('amb', rincari.length, 'Rincari recenti', 'rincari', IC.trend)}</div>
     <h2 id="da-controllare"><span>${F ? `Da fare: ${FT[F].toLowerCase()}` : 'Da fare'}</span>${F ? '<button type="button" class="lnk" data-act="todo-tutto">Mostra tutto</button>' : ''}</h2>
     <div class="todo" id="todo">${todo}</div>
@@ -474,6 +477,7 @@ function vImpostazioni() {
       <p class="hint" style="margin:-4px 0 14px">L'IVA serve solo a calcolare il food cost sul prezzo di vendita. In «Oggi» compare un avviso quando un prodotto comprato negli ultimi 30 giorni costa più della soglia rispetto all'acquisto precedente.</p>
       <button type="submit" class="btn pri w">Salva impostazioni</button>
     </div></div></form>
+    ${haccpSetCard()}
     ${temaCard()}
     ${postaCard()}
     ${claudeCard()}

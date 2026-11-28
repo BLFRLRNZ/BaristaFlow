@@ -1,0 +1,441 @@
+{
+ "tipo": "registro-haccp",
+ "versione": 1,
+ "registro": {
+  "attivo": true,
+  "ditta": "Bar di prova di Mario Rossi",
+  "edizione": "2024-03-01",
+  "revisione": "02",
+  "dataRevisione": "2025-09-15",
+  "allegatoPulizie": "2",
+  "allegatoTemperature": "8",
+  "pulizie": [
+   {
+    "id": "p1",
+    "nome": "Piano Caldo",
+    "num": "1",
+    "freq": "DU",
+    "scheda": 1
+   },
+   {
+    "id": "p2",
+    "nome": "Vetrina espositiva",
+    "num": "2",
+    "freq": "G",
+    "scheda": 1
+   },
+   {
+    "id": "p3",
+    "nome": "Banco bar",
+    "num": "3",
+    "freq": "DU",
+    "scheda": 1
+   },
+   {
+    "id": "p5",
+    "nome": "Produttrice Ghiaccio",
+    "num": "5",
+    "freq": "G",
+    "scheda": 1
+   },
+   {
+    "id": "p6",
+    "nome": "Vetrina refrigerata",
+    "num": "6",
+    "freq": "G",
+    "scheda": 1
+   },
+   {
+    "id": "p7",
+    "nome": "Banco Gelato",
+    "num": "7",
+    "freq": "G",
+    "scheda": 1
+   },
+   {
+    "id": "p8",
+    "nome": "Banco Refrigerato",
+    "num": "8",
+    "freq": "S",
+    "scheda": 1
+   },
+   {
+    "id": "p9",
+    "nome": "Trita Ghiaccio",
+    "num": "9",
+    "freq": "DU",
+    "scheda": 1
+   },
+   {
+    "id": "p10",
+    "nome": "Granitore Crema Caffè",
+    "num": "10",
+    "freq": "G",
+    "scheda": 1
+   },
+   {
+    "id": "p11",
+    "nome": "Granitore",
+    "num": "11",
+    "freq": "G",
+    "scheda": 2
+   },
+   {
+    "id": "p12",
+    "nome": "Bibiteria Frigo",
+    "num": "12",
+    "freq": "S",
+    "scheda": 2
+   },
+   {
+    "id": "p13",
+    "nome": "Vetrina Bibite",
+    "num": "13",
+    "freq": "S",
+    "scheda": 2
+   },
+   {
+    "id": "p14",
+    "nome": "Macchina Ginseng",
+    "num": "14",
+    "freq": "G",
+    "scheda": 2
+   },
+   {
+    "id": "p15",
+    "nome": "Macina caffè deca",
+    "num": "15",
+    "freq": "G",
+    "scheda": 2
+   },
+   {
+    "id": "p16",
+    "nome": "Macina caffè",
+    "num": "16",
+    "freq": "G",
+    "scheda": 2
+   },
+   {
+    "id": "p17",
+    "nome": "Macina caffè",
+    "num": "17",
+    "freq": "G",
+    "scheda": 2
+   },
+   {
+    "id": "p18",
+    "nome": "Bollitore",
+    "num": "18",
+    "freq": "DU",
+    "scheda": 2
+   },
+   {
+    "id": "p19",
+    "nome": "Macchina del caffè",
+    "num": "19",
+    "freq": "DU",
+    "scheda": 2
+   },
+   {
+    "id": "p20",
+    "nome": "Frullatore",
+    "num": "20",
+    "freq": "DU",
+    "scheda": 2
+   },
+   {
+    "id": "p21",
+    "nome": "Banco Refrigerato",
+    "num": "21",
+    "freq": "S",
+    "scheda": 3
+   },
+   {
+    "id": "p22",
+    "nome": "Forno",
+    "num": "22",
+    "freq": "DU",
+    "scheda": 3
+   },
+   {
+    "id": "p23",
+    "nome": "Congelatore a pozzetto",
+    "num": "23",
+    "freq": "S",
+    "scheda": 3
+   },
+   {
+    "id": "p24",
+    "nome": "Friggitrice",
+    "num": "24",
+    "freq": "G",
+    "scheda": 3
+   },
+   {
+    "id": "p25",
+    "nome": "Friggitrice",
+    "num": "25",
+    "freq": "G",
+    "scheda": 3
+   },
+   {
+    "id": "p26",
+    "nome": "Piastra",
+    "num": "26",
+    "freq": "DU",
+    "scheda": 3
+   },
+   {
+    "id": "p27",
+    "nome": "Affettatrice",
+    "num": "27",
+    "freq": "DU",
+    "scheda": 3
+   },
+   {
+    "id": "p28",
+    "nome": "Abbattitore",
+    "num": "28",
+    "freq": "G",
+    "scheda": 3
+   },
+   {
+    "id": "p30",
+    "nome": "Forno a microonde",
+    "num": "30",
+    "freq": "DU",
+    "scheda": 3
+   },
+   {
+    "id": "p31",
+    "nome": "Piano Cottura a Gas",
+    "num": "31",
+    "freq": "DU",
+    "scheda": 3
+   },
+   {
+    "id": "p32",
+    "nome": "Piano cottura elettrico",
+    "num": "32",
+    "freq": "DU",
+    "scheda": 4
+   },
+   {
+    "id": "p33",
+    "nome": "Cappa industriale",
+    "num": "33",
+    "freq": "G",
+    "scheda": 4
+   },
+   {
+    "id": "p34",
+    "nome": "Mantecatore gelato",
+    "num": "34",
+    "freq": "DU",
+    "scheda": 4
+   },
+   {
+    "id": "p35",
+    "nome": "Planetaria",
+    "num": "35",
+    "freq": "DU",
+    "scheda": 4
+   },
+   {
+    "id": "p36",
+    "nome": "Planetaria da banco",
+    "num": "36",
+    "freq": "DU",
+    "scheda": 4
+   },
+   {
+    "id": "p37",
+    "nome": "Frullatore",
+    "num": "37",
+    "freq": "DU",
+    "scheda": 4
+   },
+   {
+    "id": "p38",
+    "nome": "Vasetto riscaldatore",
+    "num": "38",
+    "freq": "G",
+    "scheda": 4
+   },
+   {
+    "id": "p39",
+    "nome": "Bilancia",
+    "num": "39",
+    "freq": "DU",
+    "scheda": 4
+   },
+   {
+    "id": "p40",
+    "nome": "Bilancia",
+    "num": "40",
+    "freq": "DU",
+    "scheda": 4
+   },
+   {
+    "id": "p41",
+    "nome": "Bilancia",
+    "num": "41",
+    "freq": "DU",
+    "scheda": 4
+   },
+   {
+    "id": "p42",
+    "nome": "Banco frigo",
+    "num": "42",
+    "freq": "S",
+    "scheda": 5
+   },
+   {
+    "id": "p43",
+    "nome": "Vetrina dolci",
+    "num": "43",
+    "freq": "G",
+    "scheda": 5
+   },
+   {
+    "id": "p44",
+    "nome": "Vasca bagnomaria",
+    "num": "44",
+    "freq": "G",
+    "scheda": 5
+   },
+   {
+    "id": "p45",
+    "nome": "Fry Top",
+    "num": "45",
+    "freq": "DU",
+    "scheda": 5
+   },
+   {
+    "id": "p46",
+    "nome": "Bilancia",
+    "num": "46",
+    "freq": "DU",
+    "scheda": 5
+   },
+   {
+    "id": "pz44",
+    "nome": "Scaffali / Espositori",
+    "num": "",
+    "freq": "G",
+    "scheda": 5
+   },
+   {
+    "id": "pz45",
+    "nome": "Utensili da Bar Pasticceria",
+    "num": "",
+    "freq": "DU",
+    "scheda": 5
+   },
+   {
+    "id": "pz46",
+    "nome": "Pavimenti",
+    "num": "",
+    "freq": "G",
+    "scheda": 5
+   },
+   {
+    "id": "pz47",
+    "nome": "Servizi Igienici Dipendenti",
+    "num": "",
+    "freq": "G",
+    "scheda": 5
+   },
+   {
+    "id": "pz48",
+    "nome": "Servizi Igienici Clienti",
+    "num": "",
+    "freq": "G",
+    "scheda": 5
+   }
+  ],
+  "temperature": [
+   {
+    "id": "t1",
+    "nome": "Piano Caldo",
+    "num": "1",
+    "solito": 40,
+    "limite": 40,
+    "spento": false
+   },
+   {
+    "id": "t6",
+    "nome": "Vetrina refrigerata",
+    "num": "6",
+    "solito": 5,
+    "limite": 5,
+    "spento": false
+   },
+   {
+    "id": "t7",
+    "nome": "Banco gelato",
+    "num": "7",
+    "solito": -14,
+    "limite": -12,
+    "spento": true
+   },
+   {
+    "id": "t8",
+    "nome": "Banco Refrigerato",
+    "num": "8",
+    "solito": 5,
+    "limite": 5,
+    "spento": true
+   },
+   {
+    "id": "t12",
+    "nome": "Bibiteria Frigo",
+    "num": "12",
+    "solito": 5,
+    "limite": 5,
+    "spento": true
+   },
+   {
+    "id": "t13",
+    "nome": "Vetrina Bibite",
+    "num": "13",
+    "solito": 5,
+    "limite": 5,
+    "spento": true
+   },
+   {
+    "id": "t21",
+    "nome": "Banco Refrigerato",
+    "num": "21",
+    "solito": 5,
+    "limite": 5,
+    "spento": false
+   },
+   {
+    "id": "t23",
+    "nome": "Congelatore a pozzetto",
+    "num": "23",
+    "solito": -20,
+    "limite": -18,
+    "spento": false
+   },
+   {
+    "id": "t42",
+    "nome": "Banco frigo",
+    "num": "42",
+    "solito": 5,
+    "limite": 5,
+    "spento": false
+   },
+   {
+    "id": "t43",
+    "nome": "Vetrina dolci",
+    "num": "43",
+    "solito": 5,
+    "limite": 5,
+    "spento": false
+   }
+  ],
+  "persone": []
+ }
+}

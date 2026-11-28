@@ -56,9 +56,15 @@ function pdfDoc() {
   /* testo con la linea di base a y, misurata dall'alto */
   d.text = (x, y, s, size = 10, o = {}) => {
     const b = pdfBytes(s); if (!b.length) return;
-    const w = pdfLargB(b, size, o.bold), xx = o.align === 'right' ? x - w : x;
+    const w = pdfLargB(b, size, o.bold), xx = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
     d.ops.push(`${o.gray != null ? n(o.gray) + ' g ' : ''}BT /${o.bold ? 'F2' : 'F1'} ${n(size)} Tf ${n(xx)} ${n(H - y)} Td ${pdfStr(b)} Tj ET${o.gray != null ? ' 0 g' : ''}`);
   };
+  /* testo girato di un quarto di giro: parte da (x, y) e sale; la linea di base è verticale */
+  d.textR = (x, y, s, size = 8, o = {}) => {
+    const b = pdfBytes(s); if (!b.length) return;
+    d.ops.push(`${o.gray != null ? n(o.gray) + ' g ' : ''}BT /${o.bold ? 'F2' : 'F1'} ${n(size)} Tf 0 1 -1 0 ${n(x)} ${n(H - y)} Tm ${pdfStr(b)} Tj ET${o.gray != null ? ' 0 g' : ''}`);
+  };
+  d.box = (x, y, w, h, lw = .5, gray = 0) => d.ops.push(`${n(gray)} G ${n(lw)} w ${n(x)} ${n(H - y - h)} ${n(w)} ${n(h)} re S`);
   d.line = (x1, y1, x2, y2, gray = 0, lw = .5) => d.ops.push(`${n(gray)} G ${n(lw)} w ${n(x1)} ${n(H - y1)} m ${n(x2)} ${n(H - y2)} l S`);
   d.rect = (x, y, w, h, gray) => d.ops.push(`${n(gray)} g ${n(x)} ${n(H - y - h)} ${n(w)} ${n(h)} re f 0 g`);
   /* paragrafo che va a capo da solo, anche da una pagina all'altra */

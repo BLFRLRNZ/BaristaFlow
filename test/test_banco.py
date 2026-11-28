@@ -147,7 +147,7 @@ with sync_playwright() as p:
     # 8. computer: voce nella barra laterale, riquadro dello scontrino, tastiera
     ctx, pg = newpage(br, mock, 1280, 860, touch=False)
     pg.goto(URL); pg.wait_for_selector("#v-oggi .tiles"); pg.wait_for_timeout(300)
-    side = [x.strip() for x in pg.locator("#tabs a").all_inner_texts()]
+    side = [x.strip() for x in pg.locator("#tabs a:visible").all_inner_texts()]
     check(side == ["Oggi", "Banco", "Produzione", "Magazzino", "Acquisti", "Impostazioni"] and pg.locator("#v-oggi .bk-entry").is_hidden(), f"sul computer il Banco è nella barra laterale {side}")
     pg.locator("#tabs a[data-tab=banco]").click(); pg.wait_for_selector("#v-banco"); pg.wait_for_timeout(500)
     check(pg.locator("#tabs a[data-tab=banco][aria-current=page]").count() == 1 and pg.locator(".bk-side").is_visible(), "voce evidenziata e riquadro dello scontrino di lato")

@@ -282,7 +282,30 @@ const ACT = {
   register: () => { if (!guard()) return; while (stack.length) closeSheet(); if (registered()) clearSample(); else formRegistra(); },
   prova: () => sheetProva(),
   'inv-start': () => { if (guard()) formDocumento(null, {tipo: 'inventario'}); },
-  'primi-hide': () => { lsSet('bf-primi-passi', 'no'); renderMain(); toast('Primi passi nascosti'); }
+  'primi-hide': () => { lsSet('bf-primi-passi', 'no'); renderMain(); toast('Primi passi nascosti'); },
+  // registro HACCP
+  'hc-temp': b => sheetTemp(b.dataset.d),
+  'hc-pul': b => sheetPul(b.dataset.d),
+  'hc-step': b => { const o = sheetOf(b); if (!o) return; const id = b.dataset.id, v = hcNum(o.st.v[id]); o.st.v[id] = fmtIn(r6((v ?? 0) + +b.dataset.d)); o.dirty = true; hcRepaint(o); },
+  'hc-off': b => { const o = sheetOf(b); if (!o) return; o.st.off[b.dataset.id] = !o.st.off[b.dataset.id]; o.dirty = true; hcRepaint(o); },
+  'hc-nc': b => { const o = sheetOf(b); if (!o) return; const id = b.dataset.id; o.st.no[id] = !o.st.no[id]; o.dirty = true; hcRepaint(o); if (o.st.no[id]) $(`#hc-n-${CSS.escape(id)}`, o.el)?.focus({preventScroll: false}); },
+  'hc-chi': b => { const o = sheetOf(b); if (!o) return; o.st.chi = b.dataset.v; o.st.altro = false; hcRepaint(o); },
+  'hc-chi-altro': b => { const o = sheetOf(b); if (!o) return; o.st.altro = true; hcRepaint(o); $('#hc-nuovo', o.el)?.focus(); },
+  'hc-chiuso': () => hcChiuso(true),
+  'hc-aperto': () => hcChiuso(false),
+  'hc-chiuso-g': b => hcChiuso(true, b.dataset.d),
+  'hc-aperto-g': b => hcChiuso(false, b.dataset.d),
+  'hc-giorno': b => sheetHcGiorno(b.dataset.d),
+  'hc-mese': b => { UI.hcMese = hcMeseSposta(hcMeseCorrente(), +b.dataset.d); renderMain(); },
+  'hc-pdf': b => hcScaricaPdf(b.dataset.m),
+  'hc-nuovo': () => hcNuovo(),
+  'hc-attivo': () => hcAttivo(),
+  'hc-edit': () => sheetHcEdit(),
+  'hc-voce': b => formHcVoce(b.dataset.k, b.dataset.id),
+  'hc-voce-del': b => hcVoceDel(b.dataset.k, b.dataset.id),
+  'hc-testa': () => formHcTesta(),
+  'hc-persone': () => formHcPersone(),
+  'hc-persona-via': b => { const o = sheetOf(b); if (!o) return; o.st.persone.splice(+b.dataset.i, 1); o.dirty = true; hcRepaint(o); }
 };
 
 const nb = t => String(t).replace(/\u00a0/g, ' ');
@@ -347,6 +370,7 @@ function onFile(t) {
   else if (t.dataset.file === 'att') { const o = sheetOf(t); if (o) uploadAtt(o, files); }
   else if (t.dataset.file === 'fe') { const o = sheetOf(t); if (o) feAddFiles(o, files); }
   else if (t.dataset.file === 'etichetta') { const o = sheetOf(t); if (o) claudeLeggi(o, {...t.dataset}, files); }
+  else if (t.dataset.file === 'haccp') hcImporta(files[0]);
 }
 async function saveCfg(f) {
   if (!guard()) return;

@@ -43,7 +43,7 @@ with sync_playwright() as p:
     # 3. fuori da claude.ai: dati nel browser, persistono al ricaricamento
     ctx, pg = newpage(br, None)
     pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(300)
-    check("solo in questo browser" in pg.locator("main").inner_text(), "locale: avviso dati nel browser")
+    check("salvati su questo dispositivo" in pg.locator("main").inner_text(), "locale: avviso dati sul dispositivo")
     pg.goto(URL + "#acquisti"); pg.wait_for_selector("#v-acquisti")
     pg.locator("main .btn", has_text="Nuovo fornitore").click()
     pg.fill(".sheet [data-k=nome]", "Forno Rossi")

@@ -8,6 +8,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from archivio import archivio, archivio_js, scrivi
 from mock import MOCK_TEMPLATE
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -106,8 +107,8 @@ def newpage(br, init):
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") else None)
     return ctx, pg
-posta = lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('barista-flow-v1')).impostazioni.posta || null")
-docs = lambda pg, js: pg.evaluate(f"Object.values(JSON.parse(localStorage.getItem('barista-flow-v1')).documenti).filter(d => {js})")
+posta = lambda pg: (archivio(pg).get("impostazioni") or {}).get("posta")
+docs = lambda pg, js: pg.evaluate(archivio_js(f"Object.values(st.documenti || {{}}).filter(d => {js})"))
 top = lambda pg: pg.locator(".sheet-wrap").last
 def toast(pg, text, timeout=15000):
     pg.wait_for_function("t => [...document.querySelectorAll('#toast .toast')].some(x => x.textContent.includes(t))", arg=text, timeout=timeout)

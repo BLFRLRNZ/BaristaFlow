@@ -8,6 +8,8 @@ un bar (5 schede pulizie da 49 voci e 10 temperature), con un nome di fantasia."
 import base64, functools, http.server, io, json, pathlib, re, shutil, socket, subprocess, sys, threading
 import pypdf
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from archivio import archivio, archivio_js, scrivi
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "test" / "screenshot"; SHOTS.mkdir(exist_ok=True)
@@ -36,7 +38,7 @@ def newpage(br, scheme="light"):
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") else None)
     return ctx, pg
-store = lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('barista-flow-v1'))")
+store = archivio
 reg = lambda pg: store(pg)["impostazioni"].get("haccp")
 giorno = lambda pg, d: store(pg).get("haccp", {}).get(d)
 top = lambda pg: pg.locator(".sheet-wrap").last
@@ -293,7 +295,7 @@ with sync_playwright() as p:
     check(pg.locator("#tabs a[data-tab=haccp][aria-current=page]").count() == 1 and pg.locator("#hc-sez").count() == 1, "la sezione si apre ed è evidenziata")
     foto(pg, "11-computer.png")
     pg.locator("#hc-sez [data-act=hc-temp]").click(); pg.wait_for_timeout(300); top(pg).locator("#hc-nuovo").fill("Sandro"); salva(pg)
-    n_giorni = lambda: len(json.loads(pg.evaluate("localStorage.getItem('barista-flow-v1')")).get("haccp", {}))
+    n_giorni = lambda: len(store(pg).get("haccp", {}))
     check(n_giorni() == 1, "un giorno registrato")
     vai(pg, "impostazioni"); pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(REG)); pg.wait_for_timeout(300)
     msg = T(top(pg).inner_text())

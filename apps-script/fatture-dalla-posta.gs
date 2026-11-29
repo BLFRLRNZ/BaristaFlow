@@ -4,7 +4,9 @@
  * - passa a Barista Flow le fatture che arrivano come allegato (XML, P7M, ZIP o PDF)
  *   nella casella Gmail dell'account con cui crei questo script;
  * - manda sul telefono le notifiche di Barista Flow (scadenze, scorte, fatture arrivate),
- *   anche quando l'app è chiusa.
+ *   anche quando l'app è chiusa;
+ * - tiene insieme i dispositivi del bar (telefono, computer, tablet): le modifiche fatte su uno passano da qui
+ *   agli altri, e ogni notte una copia di tutti i dati va nel tuo Google Drive, nella cartella «Barista Flow».
  * Come si installa: in Barista Flow, Impostazioni → Fatture dalla posta.
  */
 
@@ -17,9 +19,9 @@ var RICERCA = 'has:attachment';
 
 var ALLEGATI = /\.(xml|p7m|zip|pdf)$/i;
 var GIORNI = 60;   // non si guarda più indietro di così
-var VERSIONE = 3;
+var VERSIONE = 4;
 
-// La prima volta premi «Esegui» con questa funzione: Google chiede i permessi (Gmail, notifiche, controllo
+// La prima volta premi «Esegui» con questa funzione: Google chiede i permessi (Gmail, Drive, notifiche, controllo
 // ogni 15 minuti) e nel registro compaiono gli allegati che lo script passerebbe all'app.
 function prova() {
   installa();
@@ -27,11 +29,14 @@ function prova() {
   Logger.log('Casella ' + r.casella + ': ' + r.file.length + ' allegati negli ultimi ' + GIORNI + ' giorni');
   r.file.forEach(function (f) { Logger.log(new Date(f.data).toLocaleString() + '  ' + f.nome + '  da ' + f.da); });
   Logger.log('Dispositivi iscritti alle notifiche: ' + (leggi('iscrizioni') || []).length);
+  var x = leggi('sincro');
+  Logger.log(x ? 'Dispositivi sincronizzati: ' + Object.keys(x.dispositivi || {}).length + (x.copia ? '; ultima copia nel Drive del ' + x.copia : '') : 'Drive raggiungibile: ' + DriveApp.getRootFolder().getName());
 }
 
 /* ---------- richieste dell'app ---------- */
 // GET ?k=chiave&dal=… elenca gli allegati; ?op=file&id=… ne scarica uno; ?op=vapid dà la chiave pubblica delle notifiche.
-// POST (testo JSON con k e op): iscrivi, disiscrivi, stato (riepilogo di scadenze e scorte), prova-notifica.
+// POST (testo JSON con k e op): iscrivi, disiscrivi, stato (riepilogo di scadenze e scorte), prova-notifica;
+// per i dispositivi del bar sincro (manda e riceve modifiche), istantanea (tutti i dati, a pagine), sincro-stato, copia-ora.
 function doGet(e) { return rispondi((e && e.parameter) || {}); }
 function doPost(e) {
   var p = {};
@@ -49,6 +54,10 @@ function rispondi(p) {
     else if (p.op === 'disiscrivi') out = disiscrivi(p);
     else if (p.op === 'stato') out = salvaStato(p);
     else if (p.op === 'prova-notifica') out = provaNotifica();
+    else if (p.op === 'sincro') out = sincro(p);
+    else if (p.op === 'istantanea') out = istantanea(p);
+    else if (p.op === 'sincro-stato') out = sincroStato();
+    else if (p.op === 'copia-ora') out = copiaOra();
     else out = elenco(Number(p.dal) || 0);
   } catch (err) {
     out = {ok: false, errore: String((err && err.message) || err)};
@@ -136,6 +145,7 @@ function installa() {
   if (!c) ScriptApp.newTrigger('controllo').timeBased().everyMinutes(15).create();
 }
 function controllo() {
+  if (leggi('sincro')) notte();   // di notte, la copia di tutti i dati nel Drive
   if (!(leggi('iscrizioni') || []).length) return;
   var n = leggi('notifiche') || {}, temi = n.temi || {}, fuso = n.fuso || 'Europe/Rome', ora = new Date();
   var oggi = Utilities.formatDate(ora, fuso, 'yyyy-MM-dd'), hm = Utilities.formatDate(ora, fuso, 'HH:mm');
@@ -229,6 +239,225 @@ function cifra(testo, p256dh, auth, fissi) {   // fissi: chiave effimera e sale 
   var cek = hkdf(sale, ikm, cat(utf8('Content-Encoding: aes128gcm'), [0]), 16);
   var nonce = hkdf(sale, ikm, cat(utf8('Content-Encoding: nonce'), [0]), 12);
   return cat(sale, [0, 0, 16, 0], [65], as, gcm(cek, nonce, cat(utf8(testo), [2])));
+}
+
+/* ---------- dispositivi del bar: le modifiche passano da qui, e ogni notte una copia nel Drive ---------- */
+// Nel Drive, la cartella «Barista Flow»: in «Sincronizzazione» tutti i dati (archivio.json, rifatto ogni notte) e il
+// registro delle modifiche degli ultimi 30 giorni, a pezzi; in «Copie» una copia al giorno nel formato del backup
+// dell'app, che si importa in Impostazioni → Importa backup. Ogni dispositivo tiene tutti i dati: lo script li mette
+// in fila. Per ogni elemento vince la modifica più recente (a parità di ora, quella del dispositivo con il nome dopo).
+var SINC = {pezzo: 250000, risposta: 800000, pagina: 2000, registroGiorni: 30, cancellatiGiorni: 400, copieGiorni: 30, copieMesi: 12, ora: '03:00'};
+
+function indiceSinc() {
+  var x = leggi('sincro');
+  return x && x.epoca ? x : nuovoIndice(x);
+}
+// un indice nuovo (la prima volta, o se i file nel Drive non ci sono più): con un'epoca nuova i dispositivi rimandano tutto
+function nuovoIndice(vecchio) {
+  var v = vecchio || {};
+  // i file rimasti dell'epoca vecchia non servono più
+  (v.pezzi || []).map(function (p) { return p.id; }).concat(v.archivio ? [v.archivio] : []).forEach(function (id) {
+    try { DriveApp.getFileById(id).setTrashed(true); } catch (err) { /* già via */ }
+  });
+  return {epoca: Utilities.getUuid().replace(/-/g, '').slice(0, 12), seq: 0, base: 0, archivio: '', n: 0, byte: 0, pezzi: [],
+    dispositivi: v.dispositivi || {}, cartella: v.cartella || '', dati: v.dati || '', copie: v.copie || '', copia: v.copia || '', copiaT: v.copiaT || 0, copiaByte: v.copiaByte || 0};
+}
+function perso() { return Object.assign(new Error('perso'), {perso: true}); }
+function leggiJson(id) {
+  var f;
+  try { f = DriveApp.getFileById(id); } catch (err) { throw perso(); }
+  if (f.isTrashed()) throw perso();
+  return JSON.parse(f.getBlob().getDataAsString() || 'null');
+}
+function cartellaIn(id, nome, dentro) {
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (err) { /* non c'è più */ } }
+  return dentro ? dentro.createFolder(nome) : DriveApp.createFolder(nome);
+}
+function cartelle(x) {
+  var radice = cartellaIn(x.cartella, 'Barista Flow'); x.cartella = radice.getId();
+  var dati = cartellaIn(x.dati, 'Sincronizzazione', radice); x.dati = dati.getId();
+  var copie = cartellaIn(x.copie, 'Copie', radice); x.copie = copie.getId();
+  return {radice: radice, dati: dati, copie: copie};
+}
+function dopo(t1, d1, t2, d2) { return t1 > t2 || (t1 === t2 && String(d1) > String(d2)); }
+// una modifica dell'app: [raccolta, id, valore (null se cancellato), quando]
+function modificaValida(c) {
+  return Array.isArray(c) && typeof c[0] === 'string' && /^[a-z]{2,30}$/.test(c[0]) && typeof c[1] === 'string' && c[1].length > 0 && c[1].length <= 200
+    && (c[2] === null || (typeof c[2] === 'object' && !Array.isArray(c[2]))) && typeof c[3] === 'number' && isFinite(c[3]);
+}
+
+// in fondo al registro, a pezzi di circa SINC.pezzo byte: [seq, raccolta, id, valore, quando, dispositivo]
+function aggiungi(x, cambi, disp) {
+  var ultimo = x.pezzi.length ? x.pezzi[x.pezzi.length - 1] : null, file = null, voci = [], byte = 0;
+  if (ultimo && ultimo.byte < SINC.pezzo) {
+    try { file = DriveApp.getFileById(ultimo.id); } catch (err) { throw perso(); }
+    if (file.isTrashed()) throw perso();   // la cartella è finita nel cestino: si riparte
+    voci = JSON.parse(file.getBlob().getDataAsString() || '[]') || []; byte = ultimo.byte;
+  }
+  var salva = function () {
+    var testo = JSON.stringify(voci), a = voci[voci.length - 1][0];
+    if (file) { file.setContent(testo); ultimo.a = a; ultimo.byte = testo.length; ultimo.t = Date.now(); return; }
+    var f = cartelle(x).dati.createFile('modifiche-' + voci[0][0] + '.json', testo, 'application/json');
+    x.pezzi.push({id: f.getId(), da: voci[0][0], a: a, byte: testo.length, t: Date.now()});
+  };
+  cambi.forEach(function (c) {
+    var v = [x.seq + 1, c[0], c[1], c[2], c[3], disp], n = JSON.stringify(v).length + 1;
+    if (voci.length && byte + n > SINC.pezzo) { salva(); file = null; ultimo = null; voci = []; byte = 0; }
+    x.seq++; voci.push(v); byte += n;
+  });
+  if (voci.length) salva();
+}
+// le modifiche dopo «da», tranne quelle del dispositivo che chiede: al massimo SINC.risposta byte per volta
+function dalRegistro(x, da, disp) {
+  var out = [], byte = 0, fino = da;
+  for (var i = 0; i < x.pezzi.length; i++) {
+    if (x.pezzi[i].a <= da) continue;
+    var voci = leggiJson(x.pezzi[i].id) || [];
+    for (var j = 0; j < voci.length; j++) {
+      var v = voci[j];
+      if (v[0] <= da) continue;
+      if (v[5] !== disp) {
+        var n = JSON.stringify(v).length;
+        if (out.length && byte + n > SINC.risposta) return {voci: out, fino: fino, altro: true};
+        out.push(v); byte += n;
+      }
+      fino = v[0];
+    }
+  }
+  return {voci: out, fino: x.seq, altro: false};
+}
+
+// manda le modifiche di un dispositivo e gli rende quelle degli altri
+function sincro(p) {
+  var disp = String(p.disp || '');
+  if (!/^[A-Za-z0-9_-]{6,60}$/.test(disp)) return {ok: false, errore: 'dispositivo non valido'};
+  var cambi = (Array.isArray(p.cambi) ? p.cambi : []).filter(modificaValida).slice(0, 5000);
+  return conLock(function () {
+    var x = indiceSinc(), primaVolta = !x.seq && !x.pezzi.length && !x.archivio;
+    try { if (cambi.length) aggiungi(x, cambi, disp); }
+    catch (err) { if (!err.perso) throw err; x = nuovoIndice(x); if (cambi.length) aggiungi(x, cambi, disp); }
+    x.dispositivi[disp] = {nome: String(p.nome || '').slice(0, 40), visto: Date.now()};
+    var tutti = Object.keys(x.dispositivi).sort(function (a, b) { return x.dispositivi[b].visto - x.dispositivi[a].visto; });
+    tutti.slice(20).forEach(function (k) { delete x.dispositivi[k]; });   // restano i 20 visti più di recente
+    var out = {ok: true, epoca: x.epoca, seq: x.seq, base: x.base, ora: Date.now(), presi: cambi.length, dispositivi: x.dispositivi, copia: x.copia || '', copiaT: x.copiaT || 0};
+    // un dispositivo rimasto a un'epoca vecchia riparte da capo (e rimanda tutto: lo decide l'app)
+    var da = p.epoca === x.epoca ? Number(p.da) : 0;
+    if (p.epoca && p.epoca !== x.epoca) out.nuovaEpoca = true;
+    if (!(da >= 0)) da = 0;
+    var primo = x.pezzi.length ? x.pezzi[0].da : x.seq + 1;
+    if (da < x.seq && da + 1 < primo) { out.daCapo = true; out.fino = da; out.voci = []; }   // fermo da troppo: prima tutti i dati
+    else {
+      var r;
+      try { r = dalRegistro(x, da, disp); }
+      catch (err) { if (!err.perso) throw err; x = nuovoIndice(x); out.epoca = x.epoca; out.seq = 0; out.nuovaEpoca = true; r = {voci: [], fino: 0, altro: false}; }
+      out.voci = r.voci; out.fino = r.fino; out.altro = r.altro;
+    }
+    scrivi('sincro', x);
+    if (primaVolta) installa();   // la copia di ogni notte parte dal controllo ogni 15 minuti
+    return out;
+  });
+}
+// tutti i dati come erano a «base», a pagine: per un dispositivo nuovo o fermo da più di 30 giorni
+function istantanea(p) {
+  var x = indiceSinc();
+  if (!x.archivio) return {ok: true, epoca: x.epoca, base: 0, pagina: 0, pagine: 0, voci: []};
+  var a;
+  try { a = leggiJson(x.archivio) || {voci: []}; } catch (err) { if (!err.perso) throw err; return {ok: true, epoca: x.epoca, base: 0, pagina: 0, pagine: 0, voci: [], perso: true}; }
+  var pag = Math.max(0, Math.floor(Number(p.pagina) || 0)), n = SINC.pagina;
+  return {ok: true, epoca: x.epoca, base: a.base, pagina: pag, pagine: Math.ceil(a.voci.length / n), voci: a.voci.slice(pag * n, (pag + 1) * n)};
+}
+function sincroStato() {
+  var x = leggi('sincro');
+  if (!x || !x.epoca) return {ok: true, epoca: '', seq: 0, base: 0, dispositivi: {}};
+  var url = '';
+  try { url = DriveApp.getFolderById(x.cartella).getUrl(); } catch (err) { url = ''; }
+  return {ok: true, epoca: x.epoca, seq: x.seq, base: x.base, n: x.n, byte: x.byte, pezzi: x.pezzi.length, dispositivi: x.dispositivi,
+    copia: x.copia || '', copiaT: x.copiaT || 0, copiaByte: x.copiaByte || 0, cartella: url};
+}
+function copiaOra() {
+  conLock(function () { var x = indiceSinc(); notteFatta(x, true); scrivi('sincro', x); });
+  return sincroStato();
+}
+
+/* --- di notte: tutti i dati in archivio.json, la copia del giorno, i pezzi vecchi del registro e le copie vecchie --- */
+function notte() {
+  conLock(function () { var x = leggi('sincro'); if (x && x.epoca && notteFatta(x, false)) scrivi('sincro', x); });
+}
+function notteFatta(x, subito) {
+  var fuso = (leggi('notifiche') || {}).fuso || 'Europe/Rome', ora = new Date();
+  var oggi = Utilities.formatDate(ora, fuso, 'yyyy-MM-dd'), hm = Utilities.formatDate(ora, fuso, 'HH:mm');
+  if (!subito && (x.copia === oggi || hm < SINC.ora || !x.seq)) return false;
+  var mappa;
+  try { mappa = compatta(x); }
+  catch (err) { if (!err.perso) throw err; var n = nuovoIndice(x); for (var k in n) x[k] = n[k]; return true; }   // i file non ci sono più: i dispositivi rimandano tutto
+  copiaDelGiorno(x, oggi, mappa);
+  pulisciCopie(x, fuso);
+  return true;
+}
+function compatta(x) {
+  var mappa = {}, vivi = 0;
+  if (x.archivio) ((leggiJson(x.archivio) || {}).voci || []).forEach(function (e) { mappa[e[0] + '\u0001' + e[1]] = e; });
+  x.pezzi.forEach(function (p) {
+    if (p.a <= x.base) return;
+    (leggiJson(p.id) || []).forEach(function (v) {
+      if (v[0] <= x.base) return;
+      var k = v[1] + '\u0001' + v[2], e = mappa[k];
+      if (!e || dopo(v[4], v[5], e[3], e[4])) mappa[k] = [v[1], v[2], v[3], v[4], v[5]];
+    });
+  });
+  // dei cancellati resta il segno per più di un anno, perché un dispositivo fermo a lungo non li faccia ricomparire
+  var limite = Date.now() - SINC.cancellatiGiorni * 864e5, voci = [];
+  Object.keys(mappa).forEach(function (k) {
+    var e = mappa[k];
+    if (e[2] == null && e[3] < limite) { delete mappa[k]; return; }
+    voci.push(e); if (e[2] != null) vivi++;
+  });
+  var testo = JSON.stringify({base: x.seq, t: Date.now(), voci: voci});
+  var f = null;
+  if (x.archivio) { try { f = DriveApp.getFileById(x.archivio); if (f.isTrashed()) f = null; } catch (err) { f = null; } }
+  if (f) f.setContent(testo); else x.archivio = cartelle(x).dati.createFile('archivio.json', testo, 'application/json').getId();
+  x.base = x.seq; x.n = vivi; x.byte = testo.length;
+  // i pezzi del registro già dentro archivio.json, più vecchi di 30 giorni, vanno nel cestino
+  var vecchio = Date.now() - SINC.registroGiorni * 864e5;
+  x.pezzi = x.pezzi.filter(function (p) {
+    if (p.a > x.base || p.t >= vecchio) return true;
+    try { DriveApp.getFileById(p.id).setTrashed(true); } catch (err) { /* già via */ }
+    return false;
+  });
+  return mappa;
+}
+// la copia nel formato del backup dell'app: {app, versione, esportato, dati: {raccolta: [elementi con id]}}
+function copiaDelGiorno(x, oggi, mappa) {
+  var dati = {};
+  Object.keys(mappa).forEach(function (k) {
+    var e = mappa[k];
+    if (e[2] == null) return;
+    var v = {}; for (var c in e[2]) v[c] = e[2][c]; v.id = e[1];
+    (dati[e[0]] = dati[e[0]] || []).push(v);
+  });
+  var nome = 'Barista Flow ' + oggi + '.json', testo = JSON.stringify({app: 'barista-flow', versione: 1, esportato: new Date().toISOString(), copia: 'notte', dati: dati});   // senza spazi: occupa meno nel Drive
+  var cartella = cartelle(x).copie, gia = cartella.getFilesByName(nome), f = null;
+  while (!f && gia.hasNext()) { var g = gia.next(); if (!g.isTrashed()) f = g; }
+  if (f) f.setContent(testo); else cartella.createFile(nome, testo, 'application/json');
+  x.copia = oggi; x.copiaT = Date.now(); x.copiaByte = testo.length;
+}
+// restano le copie degli ultimi 30 giorni e, per un anno, la prima di ogni mese
+function pulisciCopie(x, fuso) {
+  var it = cartelle(x).copie.getFiles(), file = [];
+  while (it.hasNext()) {
+    var f = it.next(), m = /^Barista Flow (\d{4}-\d{2}-\d{2})\.json$/.exec(f.getName());
+    if (m && !f.isTrashed()) file.push({f: f, d: m[1]});
+  }
+  file.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+  var primo = {};
+  file.forEach(function (c) { var mese = c.d.slice(0, 7); if (!primo[mese]) primo[mese] = c.d; });
+  var giorni = Utilities.formatDate(new Date(Date.now() - SINC.copieGiorni * 864e5), fuso, 'yyyy-MM-dd');
+  var mesi = Utilities.formatDate(new Date(Date.now() - SINC.copieMesi * 31 * 864e5), fuso, 'yyyy-MM-dd').slice(0, 7);
+  file.forEach(function (c) {
+    if (c.d > giorni) return;
+    if (primo[c.d.slice(0, 7)] === c.d && c.d.slice(0, 7) > mesi) return;
+    c.f.setTrashed(true);
+  });
 }
 
 /* ---------- archivio dello script ---------- */

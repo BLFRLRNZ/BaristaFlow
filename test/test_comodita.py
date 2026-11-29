@@ -191,7 +191,7 @@ try:
         reg = pg.evaluate("navigator.serviceWorker.ready.then(r => !!r.active)")
         check(reg, "lavoro senza rete attivo (service worker)")
         pg.reload(); pg.wait_for_selector("#v-oggi")
-        check("solo in questo browser" in pg.locator("main").inner_text(), "fuori da claude.ai i dati restano nel browser")
+        check("salvati su questo dispositivo" in pg.locator("main").inner_text(), "fuori da claude.ai i dati restano sul dispositivo")
         br.close()
 finally:
     srv.terminate()

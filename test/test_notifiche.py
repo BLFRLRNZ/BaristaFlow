@@ -88,7 +88,7 @@ with sync_playwright() as p:
     pg.locator("#notifiche .btn", has_text="Collega lo script di Google").click(); pg.wait_for_timeout(350)
     t = top(pg); t.locator("[data-act=posta-copia]").click(); toast(pg, "Script copiato")
     copiato = pg.evaluate("navigator.clipboard.readText()")
-    check("var VERSIONE = 3;" in copiato and "__CHIAVE__" not in copiato, "lo script copiato dall'app è quello con le notifiche, con la chiave")
+    check("var VERSIONE = 4;" in copiato and "__CHIAVE__" not in copiato, "lo script copiato dall'app è quello con le notifiche, con la chiave")
     g("/__script", copiato)   # incollato e pubblicato su Google
     t.locator("[data-k=url]").fill(SCRIPT_URL); t.locator("[data-act=save]").click()
     toast(pg, "Posta collegata: fatture.bar@gmail.com"); pg.wait_for_timeout(400)

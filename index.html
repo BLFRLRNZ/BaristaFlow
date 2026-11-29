@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="ef24b0d13709">
+<meta name="barista-versione" content="95d56a5f99e0">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -249,6 +249,12 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .note{display:flex;gap:10px;align-items:flex-start;background:var(--surf);border-radius:14px;padding:12px 14px;font-size:14.5px;color:var(--ink2);margin:0 0 16px;box-shadow:var(--ring)}
 .note.warn{background:var(--ambbg);color:var(--amb);box-shadow:none}
 .note.bad{background:var(--redbg);color:var(--red);box-shadow:none}
+.note.ok{background:var(--goodbg);color:var(--good);box-shadow:none}.note.ok b{color:inherit;font-weight:650}
+.note .btn.sm{display:inline-flex;margin:8px 0 0;color:var(--ink);vertical-align:middle}
+.sinc-disp{list-style:none;margin:2px 0 12px;padding:0;display:grid;gap:6px}
+.sinc-disp li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 12px;border-radius:11px;background:var(--surf2);font-size:14.5px}
+.sinc-disp li>span:last-child{color:var(--ink3);font-size:13.5px;white-space:nowrap}
+.sinc-disp li .n{color:var(--ink2)}.sinc-disp li .n b{color:var(--ink);font-weight:600}
 /* abbonamento e avvisi di chi gestisce il servizio, in cima a Oggi */
 .note.serv b,.note.avviso b{color:inherit;font-weight:650}
 .note.avviso{align-items:center;color:var(--ink)}
@@ -855,37 +861,306 @@ const cfg = () => {
 const vendite = () => cfg().vendite;
 const soloAcquisti = a => a?.categoria === 'rivendita' && !vendite();
 
-/* archivio locale: usato fuori da claude.ai (dati nel browser) o in prova (dati in memoria) */
-function localDB(key) {
-  let store = {};
-  if (key) { try { store = JSON.parse(lsGet(key) || '{}') || {}; } catch { store = {}; } }
+/* ---------- archivio locale: fuori da claude.ai i dati stanno sul dispositivo ----------
+   I dati si tengono in memoria, come li vuole l'app (raccolte → documenti), e ogni modifica si salva subito:
+   in IndexedDB, il database del browser, un documento alla volta; dove IndexedDB non c'è, nel localStorage
+   (al massimo 5 MB, riscritto tutto a ogni modifica); in prova, da nessuna parte. */
+const ARCHIVIO = {tipo: '', persistente: null, pieno: false, sincro: null, dopoScrittura: null};   // dove sta l'archivio, se il browser lo protegge, se lo spazio è finito, la sincronizzazione
+const errSpazio = e => (e?.name === 'QuotaExceededError' || e?.code === 22 || e?.code === 1014) ? Object.assign(new Error('archivio pieno'), {code: 'quota_exceeded'}) : e;
+function memDB(store, salva, nuovi) {
   const subs = {};
-  const save = () => { if (key) lsSet(key, JSON.stringify(store)); };
   const snap = c => {
     const docs = Object.entries(store[c] || {}).map(([id, v]) => ({id, exists: true, data: () => v, metadata: {fromCache: false, hasPendingWrites: false}}));
     return {docs, size: docs.length, empty: !docs.length, docChanges: () => [], metadata: {fromCache: false, hasPendingWrites: false}};
   };
   const emit = c => setTimeout(() => (subs[c] || []).forEach(f => f(snap(c))), 0);
+  const metti = (c, id, v) => { if (v === undefined) { if (store[c]) delete store[c][id]; } else (store[c] ||= {})[id] = v; };
+  /* la memoria cambia subito e il salvataggio parte nello stesso momento. Se non riesce (spazio finito) si torna a quello
+     che c'è davvero nell'archivio, così l'app non mostra dati che alla prossima apertura non ci sarebbero più */
+  async function scrivi(ops) {
+    const prima = ops.map(([c, id]) => store[c]?.[id]);
+    const dopo = ops.map(([c, id, v]) => { const x = v == null ? undefined : clone(v); metti(c, id, x); return x; });
+    const cols = [...new Set(ops.map(o => o[0]))];
+    cols.forEach(emit);
+    try { await salva(ops.map(([c, id], i) => [c, id, dopo[i] ?? null]), prima); }
+    catch (e) {
+      ops.forEach(([c, id], i) => { if (store[c]?.[id] === dopo[i]) metti(c, id, prima[i]); });   // se nel frattempo non l'ha già cambiato un'altra modifica
+      cols.forEach(emit);
+      if (e?.code === 'quota_exceeded' && !ARCHIVIO.pieno) { ARCHIVIO.pieno = true; bump(); }
+      throw e;
+    }
+    if (ARCHIVIO.pieno) { ARCHIVIO.pieno = false; bump(); }
+  }
+  const cambia = cambi => { cambi.forEach(([c, id, v]) => metti(c, id, v ?? undefined)); [...new Set(cambi.map(o => o[0]))].forEach(emit); };
+  // modifiche fatte in un'altra scheda dello stesso browser
+  nuovi?.(cambia);
   return {
     collection(c) {
       return {
         onSnapshot(next) { (subs[c] ||= []).push(next); emit(c); return () => { subs[c] = subs[c].filter(f => f !== next); }; },
         doc(id) {
           return {
-            async set(v) { (store[c] ||= {})[id] = clone(v); save(); emit(c); },
-            async delete() { if (store[c]) delete store[c][id]; save(); emit(c); },
+            set: async v => scrivi([[c, id, v]]),
+            delete: async () => scrivi([[c, id, null]]),
             async get() { const v = store[c]?.[id]; return {id, exists: !!v, data: () => v}; }
           };
         }
       };
     },
-    /* tante scritture insieme, salvate una volta sola */
-    async bulk(ops) {
-      for (const [c, id, v] of ops) { if (v == null) { if (store[c]) delete store[c][id]; } else (store[c] ||= {})[id] = clone(v); }
-      save(); [...new Set(ops.map(o => o[0]))].forEach(emit);
-    }
+    /* tante scritture insieme, salvate in un colpo solo */
+    bulk: async ops => scrivi(ops),
+    /* modifiche arrivate dagli altri dispositivi, già nell'archivio: un elemento cambiato qui nel frattempo resta com'è,
+       perché la modifica fatta qui è più recente (rif: com'era in memoria prima di salvarle) */
+    fuori(cambi, rif) { cambia(rif ? cambi.filter(([c, id]) => store[c]?.[id] === rif.get(c + '\u0001' + id)) : cambi); },
+    rif: keys => new Map(keys.map(([c, id]) => [c + '\u0001' + id, store[c]?.[id]])),
+    tutto(nuovo) { for (const c of Object.keys(store)) delete store[c]; Object.assign(store, nuovo); for (const c of COLS) emit(c); },
+    leggi: (c, id) => store[c]?.[id],
+    store: () => store
   };
 }
+/* nel localStorage (key) o solo in memoria (null). Il localStorage pieno ora si fa sentire, invece di perdere i dati in silenzio */
+function localDB(key) {
+  let store = {};
+  if (key) { try { store = JSON.parse(lsGet(key) || '{}') || {}; } catch { store = {}; } }
+  return memDB(store, async () => { if (!key) return; try { localStorage.setItem(key, JSON.stringify(store)); } catch (e) { throw errSpazio(e); } });
+}
+
+/* --- IndexedDB: l'archivio «barista-flow». Nella tabella «dati» gli elementi, con chiave [raccolta, id] (in «_meta» i
+   segni dell'archivio stesso); nella tabella «sinc», per la sincronizzazione, di ogni elemento quando è cambiato
+   (t, ora dello script), su quale dispositivo (d) e se è ancora da mandare (inv: 0) --- */
+const IDB_NOME = 'barista-flow', IDB_TAB = 'dati', IDB_SINC = 'sinc', IDB_META = '_meta';
+function idbApri(versione) {
+  return new Promise((ok, ko) => {
+    let r;
+    try { r = versione ? indexedDB.open(IDB_NOME, versione) : indexedDB.open(IDB_NOME); } catch (e) { ko(e); return; }
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains(IDB_TAB)) d.createObjectStore(IDB_TAB);
+      if (!d.objectStoreNames.contains(IDB_SINC)) d.createObjectStore(IDB_SINC).createIndex('inv', 'inv');
+    };
+    r.onsuccess = () => {
+      const db = r.result;
+      // manca una tabella (archivio di una versione precedente, o con quel nome ma creato a metà): si aggiunge con la versione dopo
+      if (![IDB_TAB, IDB_SINC].every(n => db.objectStoreNames.contains(n))) { const v = db.version + 1; db.close(); idbApri(v).then(ok, ko); return; }
+      ok(db);
+    };
+    r.onerror = () => ko(r.error || new Error('indexedDB'));
+  });
+}
+/* la connessione si può perdere (su iPhone succede dopo tanto tempo in sottofondo): alla prima scrittura che non va si riapre */
+function idbConn(db) {
+  let cur = null, apre = null;
+  const segui = d => { d.onversionchange = () => { d.close(); if (cur === d) cur = null; }; d.onclose = () => { if (cur === d) cur = null; }; return (cur = d); };
+  segui(db);
+  return {
+    db: () => cur || (apre ||= idbApri().then(segui).finally(() => { apre = null; })),
+    perdi: () => { try { cur?.close(); } catch { /* già chiusa */ } cur = null; }
+  };
+}
+const idbFine = (t, ko) => { t.onerror = t.onabort = () => ko(errSpazio(t.error || new Error('indexedDB'))); };
+function idbTutto(db) {
+  return new Promise((ok, ko) => {
+    const t = db.transaction(IDB_TAB, 'readonly'), s = t.objectStore(IDB_TAB), kk = s.getAllKeys(), vv = s.getAll();
+    t.oncomplete = () => { const out = {}; kk.result.forEach((k, i) => { (out[k[0]] ||= {})[k[1]] = vv.result[i]; }); ok(out); };
+    idbFine(t, ko);
+  });
+}
+function idbLeggi(db, keys) {   // solo alcuni documenti: quelli cambiati in un'altra scheda
+  return new Promise((ok, ko) => {
+    const t = db.transaction(IDB_TAB, 'readonly'), s = t.objectStore(IDB_TAB), rr = keys.map(k => s.get(k));
+    t.oncomplete = () => ok(keys.map((k, i) => [k[0], k[1], rr[i].result ?? null]));
+    idbFine(t, ko);
+  });
+}
+function idbScrivi(db, ops, meta = []) {   // tutto o niente: una sola transazione, finita quando è sul disco
+  return new Promise((ok, ko) => {
+    let t;
+    try {
+      t = db.transaction(meta.length ? [IDB_TAB, IDB_SINC] : IDB_TAB, 'readwrite', {durability: 'strict'});
+      const s = t.objectStore(IDB_TAB);
+      for (const [c, id, v] of ops) v == null ? s.delete([c, id]) : s.put(v, [c, id]);
+      // la versione nuova di un elemento viene sempre dopo quella che c'era, anche se l'orologio è tornato indietro
+      if (meta.length) { const m = t.objectStore(IDB_SINC); for (const [c, id, x] of meta) { const g = m.get([c, id]); g.onsuccess = () => { const p = g.result; m.put(p && p.t >= x.t ? {...x, t: p.t + 1} : x, [c, id]); }; } }
+    } catch (e) { try { t?.abort(); } catch { /* già chiusa */ } ko(errSpazio(e)); return; }
+    t.oncomplete = () => ok();
+    idbFine(t, ko);
+  });
+}
+
+/* --- sincronizzazione con gli altri dispositivi del bar (sincro.js): le operazioni sull'archivio --- */
+const sincLocale = (c, id) => c === 'impostazioni' && id === 'posta';   // il collegamento allo script e la posta: di questo dispositivo
+const sincDaMandare = (c, id, v, prima) => !sincLocale(c, id) && !v?.esempio && !(v == null && prima?.esempio);   // gli esempi restano qui
+const dopoSinc = (t1, d1, t2, d2) => t1 > t2 || (t1 === t2 && String(d1) > String(d2));   // la modifica più recente; a pari ora, il dispositivo con il nome dopo
+function idbTx(db, tabelle, modo, fn) {
+  return new Promise((ok, ko) => {
+    let t, out;
+    try { t = db.transaction(tabelle, modo); out = fn(...[].concat(tabelle).map(n => t.objectStore(n))); }
+    catch (e) { try { t?.abort(); } catch { /* già chiusa */ } ko(errSpazio(e)); return; }
+    t.oncomplete = () => ok(typeof out === 'function' ? out() : out);
+    idbFine(t, ko);
+  });
+}
+// le modifiche fatte qui e non ancora mandate (al massimo n), con il valore che hanno adesso: [c, id, v, t, d]
+const idbInAttesa = (db, n) => idbTx(db, [IDB_TAB, IDB_SINC], 'readonly', (dati, sinc) => {
+  const rr = [], q = sinc.index('inv').getAllKeys(0, n);
+  q.onsuccess = () => { for (const k of q.result) rr.push([k, dati.get(k), sinc.get(k)]); };
+  return () => rr.map(([k, a, b]) => [k[0], k[1], a.result ?? null, b.result?.t || 0, b.result?.d || '']);
+});
+const idbContaAttesa = db => idbTx(db, IDB_SINC, 'readonly', sinc => { const q = sinc.index('inv').count(0); return () => q.result; });
+// mandate: non più da mandare, a meno che nel frattempo non siano cambiate di nuovo
+const idbInviati = (db, lista) => idbTx(db, IDB_SINC, 'readwrite', sinc => {
+  for (const [c, id, , t, d] of lista) { const g = sinc.get([c, id]); g.onsuccess = () => { const m = g.result; if (m && m.inv === 0 && m.t === t && m.d === d) sinc.put({...m, inv: 1}, [c, id]); }; }
+});
+// modifiche degli altri dispositivi [c, id, v, t, d]: entrano quelle più recenti di quello che c'è qui; rende quelle entrate
+const idbRemoti = (db, voci) => idbTx(db, [IDB_TAB, IDB_SINC], 'readwrite', (dati, sinc) => {
+  const prese = [];
+  for (const e of voci) {
+    const [c, id, v, t, d] = e;
+    if (sincLocale(c, id) || !COLS.includes(c)) continue;
+    const g = sinc.get([c, id]);
+    g.onsuccess = () => {
+      const m = g.result;
+      if (m && !dopoSinc(t, d, m.t, m.d)) return;
+      if (v == null) dati.delete([c, id]); else dati.put(v, [c, id]);
+      sinc.put({t, d, inv: 1}, [c, id]); prese.push(e);
+    };
+  }
+  return () => prese;
+});
+// tutti i dati del bar al posto di quelli di qui (restano gli elementi di questo dispositivo: tieni)
+const idbSostituisci = (db, voci, tieni) => idbTx(db, [IDB_TAB, IDB_SINC], 'readwrite', (dati, sinc) => {
+  for (const c of COLS) dati.delete(IDBKeyRange.bound([c], [c, []]));
+  sinc.clear();
+  for (const [c, id, v] of tieni) dati.put(v, [c, id]);
+  for (const [c, id, v, t, d] of voci) {
+    if (sincLocale(c, id) || !COLS.includes(c)) continue;
+    if (v != null) dati.put(v, [c, id]);
+    sinc.put({t, d, inv: 1}, [c, id]);
+  }
+});
+// da mandare tutti insieme (la prima volta, o quando lo script è ripartito da capo), con l'ora che hanno, o 0 se non si sa
+const idbSegna = (db, chiavi, disp) => idbTx(db, IDB_SINC, 'readwrite', sinc => {
+  for (const [c, id] of chiavi) { const g = sinc.get([c, id]); g.onsuccess = () => sinc.put({t: g.result?.t || 0, d: disp, inv: 0}, [c, id]); }
+});
+// gli elementi cancellati di cui resta il segno: per rimandarli come cancellati
+const idbCancellati = db => idbTx(db, [IDB_TAB, IDB_SINC], 'readonly', (dati, sinc) => {
+  const out = [], q = sinc.getAllKeys();
+  q.onsuccess = () => { for (const k of q.result) { const g = dati.getKey(k); g.onsuccess = () => { if (g.result === undefined) out.push(k); }; } };
+  return () => out;
+});
+const idbMeta = (db, nome, valore) => idbScrivi(db, [[IDB_META, nome, valore]]);
+
+const entro = (p, ms) => new Promise((ok, ko) => { const t = setTimeout(() => ko(new Error('tempo scaduto')), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); ko(e); }); });
+/* apre l'archivio del dispositivo. La prima volta porta in IndexedDB i dati del vecchio archivio nel localStorage,
+   li rilegge per controllare che ci siano tutti e solo allora libera il localStorage. Se IndexedDB non va, resta il localStorage. */
+async function apriArchivio(key) {
+  const altrove = () => {
+    // il browser non lascia salvare niente (per esempio Safari con «Blocca tutti i cookie»): si prova l'app in memoria
+    try { localStorage.getItem(key); } catch { ARCHIVIO.tipo = 'bloccato'; return localDB(null); }
+    // l'archivio era già passato in IndexedDB, che ora non si apre: il localStorage è vuoto, e partire da vuoto
+    // farebbe credere che i dati non ci sono più (e perdere quello che si inserisce): meglio dirlo
+    if (lsGet('bf-archivio') === 'idb' && !lsGet(key)) { ARCHIVIO.tipo = 'errore'; return localDB(null); }
+    ARCHIVIO.tipo = 'ls'; return localDB(key);
+  };
+  let c = null;
+  try { c = typeof indexedDB === 'undefined' ? null : indexedDB; } catch { c = null; }   // anche solo nominarlo può essere vietato
+  if (!c) return altrove();
+  const apre = idbApri().then(async d => { try { return [d, await idbTutto(d)]; } catch (e) { d.close(); throw e; } });
+  let db, st;
+  try { [db, st] = await entro(apre, 10000); }
+  catch { apre.then(([d]) => d.close(), () => {}); return altrove(); }
+  if (!st[IDB_META]?.archivio) {
+    let vecchio = {};
+    try { vecchio = JSON.parse(lsGet(key) || '{}') || {}; } catch { vecchio = {}; }
+    const ops = Object.entries(vecchio).filter(([c, v]) => c !== IDB_META && v && typeof v === 'object')
+      .flatMap(([c, v]) => Object.entries(v).filter(([, d]) => d && typeof d === 'object').map(([id, d]) => [c, id, d]));
+    try {
+      await idbScrivi(db, [...ops, [IDB_META, 'archivio', {versione: 1, creato: Date.now(), dalBrowser: ops.length}]]);
+      st = await idbTutto(db);
+      if (!st[IDB_META]?.archivio || !ops.every(([c, id]) => st[c] && id in st[c])) throw new Error('copia incompleta');
+    } catch { db.close(); return altrove(); }   // qualcosa non torna: si resta nel localStorage, dove i dati ci sono ancora
+  }
+  // da qui il vecchio archivio non serve più, e non va riletto (lo riscriverebbe solo una versione vecchia dell'app)
+  try { localStorage.removeItem(key); } catch { /* niente */ }
+  lsSet('bf-archivio', 'idb');
+  ARCHIVIO.tipo = 'idb';
+  ARCHIVIO.sincro = st[IDB_META]?.sincro || null;
+  delete st[IDB_META];
+  const cx = idbConn(db), bc = typeof BroadcastChannel === 'function' ? new BroadcastChannel('barista-flow-archivio') : null;
+  const conn = async () => { let d = cx.db(); if (d.then) d = await d; return d; };
+  const avvisa = msg => { try { bc?.postMessage(msg); } catch { /* le altre schede si aggiornano alla prossima apertura */ } };
+  const m = memDB(st, async (ops, prima) => {
+    // con la sincronizzazione accesa (o in pausa) ogni modifica fatta qui si segna da mandare, con l'ora dello script
+    const sx = ARCHIVIO.sincro, meta = sx?.traccia ? ops.flatMap(([c, id, v], i) => sincDaMandare(c, id, v, prima[i]) ? [[c, id, {t: oraSinc(), d: sx.disp, inv: 0}]] : []) : [];
+    for (let t = 0; ; t++) {
+      try { await idbScrivi(await conn(), ops, meta); break; }
+      catch (e) { if (t || e?.code === 'quota_exceeded') throw e; cx.perdi(); }   // connessione persa: si riapre e si riprova una volta
+    }
+    avvisa(ops.map(([c, id]) => [c, id]));
+    if (meta.length) ARCHIVIO.dopoScrittura?.();
+  });
+  if (bc) bc.onmessage = async e => {
+    try {
+      if (e.data?.tutto) { const nuovo = await idbTutto(await conn()); ARCHIVIO.sincro = nuovo[IDB_META]?.sincro || ARCHIVIO.sincro; delete nuovo[IDB_META]; m.tutto(nuovo); return; }
+      if (e.data?.sincro) { ARCHIVIO.sincro = e.data.sincro; bump(); return; }
+      const kk = (Array.isArray(e.data) ? e.data : []).filter(k => Array.isArray(k) && k.length === 2 && k[0] !== IDB_META);
+      if (kk.length) m.fuori(await idbLeggi(await conn(), kk));
+    } catch { /* alla prossima apertura */ }
+  };
+  // per sincro.js: le operazioni sull'archivio, ciascuna in una transazione, e poi la memoria e le altre schede
+  m.sinc = {
+    inAttesa: async n => idbInAttesa(await conn(), n),
+    contaAttesa: async () => idbContaAttesa(await conn()),
+    inviati: async lista => idbInviati(await conn(), lista),
+    async remoti(voci) {
+      if (!voci.length) return [];
+      const rif = m.rif(voci), prese = await idbRemoti(await conn(), voci);
+      m.fuori(prese, rif); avvisa(prese.map(([c, id]) => [c, id]));
+      return prese;
+    },
+    async sostituisci(voci) {
+      const tieni = [...Object.entries(st)].flatMap(([c, v]) => Object.entries(v || {}).filter(([id]) => sincLocale(c, id)).map(([id, d]) => [c, id, d]));
+      await idbSostituisci(await conn(), voci, tieni);
+      const nuovo = {};
+      for (const [c, id, d] of tieni) (nuovo[c] ||= {})[id] = d;
+      for (const [c, id, v] of voci) if (v != null && !sincLocale(c, id) && COLS.includes(c)) (nuovo[c] ||= {})[id] = v;
+      m.tutto(nuovo); avvisa({tutto: 1});
+    },
+    async segnaTutti(salta) {   // salta: chiavi uguali allo script, che non serve rimandare
+      const chiavi = [];
+      for (const [c, v] of Object.entries(st)) for (const [id, d] of Object.entries(v || {})) if (sincDaMandare(c, id, d) && !salta?.has(c + '\u0001' + id)) chiavi.push([c, id]);
+      const d = await conn();
+      for (const k of await idbCancellati(d)) if (!salta?.has(k[0] + '\u0001' + k[1])) chiavi.push(k);
+      await idbSegna(d, chiavi, ARCHIVIO.sincro?.disp || '');
+      return chiavi.length;
+    },
+    async salva(patch) {   // lo stato della sincronizzazione di questo dispositivo, in «_meta», per tutte le schede
+      ARCHIVIO.sincro = {...(ARCHIVIO.sincro || {}), ...patch};
+      await idbMeta(await conn(), 'sincro', ARCHIVIO.sincro);
+      avvisa({sincro: ARCHIVIO.sincro});
+      return ARCHIVIO.sincro;
+    },
+    async rileggi() { const t = await idbTx(await conn(), IDB_TAB, 'readonly', s => { const g = s.get([IDB_META, 'sincro']); return () => g.result; }); if (t) ARCHIVIO.sincro = t; return ARCHIVIO.sincro; }
+  };
+  return m;
+}
+const oraSinc = () => Date.now() + (+ARCHIVIO.sincro?.scarto || 0);   // l'ora dello script, così i dispositivi si confrontano con lo stesso orologio
+/* chiede al browser di non cancellare l'archivio quando gli serve spazio: da sola una volta al mese, oppure dal pulsante */
+async function archivioProtetto(chiedi) {
+  const sto = navigator.storage;
+  if (S.mode !== 'local' || ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato' || !sto?.persisted) return false;
+  try {
+    let p = await sto.persisted();
+    const mese = new Date().toISOString().slice(0, 7);
+    if (!p && sto.persist && (chiedi || (registered() && lsGet('bf-protezione') !== mese))) { if (!chiedi) lsSet('bf-protezione', mese); p = await sto.persist(); }
+    if (ARCHIVIO.persistente !== p) { ARCHIVIO.persistente = p; bump(); }
+    return p;
+  } catch { return false; }
+}
+/* app aperta nel browser invece che installata: su iPhone e iPad, e in Safari sul Mac, i dati di un sito
+   che non si apre per 7 giorni si possono cancellare; l'app sulla schermata Home no */
+const appInstallata = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const rischioSafari = () => S.mode !== 'local' || ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato' || appInstallata() ? '' : notifIos() ? 'ios' : /^Apple/.test(navigator.vendor || '') && /Macintosh/.test(navigator.userAgent) ? 'mac' : '';
 
 /* ---------- scrittura ---------- */
 async function put(col, id, doc, quiet) {
@@ -912,10 +1187,12 @@ async function del(col, id, quiet) {
 function dbErr(e) {
   const c = e?.code;
   if (c === 'invalid_argument') toast('Salvataggio rifiutato: probabilmente hai solo accesso in lettura.', true);
-  else if (c === 'quota_exceeded') toast("L'archivio è pieno: esporta un backup ed elimina dati vecchi.", true);
+  else if (c === 'quota_exceeded') toast(S.mode !== 'local' ? "L'archivio è pieno: esporta un backup ed elimina dati vecchi."
+    : ARCHIVIO.tipo === 'idb' ? 'Lo spazio sul dispositivo è finito: la modifica non è stata salvata. Libera spazio (foto, video, app che non usi) e riprova.'
+    : "L'archivio del browser è pieno (tiene al massimo 5 MB): la modifica non è stata salvata. Esporta un backup ed elimina dati vecchi.", true);
   else if (c === 'resource_exhausted') toast('Troppe operazioni ravvicinate: riprova tra qualche secondo.', true);
   else if (c === 'revoked') toast("L'accesso ai dati è stato ritirato.", true);
-  else toast('Salvataggio non riuscito. Controlla la connessione e riprova.', true);
+  else toast(S.mode === 'local' ? 'Salvataggio non riuscito: riprova, e se succede ancora chiudi e riapri l’app.' : 'Salvataggio non riuscito. Controlla la connessione e riprova.', true);
 }
 async function pool(items, n, fn) {
   let i = 0;
@@ -1215,7 +1492,13 @@ function renderChrome() {
   $('#bizName').textContent = sub; $('#bizName2').textContent = sub;
   $('#tbTitle').textContent = TITOLI[r];
   const sy = $('#sync'); let t = '', w = false;
-  if (S.mode === 'local') { t = S.roServizio ? 'Sola lettura' : 'Dati nel browser'; w = S.roServizio; }   // abbonamento sospeso: si vede da ogni pagina
+  if (S.mode === 'local') {
+    if (ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato') { t = 'Non salva'; w = true; }
+    else if (S.roServizio) { t = 'Sola lettura'; w = true; }   // abbonamento sospeso: si vede da ogni pagina
+    else if (ARCHIVIO.pieno) { t = 'Spazio finito'; w = true; }
+    else if (sincroOn()) { if (SINC.busy) t = 'Sincronizzo…'; else if (sincCfg().errore) { t = 'Non sincronizzato'; w = true; } else t = sincCfg().ultima ? 'Sincronizzato' : 'Da sincronizzare'; }
+    else t = 'Sul dispositivo';
+  }
   else if (S.mode === 'temp') { t = 'Prova: non salva'; w = true; }
   else if (S.mode === 'cloud') {
     if (S.ro) t = 'Sola lettura';
@@ -1284,9 +1567,18 @@ const av = (content, tone = '') => `<span class="av ${tone}" aria-hidden="true">
 const catIc = c => c === 'rivendita' ? IC.bottle : c === 'imballaggio' ? IC.bag : IC.wheat;
 const sigOf = l => esc(String(l.item?.sigla || autoSigla(l.item?.nome || l.p?.ricettaNome)).slice(0, 4));
 const initials = s => esc(String(s || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?');
-function modeNote() {
+/* quiet: con i dati di esempio si tacciono gli avvisi che riguardano i dati veri */
+function modeNote(quiet) {
   if (S.mode === 'temp') return `<p class="note warn">${IC.alert}<span>In questa vista l'archivio non è disponibile: puoi provare l'app, ma quello che inserisci non viene salvato. Aprila da claude.ai con l'accesso effettuato.</span></p>`;
-  if (S.mode === 'local') return `<p class="note">${IC.info}<span>I dati sono salvati solo in questo browser. Esporta un backup ogni tanto da Impostazioni.</span></p>`;
+  if (S.mode === 'local') {
+    if (ARCHIVIO.tipo === 'errore') return archivioErrore();
+    if (ARCHIVIO.tipo === 'bloccato') return archivioBloccato();
+    if (ARCHIVIO.pieno) return archivioPieno();
+    if (quiet) return '';
+    const rs = safariNota();
+    return rs ? `<p class="note warn" id="nota-safari">${IC.alert}<span>${rs}</span></p>`
+      : `<p class="note">${IC.info}<span>I dati sono salvati su questo dispositivo. Esporta un backup ogni tanto da Impostazioni.</span></p>`;
+  }
   if (S.slow) return `<p class="note warn">${IC.alert}<span>I dati non sono ancora tutti arrivati: quello che vedi potrebbe non essere aggiornato. La pagina si aggiorna da sola.</span></p>`;
   return '';
 }
@@ -1410,7 +1702,8 @@ function vOggi() {
     <div class="acts w deskonly"><button type="button" class="btn pri" data-act="new-prod">${IC.plus}Nuova produzione</button><button type="button" class="btn" data-act="new-doc">${IC.receipt}Registra acquisto</button></div>
     ${vendite() ? `<a class="btn bk-entry mobonly w" href="#banco">${IC.banco}Banco</a>` : ''}</div>
     ${servNote()}
-    ${sample && S.mode === 'local' ? '' : modeNote()}
+    ${lottiDoppiNote()}
+    ${modeNote(sample && S.mode === 'local')}
     ${sample ? demoBanner() : primiPassi()}
     ${haccpCard()}${hcProntoCard()}
     <div class="tiles">${tile('red', exp.length, 'Lotti scaduti da smaltire', 'scaduti', IC.alert)}${tile('amb', soon.length, w === 1 ? 'In scadenza entro domani' : `In scadenza entro ${w} giorni`, 'scadenza', IC.clock)}${tile('amb', under.length, 'Articoli sotto scorta', 'scorta', IC.box)}${tile('amb', rincari.length, 'Rincari recenti', 'rincari', IC.trend)}</div>
@@ -1642,9 +1935,41 @@ function lotCard(c, dis) {
       <div class="lotprev" id="cfg-lprev" aria-live="polite"><span>${IC.tag}${esc(x.t)}</span><b>${esc(lotCode(x.r, iso, lc))}</b></div>
       <p class="hint" style="margin:10px 0 0">Vale per i lotti nuovi: quelli già registrati tengono il loro codice. Con la sigla ogni prodotto ha la sua numerazione, senza si contano tutti insieme. Il numero non si ripete mai: si va avanti dal più alto già usato.</p></div></div>`;
 }
+/* ---------- archivio del dispositivo (fuori da claude.ai) ---------- */
+const archivioErrore = () => `<p class="note warn" id="archivio-errore">${IC.alert}<span>L’archivio di questo dispositivo non si è aperto, perciò ora l’app è vuota e non salva. I dati non sono persi: chiudi l’app e riaprila; se non basta, riavvia il telefono o il computer. <button type="button" class="btn sm" data-act="ricarica">Riprova</button></span></p>`;
+const archivioBloccato = () => `<p class="note warn" id="archivio-bloccato">${IC.alert}<span>Questo browser non lascia salvare dati a Barista Flow (succede con «Blocca tutti i cookie» o in certe finestre private): puoi provare l’app, ma quello che inserisci si perde quando la chiudi. Consenti ai siti di salvare dati e riaprila.</span></p>`;
+const archivioPieno = () => `<p class="note warn" id="archivio-pieno">${IC.alert}<span>${ARCHIVIO.tipo === 'idb' ? 'Lo spazio su questo dispositivo è finito: le ultime modifiche non sono state salvate. Libera spazio (foto, video, app che non usi) e rifalle.' : 'L’archivio del browser è pieno (tiene al massimo 5 MB): le ultime modifiche non sono state salvate. Esporta un backup ed elimina dati vecchi.'}</span></p>`;
+function safariNota() {
+  const r = rischioSafari();
+  if (r === 'ios') return `Su iPhone e iPad usa l’app dalla schermata Home: nel browser, se non la apri per 7 giorni, i dati si possono cancellare. Tocca Condividi, poi «Aggiungi alla schermata Home».${!ownCount() ? '' : sincroOn() ? ' L’app sulla schermata Home parte vuota: lì collega la posta con il link per un altro dispositivo e tocca «Sincronizza questo dispositivo», e i dati arrivano da soli.' : ' L’app sulla schermata Home parte vuota: esporta un backup qui e importalo lì, da Impostazioni.'}`;
+  if (r === 'mac') return 'In Safari, se non apri l’app per 7 giorni, i dati si possono cancellare: sul computer usala con Chrome o Edge (i dati li porti con un backup), oppure aprila almeno una volta alla settimana.';
+  return '';
+}
+let ARCH_PESO = {ver: -1, kb: 0};
+const archivioPeso = () => {
+  if (ARCH_PESO.ver !== S.ver) ARCH_PESO = {ver: S.ver, kb: COLS.reduce((t, c) => t + JSON.stringify([...S.data[c].values()]).length, 0) / 1024};
+  return ARCH_PESO.kb < 1000 ? `${NF.format(Math.max(1, Math.round(ARCH_PESO.kb)))} KB` : `${new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1}).format(ARCH_PESO.kb / 1024)} MB`;
+};
+function archivioCard() {
+  if (S.mode !== 'local') return '';
+  const head = '<div class="setgrp" id="archivio"><h2>Archivio su questo dispositivo</h2><div class="card">', end = '</div></div>';
+  if (ARCHIVIO.tipo === 'errore') return head + archivioErrore() + end;
+  if (ARCHIVIO.tipo === 'bloccato') return head + archivioBloccato() + end;
+  const n = COLS.reduce((t, c) => t + S.data[c].size, 0), rs = safariNota(), p = ARCHIVIO.persistente;
+  const dove = ARCHIVIO.tipo === 'idb' ? 'Sta nel database del browser e ogni modifica si salva subito, anche senza rete.' : 'Sta nella memoria semplice del browser (localStorage), che tiene al massimo 5 MB: esporta spesso il backup.';
+  return `${head}<p>${n ? `Contiene ${NF.format(n)} ${n === 1 ? 'elemento' : 'elementi'}, circa ${archivioPeso()}.` : 'Per ora è vuoto.'} ${dove}</p>
+    ${ARCHIVIO.pieno ? archivioPieno() : ''}
+    ${rs ? `<p class="note warn">${IC.alert}<span>${rs}</span></p>` : ''}
+    ${p === true ? `<p class="note ok" id="archivio-protetto">${IC.check}<span><b>Protetto</b>: il browser non lo cancella quando gli serve spazio.</span></p>`
+      : p === false ? `<p class="muted" id="archivio-protetto">Non ancora protetto: se lo spazio sul dispositivo finisce, il browser potrebbe cancellarlo.</p><div class="acts"><button type="button" class="btn w" data-act="archivio-proteggi">Proteggi l’archivio</button></div>` : ''}
+    <p class="hint" style="margin-top:10px">${sincroOn() ? 'Ogni dispositivo ha il suo archivio: le modifiche arrivano agli altri con «Dispositivi del bar».' : 'Ogni dispositivo ha il suo archivio: per avere gli stessi dati su un altro telefono o computer attiva «Dispositivi del bar», oppure usa il backup qui sotto.'}</p>${end}`;
+}
 function vImpostazioni() {
   const c = cfg(), n = countSample(), reg = registered();
-  const where = S.mode === 'cloud' ? 'I dati sono salvati nell’archivio di questa pagina su claude.ai e si vedono da ogni dispositivo con cui la apri.' : S.mode === 'local' ? 'I dati sono salvati solo in questo browser: esporta spesso un backup.' : 'In questa vista i dati non vengono salvati.';
+  const where = S.mode === 'cloud' ? 'I dati sono salvati nell’archivio di questa pagina su claude.ai e si vedono da ogni dispositivo con cui la apri.'
+    : S.mode === 'local' ? (ARCHIVIO.tipo === 'errore' ? 'L’archivio di questo dispositivo non si è aperto: quello che inserisci ora non viene salvato.'
+      : ARCHIVIO.tipo === 'bloccato' ? 'Questo browser non lascia salvare dati: quello che inserisci si perde quando chiudi l’app.' : 'I dati sono salvati su questo dispositivo: esporta ogni tanto un backup.')
+    : 'In questa vista i dati non vengono salvati.';
   const dis = S.ro ? 'disabled' : '';
   const prova = n ? `<div class="setgrp"><h2>Prova con i dati di esempio</h2><div class="card"><p>Stai usando ${n} elementi di esempio: un bar con quattro settimane di produzioni, acquisti e vendite e diciotto mesi di prezzi. ${reg ? 'Quando vuoi, cancellali per lavorare solo con i tuoi dati.' : 'Quando registri il tuo bar vengono cancellati, insieme a quello che hai inserito durante la prova.'}</p>
       <div class="acts">${reg ? '<button type="button" class="btn dan w" data-act="register">Cancella gli esempi</button>' : ''}<button type="button" class="btn w" data-act="reset-sample">Riporta gli esempi a oggi</button></div>
@@ -1678,6 +2003,8 @@ function vImpostazioni() {
     ${postaCard()}
     ${claudeCard()}
     ${notifCard()}
+    ${sincroCard()}
+    ${archivioCard()}
     <div class="setgrp"><h2>Backup ed esportazioni</h2><div class="card"><p class="muted">Il backup contiene tutto: schede, acquisti, lotti, movimenti. Serve anche per spostare i dati su un altro dispositivo o sistema.</p>
       <div class="acts"><button type="button" class="btn dl" data-act="dl-backup">${IC.down}Esporta backup</button><label class="btn w">Importa backup<input type="file" accept="application/json,.json" data-file="import"></label><button type="button" class="btn dl" data-act="dl-csv">${IC.down}Giacenze in CSV</button></div>
       ${S.mode !== 'local' && !S.downloads ? '<p class="hint" style="margin-top:10px">Il download dei file non è disponibile in questa vista.</p>' : ''}</div></div>
@@ -1758,9 +2085,12 @@ function leaveSheet(wrap) {
 }
 /* il tasto Indietro (del telefono o del browser) chiude il foglio in cima invece di lasciare la pagina:
    finché c'è un foglio aperto la cronologia ha una voce in più, che si consuma quando l'ultimo si chiude */
-const hist = {held: false, hash: '', skip: 0};
+const hist = {held: false, hash: '', skip: 0, dopo: false};
 function holdHistory() {
   if (hist.held) return;
+  // un «indietro» chiesto da noi è ancora in corso (si è appena chiuso un foglio e se ne apre un altro): la voce si
+  // aggiunge quando è finito, altrimenti il browser torna indietro da dov'era prima e il foglio dopo esce dall'app
+  if (hist.skip) { hist.dopo = true; return; }
   try { history.pushState({barista: 'foglio'}, ''); hist.held = true; hist.hash = location.hash; } catch { /* cronologia non disponibile */ }
 }
 function releaseHistory() {
@@ -1772,7 +2102,7 @@ function releaseHistory() {
   });
 }
 window.addEventListener('popstate', () => {
-  if (hist.skip) { hist.skip--; return; }
+  if (hist.skip) { hist.skip--; if (!hist.skip && hist.dopo) { hist.dopo = false; if (stack.length) holdHistory(); } return; }
   if (!hist.held) return;
   hist.held = false;
   if (stack.length) { holdHistory(); requestClose(); }
@@ -3850,7 +4180,7 @@ function sheetFattura(e) {
 /* ---------- fatture dalla posta: una casella Gmail collegata con uno script di Google ----------
    Lo script (apps-script/fatture-dalla-posta.gs) elenca gli allegati XML, P7M, ZIP e PDF arrivati nella casella
    e li passa all'app. Le mail nuove finiscono in una coda; «Importa fatture» le scarica e le legge come i file scelti a mano. */
-const POSTA_GS = "/*\n * Barista Flow \u00b7 script di Google\n *\n * - passa a Barista Flow le fatture che arrivano come allegato (XML, P7M, ZIP o PDF)\n *   nella casella Gmail dell'account con cui crei questo script;\n * - manda sul telefono le notifiche di Barista Flow (scadenze, scorte, fatture arrivate),\n *   anche quando l'app \u00e8 chiusa.\n * Come si installa: in Barista Flow, Impostazioni \u2192 Fatture dalla posta.\n */\n\n// La sceglie l'app: lo script copiato da Barista Flow la contiene gi\u00e0.\nvar CHIAVE = '__CHIAVE__';\n\n// Quali mail guardare, con la ricerca di Gmail. Con una casella usata solo per le fatture va bene cos\u00ec;\n// altrimenti limita al mittente, per esempio: 'from:fatture@servizio.it has:attachment'\nvar RICERCA = 'has:attachment';\n\nvar ALLEGATI = /\\.(xml|p7m|zip|pdf)$/i;\nvar GIORNI = 60;   // non si guarda pi\u00f9 indietro di cos\u00ec\nvar VERSIONE = 3;\n\n// La prima volta premi \u00abEsegui\u00bb con questa funzione: Google chiede i permessi (Gmail, notifiche, controllo\n// ogni 15 minuti) e nel registro compaiono gli allegati che lo script passerebbe all'app.\nfunction prova() {\n  installa();\n  var r = elenco(0);\n  Logger.log('Casella ' + r.casella + ': ' + r.file.length + ' allegati negli ultimi ' + GIORNI + ' giorni');\n  r.file.forEach(function (f) { Logger.log(new Date(f.data).toLocaleString() + '  ' + f.nome + '  da ' + f.da); });\n  Logger.log('Dispositivi iscritti alle notifiche: ' + (leggi('iscrizioni') || []).length);\n}\n\n/* ---------- richieste dell'app ---------- */\n// GET ?k=chiave&dal=\u2026 elenca gli allegati; ?op=file&id=\u2026 ne scarica uno; ?op=vapid d\u00e0 la chiave pubblica delle notifiche.\n// POST (testo JSON con k e op): iscrivi, disiscrivi, stato (riepilogo di scadenze e scorte), prova-notifica.\nfunction doGet(e) { return rispondi((e && e.parameter) || {}); }\nfunction doPost(e) {\n  var p = {};\n  try { p = JSON.parse((e && e.postData && e.postData.contents) || '{}') || {}; } catch (err) { p = {}; }\n  if (!p.k && e && e.parameter && e.parameter.k) p.k = e.parameter.k;\n  return rispondi(p);\n}\nfunction rispondi(p) {\n  if (String(CHIAVE).length < 16 || p.k !== CHIAVE) return risposta({ok: false, errore: 'chiave', versione: VERSIONE});\n  var out;\n  try {\n    if (p.op === 'file') out = file(p.id);\n    else if (p.op === 'vapid') out = {ok: true, pub: vapid().pub};\n    else if (p.op === 'iscrivi') out = iscrivi(p);\n    else if (p.op === 'disiscrivi') out = disiscrivi(p);\n    else if (p.op === 'stato') out = salvaStato(p);\n    else if (p.op === 'prova-notifica') out = provaNotifica();\n    else out = elenco(Number(p.dal) || 0);\n  } catch (err) {\n    out = {ok: false, errore: String((err && err.message) || err)};\n  }\n  out.versione = VERSIONE;\n  return risposta(out);\n}\nfunction risposta(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\n\n/* ---------- fatture dalla posta ---------- */\n// allegati delle mail arrivate dopo \u00abdal\u00bb, con un giorno di margine: i doppioni li scarta l'app\nfunction elenco(dal) {\n  var da = Math.max(dal - 864e5, Date.now() - GIORNI * 864e5);\n  var fili = GmailApp.search(RICERCA + ' after:' + Math.floor(da / 1000), 0, 200);\n  var out = [];\n  fili.forEach(function (filo) {\n    filo.getMessages().forEach(function (m) {\n      var t = m.getDate().getTime();\n      if (t < da) return;\n      m.getAttachments({includeInlineImages: false}).forEach(function (a, i) {\n        if (ALLEGATI.test(a.getName())) out.push({id: m.getId() + ':' + i, nome: a.getName(), data: t, da: m.getFrom(), oggetto: m.getSubject(), byte: a.getSize()});\n      });\n    });\n  });\n  out.sort(function (a, b) { return a.data - b.data; });\n  return {ok: true, casella: Session.getEffectiveUser().getEmail(), adesso: Date.now(), file: out.slice(0, 300)};\n}\nfunction file(id) {\n  var parti = String(id || '').split(':');\n  var m = parti[0] ? GmailApp.getMessageById(parti[0]) : null;\n  var a = m ? m.getAttachments({includeInlineImages: false})[Number(parti[1])] : null;\n  if (!a) return {ok: false, errore: 'allegato non trovato'};\n  return {ok: true, nome: a.getName(), b64: Utilities.base64Encode(a.getBytes())};\n}\n\n/* ---------- notifiche: iscrizioni e riepilogo ---------- */\nfunction iscrivi(p) {\n  var s = p.sub || {}, k = s.keys || {}, ep = String(s.endpoint || '');\n  if (!/^https:\\/\\/\\S+$/.test(ep) && !/^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?\\/\\S*$/.test(ep)) return {ok: false, errore: 'iscrizione non valida'};\n  if (deb64u(k.p256dh || '').length !== 65 || deb64u(k.auth || '').length !== 16) return {ok: false, errore: 'iscrizione non valida'};\n  return conLock(function () {\n    var subs = (leggi('iscrizioni') || []).filter(function (x) { return x.endpoint !== ep; });\n    subs.push({endpoint: ep, p256dh: k.p256dh, auth: k.auth, quando: Date.now(), da: String(p.da || '').slice(0, 80)});\n    scrivi('iscrizioni', subs.slice(-20));\n    var n = impostaNotifiche(leggi('notifiche') || {}, p);\n    if (!n.fattureDal) n.fattureDal = Date.now();   // le fatture gi\u00e0 arrivate non si notificano\n    scrivi('notifiche', n);\n    installa();\n    return {ok: true, dispositivi: subs.length};\n  });\n}\nfunction disiscrivi(p) {\n  return conLock(function () {\n    var subs = (leggi('iscrizioni') || []).filter(function (x) { return x.endpoint !== String(p.endpoint || ''); });\n    scrivi('iscrizioni', subs);\n    return {ok: true, dispositivi: subs.length};\n  });\n}\nfunction salvaStato(p) {\n  var st = p.stato || {};\n  return conLock(function () {\n    scrivi('stato', {lotti: (st.lotti || []).slice(0, 400), vetrina: (st.vetrina || []).slice(0, 200), scorte: (st.scorte || []).slice(0, 200), giorni: Number(st.giorni) >= 0 ? Number(st.giorni) : 3, quando: Date.now()});\n    scrivi('notifiche', impostaNotifiche(leggi('notifiche') || {}, p));\n    return {ok: true};\n  });\n}\nfunction impostaNotifiche(n, p) {\n  if (/^\\d\\d:\\d\\d$/.test(String(p.ora || ''))) n.ora = p.ora;\n  if (p.fuso) n.fuso = String(p.fuso).slice(0, 60);\n  if (p.temi) n.temi = {scadenze: p.temi.scadenze !== false, scorte: p.temi.scorte !== false, fatture: p.temi.fatture !== false};\n  if (p.origine) n.origine = String(p.origine).slice(0, 200);\n  return n;\n}\nfunction provaNotifica() {\n  var esiti = inviaATutti({title: 'Barista Flow', body: 'Le notifiche funzionano: ogni giorno qui trovi scadenze e scorte da controllare.', tag: 'prova', url: './#impostazioni'});\n  if (!esiti.length) return {ok: false, errore: 'nessun dispositivo iscritto'};\n  return {ok: true, inviate: esiti.filter(function (c) { return c >= 200 && c < 300; }).length, esiti: esiti};\n}\n\n/* ---------- controllo ogni 15 minuti ---------- */\nfunction installa() {\n  var c = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'controllo'; });\n  if (!c) ScriptApp.newTrigger('controllo').timeBased().everyMinutes(15).create();\n}\nfunction controllo() {\n  if (!(leggi('iscrizioni') || []).length) return;\n  var n = leggi('notifiche') || {}, temi = n.temi || {}, fuso = n.fuso || 'Europe/Rome', ora = new Date();\n  var oggi = Utilities.formatDate(ora, fuso, 'yyyy-MM-dd'), hm = Utilities.formatDate(ora, fuso, 'HH:mm');\n  // fatture arrivate dall'ultimo controllo\n  if (temi.fatture !== false) {\n    var dal = n.fattureDal || Date.now(), nuove = {}, ultimo = dal;\n    if (n.fattureDal) elenco(dal).file.forEach(function (f) { if (f.data > dal) { nuove[f.id.split(':')[0]] = f.oggetto || f.nome; ultimo = Math.max(ultimo, f.data); } });\n    var ogg = Object.keys(nuove).map(function (k) { return nuove[k]; });\n    aggiorna(function (m) { m.fattureDal = ultimo; });\n    if (ogg.length) inviaATutti({title: 'Barista Flow', body: ogg.length === 1 ? '\u00c8 arrivata una fattura dalla posta: ' + String(ogg[0]).slice(0, 80) : 'Sono arrivate ' + ogg.length + ' fatture dalla posta.', tag: 'fatture', url: './#acquisti'});\n  }\n  // avvisi del giorno, una volta sola, dall'ora scelta in poi\n  if (n.inviata === oggi || hm < (n.ora || '08:00')) return;\n  aggiorna(function (m) { m.inviata = oggi; });\n  var msg = avvisi(leggi('stato'), oggi, temi);\n  if (msg) inviaATutti(msg);\n}\nfunction aggiorna(fn) { conLock(function () { var m = leggi('notifiche') || {}; fn(m); scrivi('notifiche', m); }); }\n\n// il testo della notifica: lotti scaduti, che scadono oggi o a breve, articoli da riordinare\nfunction avvisi(st, oggi, temi) {\n  if (!st) return null;\n  var righe = [], lotti = st.lotti || [], fine = piuGiorni(oggi, st.giorni >= 0 ? st.giorni : 3);\n  // i lotti in vetrina (scarico delle vendite spento) si avvisano solo prima: scaduti vanno in archivio\n  var vetrina = (st.vetrina || []).filter(function (l) { return l.s >= oggi; }), tutti = lotti.concat(vetrina);\n  if (temi.scadenze !== false) {\n    var scaduti = lotti.filter(function (l) { return l.s < oggi; }), oggiL = tutti.filter(function (l) { return l.s === oggi; });\n    var presto = tutti.filter(function (l) { return l.s > oggi && l.s <= fine; }).sort(function (a, b) { return a.s < b.s ? -1 : a.s > b.s ? 1 : 0; });\n    if (scaduti.length) righe.push((scaduti.length === 1 ? '1 lotto scaduto' : scaduti.length + ' lotti scaduti') + ' da smaltire: ' + nomi(scaduti));\n    if (oggiL.length) righe.push('Scade oggi: ' + nomi(oggiL));\n    if (presto.length) righe.push('In scadenza: ' + nomi(presto, true));\n  }\n  if (temi.scorte !== false && (st.scorte || []).length) righe.push('Da riordinare: ' + nomi(st.scorte));\n  if (!righe.length) return null;\n  return {title: 'Barista Flow', body: righe.join('\\n'), tag: 'avvisi-' + oggi, url: './#oggi'};\n}\nfunction nomi(xs, conData) {\n  var u = [];\n  xs.forEach(function (x) { var t = String(x.n || '') + (conData && x.s ? ' (' + x.s.slice(8, 10) + '/' + x.s.slice(5, 7) + ')' : ''); if (t && u.indexOf(t) < 0) u.push(t); });\n  return u.slice(0, 3).join(', ') + (u.length > 3 ? ' e altri ' + (u.length - 3) : '');\n}\nfunction piuGiorni(iso, g) {\n  var d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + g));\n  return d.toISOString().slice(0, 10);\n}\n\n/* ---------- invio delle notifiche (Web Push: RFC 8030, 8291, 8292) ---------- */\nfunction inviaATutti(msg) {\n  var subs = leggi('iscrizioni') || [], esiti = [], via = [];\n  subs.forEach(function (s) {\n    var c;\n    try { c = inviaPush(s, msg); } catch (err) { c = 0; }\n    esiti.push(c);\n    if (c === 404 || c === 410) via.push(s.endpoint);   // il dispositivo ha tolto il permesso o reinstallato l'app\n  });\n  if (via.length) conLock(function () { scrivi('iscrizioni', (leggi('iscrizioni') || []).filter(function (x) { return via.indexOf(x.endpoint) < 0; })); });\n  aggiorna(function (m) { m.esito = {quando: Date.now(), codici: esiti}; });\n  return esiti;\n}\nfunction inviaPush(sub, msg) {\n  var v = vapid(), aud = sub.endpoint.match(/^https?:\\/\\/[^\\/]+/)[0];\n  var mail = Session.getEffectiveUser().getEmail(), n = leggi('notifiche') || {};\n  var claims = {aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: mail ? 'mailto:' + mail : (n.origine || 'mailto:barista-flow@example.com')};\n  var r = UrlFetchApp.fetch(sub.endpoint, {method: 'post', contentType: 'application/octet-stream', payload: s8(cifra(JSON.stringify(msg), sub.p256dh, sub.auth)), muteHttpExceptions: true,\n    headers: {'TTL': '43200', 'Urgency': 'normal', 'Content-Encoding': 'aes128gcm', 'Authorization': 'vapid t=' + firmaJwt(claims, v) + ', k=' + v.pub}});\n  return r.getResponseCode();\n}\n// coppia di chiavi VAPID dello script: la privata resta qui, la pubblica va all'app\nfunction vapid() {\n  var v = leggi('vapid');\n  if (v && v.d && v.pub) return v;\n  return conLock(function () {\n    var w = leggi('vapid'); if (w && w.d && w.pub) return w;\n    var d = scalareCasuale();\n    w = {d: d.toString(16), pub: b64u(puntoBytes(ecMul(d, EC.G)))};\n    scrivi('vapid', w);\n    return w;\n  });\n}\nfunction firmaJwt(claims, v) {\n  var input = b64u(utf8(JSON.stringify({typ: 'JWT', alg: 'ES256'}))) + '.' + b64u(utf8(JSON.stringify(claims)));\n  return input + '.' + b64u(firmaES256(utf8(input), BigInt('0x' + v.d)));\n}\n// RFC 8291: cifratura del messaggio per il dispositivo (ECDH P-256, HKDF-SHA-256, AES-128-GCM)\nfunction cifra(testo, p256dh, auth, fissi) {   // fissi: chiave effimera e sale fissi, solo per le prove\n  var ua = deb64u(p256dh), sec = deb64u(auth), Q = puntoDa(ua);\n  var d = fissi ? fissi.d : scalareCasuale(), as = puntoBytes(ecMul(d, EC.G));\n  var ecdh = by(ecMul(d, Q)[0], 32);\n  var ikm = hkdf(sec, ecdh, cat(utf8('WebPush: info'), [0], ua, as), 32);\n  var sale = fissi ? fissi.sale : casuali(16);\n  var cek = hkdf(sale, ikm, cat(utf8('Content-Encoding: aes128gcm'), [0]), 16);\n  var nonce = hkdf(sale, ikm, cat(utf8('Content-Encoding: nonce'), [0]), 12);\n  return cat(sale, [0, 0, 16, 0], [65], as, gcm(cek, nonce, cat(utf8(testo), [2])));\n}\n\n/* ---------- archivio dello script ---------- */\nfunction conLock(fn) {\n  var l = LockService.getScriptLock(); l.waitLock(20000);\n  try { return fn(); } finally { l.releaseLock(); }\n}\n// le propriet\u00e0 dello script tengono al massimo 9 kB per voce: i valori lunghi si spezzano\nfunction leggi(nome) {\n  var P = PropertiesService.getScriptProperties(), n = Number(P.getProperty(nome + '#') || 0), s = '';\n  if (!n) s = P.getProperty(nome) || '';\n  for (var i = 0; i < n; i++) s += P.getProperty(nome + '#' + i) || '';\n  try { return s ? JSON.parse(s) : null; } catch (err) { return null; }\n}\nfunction scrivi(nome, val) {\n  var P = PropertiesService.getScriptProperties(), s = JSON.stringify(val), old = Number(P.getProperty(nome + '#') || 0);\n  for (var i = 0; i < old; i++) P.deleteProperty(nome + '#' + i);\n  P.deleteProperty(nome + '#'); P.deleteProperty(nome);\n  if (s.length <= 3000) { P.setProperty(nome, s); return; }\n  var parti = Math.ceil(s.length / 3000);\n  for (var j = 0; j < parti; j++) P.setProperty(nome + '#' + j, s.slice(j * 3000, (j + 1) * 3000));\n  P.setProperty(nome + '#', String(parti));\n}\n\n/* ---------- byte e codifiche ---------- */\nfunction u8(a) { var o = []; for (var i = 0; i < a.length; i++) o.push(a[i] & 255); return o; }   // byte di Google (con segno) \u2192 0-255\nfunction s8(a) { return a.map(function (b) { return b > 127 ? b - 256 : b; }); }\nfunction cat() { var o = []; for (var i = 0; i < arguments.length; i++) o = o.concat(arguments[i]); return o; }\nfunction zeri(n, v) { var o = []; for (var i = 0; i < n; i++) o.push(v || 0); return o; }\nfunction utf8(s) { var b = unescape(encodeURIComponent(s)), o = []; for (var i = 0; i < b.length; i++) o.push(b.charCodeAt(i)); return o; }\nfunction b64u(bytes) { return Utilities.base64EncodeWebSafe(s8(bytes)).replace(/=+$/, ''); }\nfunction deb64u(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; try { return u8(Utilities.base64Decode(s)); } catch (err) { return []; } }\nfunction sha256(b) { return u8(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s8(b))); }\nfunction hmac(key, data) { return u8(Utilities.computeHmacSha256Signature(s8(data), s8(key))); }\nfunction hkdf(sale, ikm, info, len) { return hmac(hmac(sale, ikm), cat(info, [1])).slice(0, len); }\nfunction bi(b) { var x = 0n; for (var i = 0; i < b.length; i++) x = (x << 8n) | BigInt(b[i]); return x; }\nfunction by(x, len) { var o = zeri(len); for (var i = len - 1; i >= 0; i--) { o[i] = Number(x & 255n); x >>= 8n; } return o; }\nfunction casuali(n) {   // UUID casuali di Google passati per SHA-256\n  var o = [];\n  while (o.length < n) o = o.concat(sha256(utf8(Utilities.getUuid() + Utilities.getUuid() + Date.now() + Math.random())));\n  return o.slice(0, n);\n}\n\n/* ---------- curva P-256 ed ECDSA ---------- */\nvar EC = {\n  p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,\n  n: 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n,\n  b: 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn,\n  G: [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n, 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n]\n};\nfunction mod(a, m) { var r = a % m; return r < 0n ? r + m : r; }\nfunction inv(a, m) {   // inverso modulare, Euclide esteso\n  var r0 = mod(a, m), r1 = m, s0 = 1n, s1 = 0n, q, t;\n  while (r1) { q = r0 / r1; t = r0 - q * r1; r0 = r1; r1 = t; t = s0 - q * s1; s0 = s1; s1 = t; }\n  return mod(s0, m);\n}\nfunction ecAdd(P, Q) {   // punti in coordinate affini; null \u00e8 il punto all'infinito\n  if (!P) return Q; if (!Q) return P;\n  var p = EC.p, l;\n  if (P[0] === Q[0]) {\n    if (mod(P[1] + Q[1], p) === 0n) return null;\n    l = mod(3n * P[0] * P[0] - 3n, p) * inv(2n * P[1], p) % p;\n  } else l = mod(Q[1] - P[1], p) * inv(Q[0] - P[0], p) % p;\n  var x = mod(l * l - P[0] - Q[0], p);\n  return [x, mod(l * (P[0] - x) - P[1], p)];\n}\nfunction ecMul(k, P) { var R = null, A = P; while (k > 0n) { if (k & 1n) R = ecAdd(R, A); A = ecAdd(A, A); k >>= 1n; } return R; }\nfunction puntoBytes(Q) { return cat([4], by(Q[0], 32), by(Q[1], 32)); }\nfunction puntoDa(b) {\n  if (b.length !== 65 || b[0] !== 4) throw new Error('chiave del dispositivo non valida');\n  var x = bi(b.slice(1, 33)), y = bi(b.slice(33)), p = EC.p;\n  if (mod(y * y - (x * x * x - 3n * x + EC.b), p) !== 0n) throw new Error('chiave del dispositivo non valida');\n  return [x, y];\n}\nfunction scalareCasuale() { return mod(bi(casuali(32)), EC.n - 1n) + 1n; }\n// RFC 6979: il numero segreto di ogni firma si ricava dalla chiave e dal messaggio, senza bisogno di caso\nfunction kFirma(d, h1) {\n  var x = by(d, 32), h = by(mod(bi(h1), EC.n), 32), V = zeri(32, 1), K = zeri(32, 0);\n  K = hmac(K, cat(V, [0], x, h)); V = hmac(K, V);\n  K = hmac(K, cat(V, [1], x, h)); V = hmac(K, V);\n  for (var i = 0; i < 100; i++) {\n    V = hmac(K, V);\n    var k = bi(V);\n    if (k > 0n && k < EC.n) return k;\n    K = hmac(K, cat(V, [0])); V = hmac(K, V);\n  }\n  throw new Error('firma non riuscita');\n}\nfunction firmaES256(msg, d) {\n  var h = sha256(msg), e = bi(h), k = kFirma(d, h), r = mod(ecMul(k, EC.G)[0], EC.n);\n  var s = mod(inv(k, EC.n) * mod(e + r * d, EC.n), EC.n);\n  return cat(by(r, 32), by(s, 32));\n}\n\n/* ---------- AES-128-GCM ---------- */\nvar SBOX = (function () {\n  var s = zeri(256), p = 1, q = 1, r = function (x, k) { return ((x << k) | (x >> (8 - k))) & 255; };\n  do {\n    p = (p ^ (p << 1) ^ (p & 0x80 ? 0x1b : 0)) & 255;\n    q = (q ^ (q << 1)) & 255; q = (q ^ (q << 2)) & 255; q = (q ^ (q << 4)) & 255; if (q & 0x80) q ^= 0x09;\n    s[p] = q ^ r(q, 1) ^ r(q, 2) ^ r(q, 3) ^ r(q, 4) ^ 0x63;\n  } while (p !== 1);\n  s[0] = 0x63;\n  return s;\n})();\nfunction xt(a) { return ((a << 1) ^ (a & 0x80 ? 0x1b : 0)) & 255; }\nfunction aesChiavi(key) {\n  var w = key.slice(), rc = 1;\n  for (var i = 16; i < 176; i += 4) {\n    var t = w.slice(i - 4, i);\n    if (i % 16 === 0) { t = [SBOX[t[1]] ^ rc, SBOX[t[2]], SBOX[t[3]], SBOX[t[0]]]; rc = xt(rc); }\n    for (var j = 0; j < 4; j++) w.push(w[i - 16 + j] ^ t[j]);\n  }\n  return w;\n}\nfunction aesBlocco(w, input) {\n  var s = input.map(function (b, i) { return b ^ w[i]; });\n  for (var r = 1; r <= 10; r++) {\n    s = s.map(function (b) { return SBOX[b]; });\n    s = [s[0], s[5], s[10], s[15], s[4], s[9], s[14], s[3], s[8], s[13], s[2], s[7], s[12], s[1], s[6], s[11]];\n    if (r < 10) {\n      var m = [];\n      for (var c = 0; c < 4; c++) {\n        var a0 = s[4 * c], a1 = s[4 * c + 1], a2 = s[4 * c + 2], a3 = s[4 * c + 3], t = a0 ^ a1 ^ a2 ^ a3;\n        m.push(a0 ^ t ^ xt(a0 ^ a1), a1 ^ t ^ xt(a1 ^ a2), a2 ^ t ^ xt(a2 ^ a3), a3 ^ t ^ xt(a3 ^ a0));\n      }\n      s = m;\n    }\n    for (var i = 0; i < 16; i++) s[i] ^= w[16 * r + i];\n  }\n  return s;\n}\nfunction gcm(key, iv, testo) {   // senza dati aggiuntivi: testo cifrato seguito dall'etichetta di 16 byte\n  var w = aesChiavi(key), H = bi(aesBlocco(w, zeri(16))), R = 0xe1n << 120n, out = [], ctr = 2;\n  var mul = function (X, Y) { var Z = 0n, V = Y; for (var i = 127; i >= 0; i--) { if ((X >> BigInt(i)) & 1n) Z ^= V; V = (V & 1n) ? (V >> 1n) ^ R : V >> 1n; } return Z; };\n  for (var o = 0; o < testo.length; o += 16) {\n    var ks = aesBlocco(w, cat(iv, by(BigInt(ctr++), 4))), blk = testo.slice(o, o + 16);\n    for (var i = 0; i < blk.length; i++) out.push(blk[i] ^ ks[i]);\n  }\n  var Y = 0n;\n  for (var j = 0; j < out.length; j += 16) { var b = out.slice(j, j + 16); while (b.length < 16) b.push(0); Y = mul(Y ^ bi(b), H); }\n  Y = mul(Y ^ BigInt(out.length * 8), H);\n  return out.concat(by(bi(aesBlocco(w, cat(iv, [0, 0, 0, 1]))) ^ Y, 16));\n}\n";
+const POSTA_GS = "/*\n * Barista Flow \u00b7 script di Google\n *\n * - passa a Barista Flow le fatture che arrivano come allegato (XML, P7M, ZIP o PDF)\n *   nella casella Gmail dell'account con cui crei questo script;\n * - manda sul telefono le notifiche di Barista Flow (scadenze, scorte, fatture arrivate),\n *   anche quando l'app \u00e8 chiusa;\n * - tiene insieme i dispositivi del bar (telefono, computer, tablet): le modifiche fatte su uno passano da qui\n *   agli altri, e ogni notte una copia di tutti i dati va nel tuo Google Drive, nella cartella \u00abBarista Flow\u00bb.\n * Come si installa: in Barista Flow, Impostazioni \u2192 Fatture dalla posta.\n */\n\n// La sceglie l'app: lo script copiato da Barista Flow la contiene gi\u00e0.\nvar CHIAVE = '__CHIAVE__';\n\n// Quali mail guardare, con la ricerca di Gmail. Con una casella usata solo per le fatture va bene cos\u00ec;\n// altrimenti limita al mittente, per esempio: 'from:fatture@servizio.it has:attachment'\nvar RICERCA = 'has:attachment';\n\nvar ALLEGATI = /\\.(xml|p7m|zip|pdf)$/i;\nvar GIORNI = 60;   // non si guarda pi\u00f9 indietro di cos\u00ec\nvar VERSIONE = 4;\n\n// La prima volta premi \u00abEsegui\u00bb con questa funzione: Google chiede i permessi (Gmail, Drive, notifiche, controllo\n// ogni 15 minuti) e nel registro compaiono gli allegati che lo script passerebbe all'app.\nfunction prova() {\n  installa();\n  var r = elenco(0);\n  Logger.log('Casella ' + r.casella + ': ' + r.file.length + ' allegati negli ultimi ' + GIORNI + ' giorni');\n  r.file.forEach(function (f) { Logger.log(new Date(f.data).toLocaleString() + '  ' + f.nome + '  da ' + f.da); });\n  Logger.log('Dispositivi iscritti alle notifiche: ' + (leggi('iscrizioni') || []).length);\n  var x = leggi('sincro');\n  Logger.log(x ? 'Dispositivi sincronizzati: ' + Object.keys(x.dispositivi || {}).length + (x.copia ? '; ultima copia nel Drive del ' + x.copia : '') : 'Drive raggiungibile: ' + DriveApp.getRootFolder().getName());\n}\n\n/* ---------- richieste dell'app ---------- */\n// GET ?k=chiave&dal=\u2026 elenca gli allegati; ?op=file&id=\u2026 ne scarica uno; ?op=vapid d\u00e0 la chiave pubblica delle notifiche.\n// POST (testo JSON con k e op): iscrivi, disiscrivi, stato (riepilogo di scadenze e scorte), prova-notifica;\n// per i dispositivi del bar sincro (manda e riceve modifiche), istantanea (tutti i dati, a pagine), sincro-stato, copia-ora.\nfunction doGet(e) { return rispondi((e && e.parameter) || {}); }\nfunction doPost(e) {\n  var p = {};\n  try { p = JSON.parse((e && e.postData && e.postData.contents) || '{}') || {}; } catch (err) { p = {}; }\n  if (!p.k && e && e.parameter && e.parameter.k) p.k = e.parameter.k;\n  return rispondi(p);\n}\nfunction rispondi(p) {\n  if (String(CHIAVE).length < 16 || p.k !== CHIAVE) return risposta({ok: false, errore: 'chiave', versione: VERSIONE});\n  var out;\n  try {\n    if (p.op === 'file') out = file(p.id);\n    else if (p.op === 'vapid') out = {ok: true, pub: vapid().pub};\n    else if (p.op === 'iscrivi') out = iscrivi(p);\n    else if (p.op === 'disiscrivi') out = disiscrivi(p);\n    else if (p.op === 'stato') out = salvaStato(p);\n    else if (p.op === 'prova-notifica') out = provaNotifica();\n    else if (p.op === 'sincro') out = sincro(p);\n    else if (p.op === 'istantanea') out = istantanea(p);\n    else if (p.op === 'sincro-stato') out = sincroStato();\n    else if (p.op === 'copia-ora') out = copiaOra();\n    else out = elenco(Number(p.dal) || 0);\n  } catch (err) {\n    out = {ok: false, errore: String((err && err.message) || err)};\n  }\n  out.versione = VERSIONE;\n  return risposta(out);\n}\nfunction risposta(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\n\n/* ---------- fatture dalla posta ---------- */\n// allegati delle mail arrivate dopo \u00abdal\u00bb, con un giorno di margine: i doppioni li scarta l'app\nfunction elenco(dal) {\n  var da = Math.max(dal - 864e5, Date.now() - GIORNI * 864e5);\n  var fili = GmailApp.search(RICERCA + ' after:' + Math.floor(da / 1000), 0, 200);\n  var out = [];\n  fili.forEach(function (filo) {\n    filo.getMessages().forEach(function (m) {\n      var t = m.getDate().getTime();\n      if (t < da) return;\n      m.getAttachments({includeInlineImages: false}).forEach(function (a, i) {\n        if (ALLEGATI.test(a.getName())) out.push({id: m.getId() + ':' + i, nome: a.getName(), data: t, da: m.getFrom(), oggetto: m.getSubject(), byte: a.getSize()});\n      });\n    });\n  });\n  out.sort(function (a, b) { return a.data - b.data; });\n  return {ok: true, casella: Session.getEffectiveUser().getEmail(), adesso: Date.now(), file: out.slice(0, 300)};\n}\nfunction file(id) {\n  var parti = String(id || '').split(':');\n  var m = parti[0] ? GmailApp.getMessageById(parti[0]) : null;\n  var a = m ? m.getAttachments({includeInlineImages: false})[Number(parti[1])] : null;\n  if (!a) return {ok: false, errore: 'allegato non trovato'};\n  return {ok: true, nome: a.getName(), b64: Utilities.base64Encode(a.getBytes())};\n}\n\n/* ---------- notifiche: iscrizioni e riepilogo ---------- */\nfunction iscrivi(p) {\n  var s = p.sub || {}, k = s.keys || {}, ep = String(s.endpoint || '');\n  if (!/^https:\\/\\/\\S+$/.test(ep) && !/^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?\\/\\S*$/.test(ep)) return {ok: false, errore: 'iscrizione non valida'};\n  if (deb64u(k.p256dh || '').length !== 65 || deb64u(k.auth || '').length !== 16) return {ok: false, errore: 'iscrizione non valida'};\n  return conLock(function () {\n    var subs = (leggi('iscrizioni') || []).filter(function (x) { return x.endpoint !== ep; });\n    subs.push({endpoint: ep, p256dh: k.p256dh, auth: k.auth, quando: Date.now(), da: String(p.da || '').slice(0, 80)});\n    scrivi('iscrizioni', subs.slice(-20));\n    var n = impostaNotifiche(leggi('notifiche') || {}, p);\n    if (!n.fattureDal) n.fattureDal = Date.now();   // le fatture gi\u00e0 arrivate non si notificano\n    scrivi('notifiche', n);\n    installa();\n    return {ok: true, dispositivi: subs.length};\n  });\n}\nfunction disiscrivi(p) {\n  return conLock(function () {\n    var subs = (leggi('iscrizioni') || []).filter(function (x) { return x.endpoint !== String(p.endpoint || ''); });\n    scrivi('iscrizioni', subs);\n    return {ok: true, dispositivi: subs.length};\n  });\n}\nfunction salvaStato(p) {\n  var st = p.stato || {};\n  return conLock(function () {\n    scrivi('stato', {lotti: (st.lotti || []).slice(0, 400), vetrina: (st.vetrina || []).slice(0, 200), scorte: (st.scorte || []).slice(0, 200), giorni: Number(st.giorni) >= 0 ? Number(st.giorni) : 3, quando: Date.now()});\n    scrivi('notifiche', impostaNotifiche(leggi('notifiche') || {}, p));\n    return {ok: true};\n  });\n}\nfunction impostaNotifiche(n, p) {\n  if (/^\\d\\d:\\d\\d$/.test(String(p.ora || ''))) n.ora = p.ora;\n  if (p.fuso) n.fuso = String(p.fuso).slice(0, 60);\n  if (p.temi) n.temi = {scadenze: p.temi.scadenze !== false, scorte: p.temi.scorte !== false, fatture: p.temi.fatture !== false};\n  if (p.origine) n.origine = String(p.origine).slice(0, 200);\n  return n;\n}\nfunction provaNotifica() {\n  var esiti = inviaATutti({title: 'Barista Flow', body: 'Le notifiche funzionano: ogni giorno qui trovi scadenze e scorte da controllare.', tag: 'prova', url: './#impostazioni'});\n  if (!esiti.length) return {ok: false, errore: 'nessun dispositivo iscritto'};\n  return {ok: true, inviate: esiti.filter(function (c) { return c >= 200 && c < 300; }).length, esiti: esiti};\n}\n\n/* ---------- controllo ogni 15 minuti ---------- */\nfunction installa() {\n  var c = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'controllo'; });\n  if (!c) ScriptApp.newTrigger('controllo').timeBased().everyMinutes(15).create();\n}\nfunction controllo() {\n  if (leggi('sincro')) notte();   // di notte, la copia di tutti i dati nel Drive\n  if (!(leggi('iscrizioni') || []).length) return;\n  var n = leggi('notifiche') || {}, temi = n.temi || {}, fuso = n.fuso || 'Europe/Rome', ora = new Date();\n  var oggi = Utilities.formatDate(ora, fuso, 'yyyy-MM-dd'), hm = Utilities.formatDate(ora, fuso, 'HH:mm');\n  // fatture arrivate dall'ultimo controllo\n  if (temi.fatture !== false) {\n    var dal = n.fattureDal || Date.now(), nuove = {}, ultimo = dal;\n    if (n.fattureDal) elenco(dal).file.forEach(function (f) { if (f.data > dal) { nuove[f.id.split(':')[0]] = f.oggetto || f.nome; ultimo = Math.max(ultimo, f.data); } });\n    var ogg = Object.keys(nuove).map(function (k) { return nuove[k]; });\n    aggiorna(function (m) { m.fattureDal = ultimo; });\n    if (ogg.length) inviaATutti({title: 'Barista Flow', body: ogg.length === 1 ? '\u00c8 arrivata una fattura dalla posta: ' + String(ogg[0]).slice(0, 80) : 'Sono arrivate ' + ogg.length + ' fatture dalla posta.', tag: 'fatture', url: './#acquisti'});\n  }\n  // avvisi del giorno, una volta sola, dall'ora scelta in poi\n  if (n.inviata === oggi || hm < (n.ora || '08:00')) return;\n  aggiorna(function (m) { m.inviata = oggi; });\n  var msg = avvisi(leggi('stato'), oggi, temi);\n  if (msg) inviaATutti(msg);\n}\nfunction aggiorna(fn) { conLock(function () { var m = leggi('notifiche') || {}; fn(m); scrivi('notifiche', m); }); }\n\n// il testo della notifica: lotti scaduti, che scadono oggi o a breve, articoli da riordinare\nfunction avvisi(st, oggi, temi) {\n  if (!st) return null;\n  var righe = [], lotti = st.lotti || [], fine = piuGiorni(oggi, st.giorni >= 0 ? st.giorni : 3);\n  // i lotti in vetrina (scarico delle vendite spento) si avvisano solo prima: scaduti vanno in archivio\n  var vetrina = (st.vetrina || []).filter(function (l) { return l.s >= oggi; }), tutti = lotti.concat(vetrina);\n  if (temi.scadenze !== false) {\n    var scaduti = lotti.filter(function (l) { return l.s < oggi; }), oggiL = tutti.filter(function (l) { return l.s === oggi; });\n    var presto = tutti.filter(function (l) { return l.s > oggi && l.s <= fine; }).sort(function (a, b) { return a.s < b.s ? -1 : a.s > b.s ? 1 : 0; });\n    if (scaduti.length) righe.push((scaduti.length === 1 ? '1 lotto scaduto' : scaduti.length + ' lotti scaduti') + ' da smaltire: ' + nomi(scaduti));\n    if (oggiL.length) righe.push('Scade oggi: ' + nomi(oggiL));\n    if (presto.length) righe.push('In scadenza: ' + nomi(presto, true));\n  }\n  if (temi.scorte !== false && (st.scorte || []).length) righe.push('Da riordinare: ' + nomi(st.scorte));\n  if (!righe.length) return null;\n  return {title: 'Barista Flow', body: righe.join('\\n'), tag: 'avvisi-' + oggi, url: './#oggi'};\n}\nfunction nomi(xs, conData) {\n  var u = [];\n  xs.forEach(function (x) { var t = String(x.n || '') + (conData && x.s ? ' (' + x.s.slice(8, 10) + '/' + x.s.slice(5, 7) + ')' : ''); if (t && u.indexOf(t) < 0) u.push(t); });\n  return u.slice(0, 3).join(', ') + (u.length > 3 ? ' e altri ' + (u.length - 3) : '');\n}\nfunction piuGiorni(iso, g) {\n  var d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + g));\n  return d.toISOString().slice(0, 10);\n}\n\n/* ---------- invio delle notifiche (Web Push: RFC 8030, 8291, 8292) ---------- */\nfunction inviaATutti(msg) {\n  var subs = leggi('iscrizioni') || [], esiti = [], via = [];\n  subs.forEach(function (s) {\n    var c;\n    try { c = inviaPush(s, msg); } catch (err) { c = 0; }\n    esiti.push(c);\n    if (c === 404 || c === 410) via.push(s.endpoint);   // il dispositivo ha tolto il permesso o reinstallato l'app\n  });\n  if (via.length) conLock(function () { scrivi('iscrizioni', (leggi('iscrizioni') || []).filter(function (x) { return via.indexOf(x.endpoint) < 0; })); });\n  aggiorna(function (m) { m.esito = {quando: Date.now(), codici: esiti}; });\n  return esiti;\n}\nfunction inviaPush(sub, msg) {\n  var v = vapid(), aud = sub.endpoint.match(/^https?:\\/\\/[^\\/]+/)[0];\n  var mail = Session.getEffectiveUser().getEmail(), n = leggi('notifiche') || {};\n  var claims = {aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: mail ? 'mailto:' + mail : (n.origine || 'mailto:barista-flow@example.com')};\n  var r = UrlFetchApp.fetch(sub.endpoint, {method: 'post', contentType: 'application/octet-stream', payload: s8(cifra(JSON.stringify(msg), sub.p256dh, sub.auth)), muteHttpExceptions: true,\n    headers: {'TTL': '43200', 'Urgency': 'normal', 'Content-Encoding': 'aes128gcm', 'Authorization': 'vapid t=' + firmaJwt(claims, v) + ', k=' + v.pub}});\n  return r.getResponseCode();\n}\n// coppia di chiavi VAPID dello script: la privata resta qui, la pubblica va all'app\nfunction vapid() {\n  var v = leggi('vapid');\n  if (v && v.d && v.pub) return v;\n  return conLock(function () {\n    var w = leggi('vapid'); if (w && w.d && w.pub) return w;\n    var d = scalareCasuale();\n    w = {d: d.toString(16), pub: b64u(puntoBytes(ecMul(d, EC.G)))};\n    scrivi('vapid', w);\n    return w;\n  });\n}\nfunction firmaJwt(claims, v) {\n  var input = b64u(utf8(JSON.stringify({typ: 'JWT', alg: 'ES256'}))) + '.' + b64u(utf8(JSON.stringify(claims)));\n  return input + '.' + b64u(firmaES256(utf8(input), BigInt('0x' + v.d)));\n}\n// RFC 8291: cifratura del messaggio per il dispositivo (ECDH P-256, HKDF-SHA-256, AES-128-GCM)\nfunction cifra(testo, p256dh, auth, fissi) {   // fissi: chiave effimera e sale fissi, solo per le prove\n  var ua = deb64u(p256dh), sec = deb64u(auth), Q = puntoDa(ua);\n  var d = fissi ? fissi.d : scalareCasuale(), as = puntoBytes(ecMul(d, EC.G));\n  var ecdh = by(ecMul(d, Q)[0], 32);\n  var ikm = hkdf(sec, ecdh, cat(utf8('WebPush: info'), [0], ua, as), 32);\n  var sale = fissi ? fissi.sale : casuali(16);\n  var cek = hkdf(sale, ikm, cat(utf8('Content-Encoding: aes128gcm'), [0]), 16);\n  var nonce = hkdf(sale, ikm, cat(utf8('Content-Encoding: nonce'), [0]), 12);\n  return cat(sale, [0, 0, 16, 0], [65], as, gcm(cek, nonce, cat(utf8(testo), [2])));\n}\n\n/* ---------- dispositivi del bar: le modifiche passano da qui, e ogni notte una copia nel Drive ---------- */\n// Nel Drive, la cartella \u00abBarista Flow\u00bb: in \u00abSincronizzazione\u00bb tutti i dati (archivio.json, rifatto ogni notte) e il\n// registro delle modifiche degli ultimi 30 giorni, a pezzi; in \u00abCopie\u00bb una copia al giorno nel formato del backup\n// dell'app, che si importa in Impostazioni \u2192 Importa backup. Ogni dispositivo tiene tutti i dati: lo script li mette\n// in fila. Per ogni elemento vince la modifica pi\u00f9 recente (a parit\u00e0 di ora, quella del dispositivo con il nome dopo).\nvar SINC = {pezzo: 250000, risposta: 800000, pagina: 2000, registroGiorni: 30, cancellatiGiorni: 400, copieGiorni: 30, copieMesi: 12, ora: '03:00'};\n\nfunction indiceSinc() {\n  var x = leggi('sincro');\n  return x && x.epoca ? x : nuovoIndice(x);\n}\n// un indice nuovo (la prima volta, o se i file nel Drive non ci sono pi\u00f9): con un'epoca nuova i dispositivi rimandano tutto\nfunction nuovoIndice(vecchio) {\n  var v = vecchio || {};\n  // i file rimasti dell'epoca vecchia non servono pi\u00f9\n  (v.pezzi || []).map(function (p) { return p.id; }).concat(v.archivio ? [v.archivio] : []).forEach(function (id) {\n    try { DriveApp.getFileById(id).setTrashed(true); } catch (err) { /* gi\u00e0 via */ }\n  });\n  return {epoca: Utilities.getUuid().replace(/-/g, '').slice(0, 12), seq: 0, base: 0, archivio: '', n: 0, byte: 0, pezzi: [],\n    dispositivi: v.dispositivi || {}, cartella: v.cartella || '', dati: v.dati || '', copie: v.copie || '', copia: v.copia || '', copiaT: v.copiaT || 0, copiaByte: v.copiaByte || 0};\n}\nfunction perso() { return Object.assign(new Error('perso'), {perso: true}); }\nfunction leggiJson(id) {\n  var f;\n  try { f = DriveApp.getFileById(id); } catch (err) { throw perso(); }\n  if (f.isTrashed()) throw perso();\n  return JSON.parse(f.getBlob().getDataAsString() || 'null');\n}\nfunction cartellaIn(id, nome, dentro) {\n  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (err) { /* non c'\u00e8 pi\u00f9 */ } }\n  return dentro ? dentro.createFolder(nome) : DriveApp.createFolder(nome);\n}\nfunction cartelle(x) {\n  var radice = cartellaIn(x.cartella, 'Barista Flow'); x.cartella = radice.getId();\n  var dati = cartellaIn(x.dati, 'Sincronizzazione', radice); x.dati = dati.getId();\n  var copie = cartellaIn(x.copie, 'Copie', radice); x.copie = copie.getId();\n  return {radice: radice, dati: dati, copie: copie};\n}\nfunction dopo(t1, d1, t2, d2) { return t1 > t2 || (t1 === t2 && String(d1) > String(d2)); }\n// una modifica dell'app: [raccolta, id, valore (null se cancellato), quando]\nfunction modificaValida(c) {\n  return Array.isArray(c) && typeof c[0] === 'string' && /^[a-z]{2,30}$/.test(c[0]) && typeof c[1] === 'string' && c[1].length > 0 && c[1].length <= 200\n    && (c[2] === null || (typeof c[2] === 'object' && !Array.isArray(c[2]))) && typeof c[3] === 'number' && isFinite(c[3]);\n}\n\n// in fondo al registro, a pezzi di circa SINC.pezzo byte: [seq, raccolta, id, valore, quando, dispositivo]\nfunction aggiungi(x, cambi, disp) {\n  var ultimo = x.pezzi.length ? x.pezzi[x.pezzi.length - 1] : null, file = null, voci = [], byte = 0;\n  if (ultimo && ultimo.byte < SINC.pezzo) {\n    try { file = DriveApp.getFileById(ultimo.id); } catch (err) { throw perso(); }\n    if (file.isTrashed()) throw perso();   // la cartella \u00e8 finita nel cestino: si riparte\n    voci = JSON.parse(file.getBlob().getDataAsString() || '[]') || []; byte = ultimo.byte;\n  }\n  var salva = function () {\n    var testo = JSON.stringify(voci), a = voci[voci.length - 1][0];\n    if (file) { file.setContent(testo); ultimo.a = a; ultimo.byte = testo.length; ultimo.t = Date.now(); return; }\n    var f = cartelle(x).dati.createFile('modifiche-' + voci[0][0] + '.json', testo, 'application/json');\n    x.pezzi.push({id: f.getId(), da: voci[0][0], a: a, byte: testo.length, t: Date.now()});\n  };\n  cambi.forEach(function (c) {\n    var v = [x.seq + 1, c[0], c[1], c[2], c[3], disp], n = JSON.stringify(v).length + 1;\n    if (voci.length && byte + n > SINC.pezzo) { salva(); file = null; ultimo = null; voci = []; byte = 0; }\n    x.seq++; voci.push(v); byte += n;\n  });\n  if (voci.length) salva();\n}\n// le modifiche dopo \u00abda\u00bb, tranne quelle del dispositivo che chiede: al massimo SINC.risposta byte per volta\nfunction dalRegistro(x, da, disp) {\n  var out = [], byte = 0, fino = da;\n  for (var i = 0; i < x.pezzi.length; i++) {\n    if (x.pezzi[i].a <= da) continue;\n    var voci = leggiJson(x.pezzi[i].id) || [];\n    for (var j = 0; j < voci.length; j++) {\n      var v = voci[j];\n      if (v[0] <= da) continue;\n      if (v[5] !== disp) {\n        var n = JSON.stringify(v).length;\n        if (out.length && byte + n > SINC.risposta) return {voci: out, fino: fino, altro: true};\n        out.push(v); byte += n;\n      }\n      fino = v[0];\n    }\n  }\n  return {voci: out, fino: x.seq, altro: false};\n}\n\n// manda le modifiche di un dispositivo e gli rende quelle degli altri\nfunction sincro(p) {\n  var disp = String(p.disp || '');\n  if (!/^[A-Za-z0-9_-]{6,60}$/.test(disp)) return {ok: false, errore: 'dispositivo non valido'};\n  var cambi = (Array.isArray(p.cambi) ? p.cambi : []).filter(modificaValida).slice(0, 5000);\n  return conLock(function () {\n    var x = indiceSinc(), primaVolta = !x.seq && !x.pezzi.length && !x.archivio;\n    try { if (cambi.length) aggiungi(x, cambi, disp); }\n    catch (err) { if (!err.perso) throw err; x = nuovoIndice(x); if (cambi.length) aggiungi(x, cambi, disp); }\n    x.dispositivi[disp] = {nome: String(p.nome || '').slice(0, 40), visto: Date.now()};\n    var tutti = Object.keys(x.dispositivi).sort(function (a, b) { return x.dispositivi[b].visto - x.dispositivi[a].visto; });\n    tutti.slice(20).forEach(function (k) { delete x.dispositivi[k]; });   // restano i 20 visti pi\u00f9 di recente\n    var out = {ok: true, epoca: x.epoca, seq: x.seq, base: x.base, ora: Date.now(), presi: cambi.length, dispositivi: x.dispositivi, copia: x.copia || '', copiaT: x.copiaT || 0};\n    // un dispositivo rimasto a un'epoca vecchia riparte da capo (e rimanda tutto: lo decide l'app)\n    var da = p.epoca === x.epoca ? Number(p.da) : 0;\n    if (p.epoca && p.epoca !== x.epoca) out.nuovaEpoca = true;\n    if (!(da >= 0)) da = 0;\n    var primo = x.pezzi.length ? x.pezzi[0].da : x.seq + 1;\n    if (da < x.seq && da + 1 < primo) { out.daCapo = true; out.fino = da; out.voci = []; }   // fermo da troppo: prima tutti i dati\n    else {\n      var r;\n      try { r = dalRegistro(x, da, disp); }\n      catch (err) { if (!err.perso) throw err; x = nuovoIndice(x); out.epoca = x.epoca; out.seq = 0; out.nuovaEpoca = true; r = {voci: [], fino: 0, altro: false}; }\n      out.voci = r.voci; out.fino = r.fino; out.altro = r.altro;\n    }\n    scrivi('sincro', x);\n    if (primaVolta) installa();   // la copia di ogni notte parte dal controllo ogni 15 minuti\n    return out;\n  });\n}\n// tutti i dati come erano a \u00abbase\u00bb, a pagine: per un dispositivo nuovo o fermo da pi\u00f9 di 30 giorni\nfunction istantanea(p) {\n  var x = indiceSinc();\n  if (!x.archivio) return {ok: true, epoca: x.epoca, base: 0, pagina: 0, pagine: 0, voci: []};\n  var a;\n  try { a = leggiJson(x.archivio) || {voci: []}; } catch (err) { if (!err.perso) throw err; return {ok: true, epoca: x.epoca, base: 0, pagina: 0, pagine: 0, voci: [], perso: true}; }\n  var pag = Math.max(0, Math.floor(Number(p.pagina) || 0)), n = SINC.pagina;\n  return {ok: true, epoca: x.epoca, base: a.base, pagina: pag, pagine: Math.ceil(a.voci.length / n), voci: a.voci.slice(pag * n, (pag + 1) * n)};\n}\nfunction sincroStato() {\n  var x = leggi('sincro');\n  if (!x || !x.epoca) return {ok: true, epoca: '', seq: 0, base: 0, dispositivi: {}};\n  var url = '';\n  try { url = DriveApp.getFolderById(x.cartella).getUrl(); } catch (err) { url = ''; }\n  return {ok: true, epoca: x.epoca, seq: x.seq, base: x.base, n: x.n, byte: x.byte, pezzi: x.pezzi.length, dispositivi: x.dispositivi,\n    copia: x.copia || '', copiaT: x.copiaT || 0, copiaByte: x.copiaByte || 0, cartella: url};\n}\nfunction copiaOra() {\n  conLock(function () { var x = indiceSinc(); notteFatta(x, true); scrivi('sincro', x); });\n  return sincroStato();\n}\n\n/* --- di notte: tutti i dati in archivio.json, la copia del giorno, i pezzi vecchi del registro e le copie vecchie --- */\nfunction notte() {\n  conLock(function () { var x = leggi('sincro'); if (x && x.epoca && notteFatta(x, false)) scrivi('sincro', x); });\n}\nfunction notteFatta(x, subito) {\n  var fuso = (leggi('notifiche') || {}).fuso || 'Europe/Rome', ora = new Date();\n  var oggi = Utilities.formatDate(ora, fuso, 'yyyy-MM-dd'), hm = Utilities.formatDate(ora, fuso, 'HH:mm');\n  if (!subito && (x.copia === oggi || hm < SINC.ora || !x.seq)) return false;\n  var mappa;\n  try { mappa = compatta(x); }\n  catch (err) { if (!err.perso) throw err; var n = nuovoIndice(x); for (var k in n) x[k] = n[k]; return true; }   // i file non ci sono pi\u00f9: i dispositivi rimandano tutto\n  copiaDelGiorno(x, oggi, mappa);\n  pulisciCopie(x, fuso);\n  return true;\n}\nfunction compatta(x) {\n  var mappa = {}, vivi = 0;\n  if (x.archivio) ((leggiJson(x.archivio) || {}).voci || []).forEach(function (e) { mappa[e[0] + '\\u0001' + e[1]] = e; });\n  x.pezzi.forEach(function (p) {\n    if (p.a <= x.base) return;\n    (leggiJson(p.id) || []).forEach(function (v) {\n      if (v[0] <= x.base) return;\n      var k = v[1] + '\\u0001' + v[2], e = mappa[k];\n      if (!e || dopo(v[4], v[5], e[3], e[4])) mappa[k] = [v[1], v[2], v[3], v[4], v[5]];\n    });\n  });\n  // dei cancellati resta il segno per pi\u00f9 di un anno, perch\u00e9 un dispositivo fermo a lungo non li faccia ricomparire\n  var limite = Date.now() - SINC.cancellatiGiorni * 864e5, voci = [];\n  Object.keys(mappa).forEach(function (k) {\n    var e = mappa[k];\n    if (e[2] == null && e[3] < limite) { delete mappa[k]; return; }\n    voci.push(e); if (e[2] != null) vivi++;\n  });\n  var testo = JSON.stringify({base: x.seq, t: Date.now(), voci: voci});\n  var f = null;\n  if (x.archivio) { try { f = DriveApp.getFileById(x.archivio); if (f.isTrashed()) f = null; } catch (err) { f = null; } }\n  if (f) f.setContent(testo); else x.archivio = cartelle(x).dati.createFile('archivio.json', testo, 'application/json').getId();\n  x.base = x.seq; x.n = vivi; x.byte = testo.length;\n  // i pezzi del registro gi\u00e0 dentro archivio.json, pi\u00f9 vecchi di 30 giorni, vanno nel cestino\n  var vecchio = Date.now() - SINC.registroGiorni * 864e5;\n  x.pezzi = x.pezzi.filter(function (p) {\n    if (p.a > x.base || p.t >= vecchio) return true;\n    try { DriveApp.getFileById(p.id).setTrashed(true); } catch (err) { /* gi\u00e0 via */ }\n    return false;\n  });\n  return mappa;\n}\n// la copia nel formato del backup dell'app: {app, versione, esportato, dati: {raccolta: [elementi con id]}}\nfunction copiaDelGiorno(x, oggi, mappa) {\n  var dati = {};\n  Object.keys(mappa).forEach(function (k) {\n    var e = mappa[k];\n    if (e[2] == null) return;\n    var v = {}; for (var c in e[2]) v[c] = e[2][c]; v.id = e[1];\n    (dati[e[0]] = dati[e[0]] || []).push(v);\n  });\n  var nome = 'Barista Flow ' + oggi + '.json', testo = JSON.stringify({app: 'barista-flow', versione: 1, esportato: new Date().toISOString(), copia: 'notte', dati: dati});   // senza spazi: occupa meno nel Drive\n  var cartella = cartelle(x).copie, gia = cartella.getFilesByName(nome), f = null;\n  while (!f && gia.hasNext()) { var g = gia.next(); if (!g.isTrashed()) f = g; }\n  if (f) f.setContent(testo); else cartella.createFile(nome, testo, 'application/json');\n  x.copia = oggi; x.copiaT = Date.now(); x.copiaByte = testo.length;\n}\n// restano le copie degli ultimi 30 giorni e, per un anno, la prima di ogni mese\nfunction pulisciCopie(x, fuso) {\n  var it = cartelle(x).copie.getFiles(), file = [];\n  while (it.hasNext()) {\n    var f = it.next(), m = /^Barista Flow (\\d{4}-\\d{2}-\\d{2})\\.json$/.exec(f.getName());\n    if (m && !f.isTrashed()) file.push({f: f, d: m[1]});\n  }\n  file.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });\n  var primo = {};\n  file.forEach(function (c) { var mese = c.d.slice(0, 7); if (!primo[mese]) primo[mese] = c.d; });\n  var giorni = Utilities.formatDate(new Date(Date.now() - SINC.copieGiorni * 864e5), fuso, 'yyyy-MM-dd');\n  var mesi = Utilities.formatDate(new Date(Date.now() - SINC.copieMesi * 31 * 864e5), fuso, 'yyyy-MM-dd').slice(0, 7);\n  file.forEach(function (c) {\n    if (c.d > giorni) return;\n    if (primo[c.d.slice(0, 7)] === c.d && c.d.slice(0, 7) > mesi) return;\n    c.f.setTrashed(true);\n  });\n}\n\n/* ---------- archivio dello script ---------- */\nfunction conLock(fn) {\n  var l = LockService.getScriptLock(); l.waitLock(20000);\n  try { return fn(); } finally { l.releaseLock(); }\n}\n// le propriet\u00e0 dello script tengono al massimo 9 kB per voce: i valori lunghi si spezzano\nfunction leggi(nome) {\n  var P = PropertiesService.getScriptProperties(), n = Number(P.getProperty(nome + '#') || 0), s = '';\n  if (!n) s = P.getProperty(nome) || '';\n  for (var i = 0; i < n; i++) s += P.getProperty(nome + '#' + i) || '';\n  try { return s ? JSON.parse(s) : null; } catch (err) { return null; }\n}\nfunction scrivi(nome, val) {\n  var P = PropertiesService.getScriptProperties(), s = JSON.stringify(val), old = Number(P.getProperty(nome + '#') || 0);\n  for (var i = 0; i < old; i++) P.deleteProperty(nome + '#' + i);\n  P.deleteProperty(nome + '#'); P.deleteProperty(nome);\n  if (s.length <= 3000) { P.setProperty(nome, s); return; }\n  var parti = Math.ceil(s.length / 3000);\n  for (var j = 0; j < parti; j++) P.setProperty(nome + '#' + j, s.slice(j * 3000, (j + 1) * 3000));\n  P.setProperty(nome + '#', String(parti));\n}\n\n/* ---------- byte e codifiche ---------- */\nfunction u8(a) { var o = []; for (var i = 0; i < a.length; i++) o.push(a[i] & 255); return o; }   // byte di Google (con segno) \u2192 0-255\nfunction s8(a) { return a.map(function (b) { return b > 127 ? b - 256 : b; }); }\nfunction cat() { var o = []; for (var i = 0; i < arguments.length; i++) o = o.concat(arguments[i]); return o; }\nfunction zeri(n, v) { var o = []; for (var i = 0; i < n; i++) o.push(v || 0); return o; }\nfunction utf8(s) { var b = unescape(encodeURIComponent(s)), o = []; for (var i = 0; i < b.length; i++) o.push(b.charCodeAt(i)); return o; }\nfunction b64u(bytes) { return Utilities.base64EncodeWebSafe(s8(bytes)).replace(/=+$/, ''); }\nfunction deb64u(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; try { return u8(Utilities.base64Decode(s)); } catch (err) { return []; } }\nfunction sha256(b) { return u8(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s8(b))); }\nfunction hmac(key, data) { return u8(Utilities.computeHmacSha256Signature(s8(data), s8(key))); }\nfunction hkdf(sale, ikm, info, len) { return hmac(hmac(sale, ikm), cat(info, [1])).slice(0, len); }\nfunction bi(b) { var x = 0n; for (var i = 0; i < b.length; i++) x = (x << 8n) | BigInt(b[i]); return x; }\nfunction by(x, len) { var o = zeri(len); for (var i = len - 1; i >= 0; i--) { o[i] = Number(x & 255n); x >>= 8n; } return o; }\nfunction casuali(n) {   // UUID casuali di Google passati per SHA-256\n  var o = [];\n  while (o.length < n) o = o.concat(sha256(utf8(Utilities.getUuid() + Utilities.getUuid() + Date.now() + Math.random())));\n  return o.slice(0, n);\n}\n\n/* ---------- curva P-256 ed ECDSA ---------- */\nvar EC = {\n  p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,\n  n: 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n,\n  b: 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn,\n  G: [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n, 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n]\n};\nfunction mod(a, m) { var r = a % m; return r < 0n ? r + m : r; }\nfunction inv(a, m) {   // inverso modulare, Euclide esteso\n  var r0 = mod(a, m), r1 = m, s0 = 1n, s1 = 0n, q, t;\n  while (r1) { q = r0 / r1; t = r0 - q * r1; r0 = r1; r1 = t; t = s0 - q * s1; s0 = s1; s1 = t; }\n  return mod(s0, m);\n}\nfunction ecAdd(P, Q) {   // punti in coordinate affini; null \u00e8 il punto all'infinito\n  if (!P) return Q; if (!Q) return P;\n  var p = EC.p, l;\n  if (P[0] === Q[0]) {\n    if (mod(P[1] + Q[1], p) === 0n) return null;\n    l = mod(3n * P[0] * P[0] - 3n, p) * inv(2n * P[1], p) % p;\n  } else l = mod(Q[1] - P[1], p) * inv(Q[0] - P[0], p) % p;\n  var x = mod(l * l - P[0] - Q[0], p);\n  return [x, mod(l * (P[0] - x) - P[1], p)];\n}\nfunction ecMul(k, P) { var R = null, A = P; while (k > 0n) { if (k & 1n) R = ecAdd(R, A); A = ecAdd(A, A); k >>= 1n; } return R; }\nfunction puntoBytes(Q) { return cat([4], by(Q[0], 32), by(Q[1], 32)); }\nfunction puntoDa(b) {\n  if (b.length !== 65 || b[0] !== 4) throw new Error('chiave del dispositivo non valida');\n  var x = bi(b.slice(1, 33)), y = bi(b.slice(33)), p = EC.p;\n  if (mod(y * y - (x * x * x - 3n * x + EC.b), p) !== 0n) throw new Error('chiave del dispositivo non valida');\n  return [x, y];\n}\nfunction scalareCasuale() { return mod(bi(casuali(32)), EC.n - 1n) + 1n; }\n// RFC 6979: il numero segreto di ogni firma si ricava dalla chiave e dal messaggio, senza bisogno di caso\nfunction kFirma(d, h1) {\n  var x = by(d, 32), h = by(mod(bi(h1), EC.n), 32), V = zeri(32, 1), K = zeri(32, 0);\n  K = hmac(K, cat(V, [0], x, h)); V = hmac(K, V);\n  K = hmac(K, cat(V, [1], x, h)); V = hmac(K, V);\n  for (var i = 0; i < 100; i++) {\n    V = hmac(K, V);\n    var k = bi(V);\n    if (k > 0n && k < EC.n) return k;\n    K = hmac(K, cat(V, [0])); V = hmac(K, V);\n  }\n  throw new Error('firma non riuscita');\n}\nfunction firmaES256(msg, d) {\n  var h = sha256(msg), e = bi(h), k = kFirma(d, h), r = mod(ecMul(k, EC.G)[0], EC.n);\n  var s = mod(inv(k, EC.n) * mod(e + r * d, EC.n), EC.n);\n  return cat(by(r, 32), by(s, 32));\n}\n\n/* ---------- AES-128-GCM ---------- */\nvar SBOX = (function () {\n  var s = zeri(256), p = 1, q = 1, r = function (x, k) { return ((x << k) | (x >> (8 - k))) & 255; };\n  do {\n    p = (p ^ (p << 1) ^ (p & 0x80 ? 0x1b : 0)) & 255;\n    q = (q ^ (q << 1)) & 255; q = (q ^ (q << 2)) & 255; q = (q ^ (q << 4)) & 255; if (q & 0x80) q ^= 0x09;\n    s[p] = q ^ r(q, 1) ^ r(q, 2) ^ r(q, 3) ^ r(q, 4) ^ 0x63;\n  } while (p !== 1);\n  s[0] = 0x63;\n  return s;\n})();\nfunction xt(a) { return ((a << 1) ^ (a & 0x80 ? 0x1b : 0)) & 255; }\nfunction aesChiavi(key) {\n  var w = key.slice(), rc = 1;\n  for (var i = 16; i < 176; i += 4) {\n    var t = w.slice(i - 4, i);\n    if (i % 16 === 0) { t = [SBOX[t[1]] ^ rc, SBOX[t[2]], SBOX[t[3]], SBOX[t[0]]]; rc = xt(rc); }\n    for (var j = 0; j < 4; j++) w.push(w[i - 16 + j] ^ t[j]);\n  }\n  return w;\n}\nfunction aesBlocco(w, input) {\n  var s = input.map(function (b, i) { return b ^ w[i]; });\n  for (var r = 1; r <= 10; r++) {\n    s = s.map(function (b) { return SBOX[b]; });\n    s = [s[0], s[5], s[10], s[15], s[4], s[9], s[14], s[3], s[8], s[13], s[2], s[7], s[12], s[1], s[6], s[11]];\n    if (r < 10) {\n      var m = [];\n      for (var c = 0; c < 4; c++) {\n        var a0 = s[4 * c], a1 = s[4 * c + 1], a2 = s[4 * c + 2], a3 = s[4 * c + 3], t = a0 ^ a1 ^ a2 ^ a3;\n        m.push(a0 ^ t ^ xt(a0 ^ a1), a1 ^ t ^ xt(a1 ^ a2), a2 ^ t ^ xt(a2 ^ a3), a3 ^ t ^ xt(a3 ^ a0));\n      }\n      s = m;\n    }\n    for (var i = 0; i < 16; i++) s[i] ^= w[16 * r + i];\n  }\n  return s;\n}\nfunction gcm(key, iv, testo) {   // senza dati aggiuntivi: testo cifrato seguito dall'etichetta di 16 byte\n  var w = aesChiavi(key), H = bi(aesBlocco(w, zeri(16))), R = 0xe1n << 120n, out = [], ctr = 2;\n  var mul = function (X, Y) { var Z = 0n, V = Y; for (var i = 127; i >= 0; i--) { if ((X >> BigInt(i)) & 1n) Z ^= V; V = (V & 1n) ? (V >> 1n) ^ R : V >> 1n; } return Z; };\n  for (var o = 0; o < testo.length; o += 16) {\n    var ks = aesBlocco(w, cat(iv, by(BigInt(ctr++), 4))), blk = testo.slice(o, o + 16);\n    for (var i = 0; i < blk.length; i++) out.push(blk[i] ^ ks[i]);\n  }\n  var Y = 0n;\n  for (var j = 0; j < out.length; j += 16) { var b = out.slice(j, j + 16); while (b.length < 16) b.push(0); Y = mul(Y ^ bi(b), H); }\n  Y = mul(Y ^ BigInt(out.length * 8), H);\n  return out.concat(by(bi(aesBlocco(w, cat(iv, [0, 0, 0, 1]))) ^ Y, 16));\n}\n";
 const POSTA = {busy: false, last: 0, timer: 0};
 const postaCfg = () => S.data.impostazioni.get('posta') || null;
 const postaOk = () => S.mode === 'local';   // su claude.ai la pagina non può chiamare siti esterni
@@ -4004,7 +4334,7 @@ function postaCard() {
     ${servLimitato() ? `<p class="note bad">${IC.alert}<span>Ferma finché il servizio di Barista Flow non torna attivo: trovi i dettagli in Oggi.</span></p>` : p.errore ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}
     ${n ? `<p><button type="button" class="lnk" data-act="fe-import">${n === 1 ? 'Una fattura da importare' : n + ' fatture da importare'}</button></p>` : ''}
     <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button><button type="button" class="btn" data-act="posta-link">${IC.copy}Link per un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
-    <p class="hint" style="margin-top:10px">I dati dell’app restano su questo dispositivo: per ricevere le fatture anche su un altro, copia il link e incollalo lì in «Collega la posta».</p></div></div>`;
+    <p class="hint" style="margin-top:10px">Per ricevere le fatture anche su un altro dispositivo, copia il link e incollalo lì in «Collega la posta». Per avere lì anche gli stessi dati, attiva «Dispositivi del bar».</p></div></div>`;
 }
 function formPosta() {
   if (!guard() || !postaOk()) return;
@@ -4016,14 +4346,14 @@ function formPosta() {
       <ol class="steps">
         <li><b>La casella.</b> Meglio una casella Gmail solo per le fatture, per esempio fatture.nomedelbar@gmail.com. Nel servizio dove arrivano le fatture attiva l’invio di una copia via mail a quell’indirizzo, con il file allegato.</li>
         <li><b>Lo script.</b> Con l’account di quella casella apri <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>: si apre un progetto nuovo. Cancella il testo che c’è e incolla lo script.<span class="acts"><button type="button" class="btn sm" data-act="posta-copia">${IC.copy}Copia lo script</button></span></li>
-        <li><b>I permessi.</b> Premi Esegui con la funzione «prova». Google avvisa che l’app non è verificata: è il tuo script, quindi scegli Avanzate, poi Vai al progetto, e consenti tutto: lettura di Gmail, invio delle notifiche ed esecuzione ogni 15 minuti.</li>
+        <li><b>I permessi.</b> Premi Esegui con la funzione «prova». Google avvisa che l’app non è verificata: è il tuo script, quindi scegli Avanzate, poi Vai al progetto, e consenti tutto: lettura di Gmail, Google Drive (per i dispositivi del bar e la copia di ogni notte), invio delle notifiche ed esecuzione ogni 15 minuti.</li>
         <li><b>La pubblicazione.</b> In alto a destra: Esegui il deployment, Nuovo deployment. Accanto a «Seleziona tipo» tocca l’ingranaggio e scegli App web. Esegui come: Io; Chi ha accesso: Chiunque (non «Chiunque abbia un Account Google»). Poi Esegui il deployment, copia l’URL dell’app web e incollalo qui sotto.</li>
       </ol>
-      <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi, premi Esegui con «prova» e consenti.</p></details>
+      <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar), premi Esegui con «prova» e consenti.</p></details>
       <label class="fld"><span>URL dell’app web</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
       <p class="hint" style="margin-top:-6px">Se la posta è già collegata su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Fatture dalla posta): lo script non va rifatto.</p>
       <details class="fe-raw posta-gs"><summary>Vedi lo script</summary><pre>${esc(postaScript(key))}</pre></details>
-      <p class="hint">Lo script copiato da qui contiene la chiave di questo collegamento. Chi ha l’URL e la chiave può leggere gli allegati delle fatture: non condividerli.</p>
+      <p class="hint">Lo script copiato da qui contiene la chiave di questo collegamento. Chi ha l’URL e la chiave può leggere gli allegati delle fatture e, con i dispositivi del bar sincronizzati, tutti i dati del bar: non condividerli.</p>
       <p class="err" id="ferr" role="alert"></p>`,
     foot: () => foot(p.url ? 'Prova e salva' : 'Prova e collega'),
     onSave: async o => {
@@ -4190,6 +4520,276 @@ function notifCard() {
     ${vecchio ? `<p class="note warn">${IC.info}<span>Per avere nelle notifiche anche le scadenze dei lotti di produzione, aggiorna lo script di Google: copialo di nuovo da «Fatture dalla posta» (Lo script c’è già? Come aggiornarlo).</span></p>` : ''}
     <div class="acts"><button type="button" class="btn" data-act="notif-prova" ${NOTIF.busy ? 'disabled' : ''}>Manda una notifica di prova</button><button type="button" class="btn dan" data-act="notif-off">Disattiva</button></div>
     <p class="hint" style="margin-top:10px">${n.inviato ? `Scadenze e scorte aggiornate nello script ${esc(fmtWhen(n.inviato))}: l’app le aggiorna da sola quando la usi.` : 'L’app aggiorna scadenze e scorte nello script da sola quando la usi.'}</p>${end}`;
+}
+
+/* ---------- dispositivi del bar: la sincronizzazione ----------
+   Fuori da claude.ai ogni dispositivo tiene tutti i dati nel suo archivio (IndexedDB). Le modifiche fatte qui si segnano
+   da mandare (core.js) e partono a riposo verso lo script di Google del bar, lo stesso della posta, che le mette in fila;
+   intanto arrivano quelle degli altri dispositivi. Per ogni elemento vince la modifica più recente, con l'ora dello script.
+   Restano solo su questo dispositivo il collegamento allo script con la sua posta (impostazioni/posta) e i dati di esempio. */
+const SINC = {busy: false, ancora: false, presto: 0, timer: 0, ultimo: 0, attesa: 0, cartella: '', statoChiesto: false};
+const SINC_VERSIONE = 4;       // la versione dello script che sa sincronizzare
+const SINC_BLOCCO = 300000;    // byte di modifiche al massimo in una richiesta: il resto alla successiva
+const sincroOk = () => S.mode === 'local' && ARCHIVIO.tipo === 'idb' && !!S.db?.sinc;
+const sincCfg = () => ARCHIVIO.sincro || {};
+const sincroOn = () => sincroOk() && postaOn() && !!sincCfg().attiva;
+const sincNome = () => {
+  const ua = navigator.userAgent;
+  if (/iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iPad';
+  if (/iPhone|iPod/.test(ua)) return 'iPhone';
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Telefono Android' : 'Tablet Android';
+  return /Windows/.test(ua) ? 'Computer Windows' : /Macintosh/.test(ua) ? 'Mac' : 'Computer';
+};
+const sincNuovoId = () => sincNome().toLowerCase().replace(/[^a-z]+/g, '-') + '-' + postaChiave().slice(0, 10);
+const sincK = (c, id) => c + '\u0001' + id;
+// dal registro dello script [seq, c, id, v, t, d], per ogni elemento solo la modifica che vince
+function sincUltime(voci) {
+  const m = new Map();
+  for (const e of voci) { const k = sincK(e[0], e[1]), x = m.get(k); if (!x || dopoSinc(e[3], e[4], x[3], x[4])) m.set(k, e); }
+  return [...m.values()];
+}
+
+/* --- le richieste allo script --- */
+async function sincReq(body) {
+  const j = await postaReq(postaCfg(), null, body);
+  if ((+j.versione || 0) < SINC_VERSIONE) throw Object.assign(new Error('versione'), {code: 'versione'});
+  return j;
+}
+function sincErr(e) {
+  if (e?.message === 'istantanea') return 'I dati del bar nello script si stanno ricostruendo (per esempio dopo che la cartella nel Drive è stata cancellata): riprova tra qualche minuto.';
+  if (e?.code === 'versione') return 'Lo script di Google è di una versione precedente: aggiornalo da Impostazioni → Fatture dalla posta → Modifica («Lo script c’è già? Come aggiornarlo»).';
+  if (/spazio di archiviazione|storage/i.test(String(e?.code || ''))) return 'Il tuo Google Drive è pieno: libera spazio (anche il cestino conta), poi la sincronizzazione riparte da sola.';
+  if (e?.code === 'risposta' && navigator.onLine) return 'Lo script non risponde. Se l’hai appena aggiornato, su script.google.com premi Esegui con la funzione «prova» e consenti i permessi nuovi (Google Drive).';
+  return postaErr(e);
+}
+
+/* --- un giro: si mandano le modifiche fatte qui e si prendono quelle degli altri, a blocchi, finché ce ne sono --- */
+async function sincroGiro(manuale) {
+  if (!sincroOn()) return false;
+  if (SINC.busy && manuale) { for (let i = 0; SINC.busy && i < 400; i++) await sleep(150); }   // chiesto con il pulsante: si aspetta il giro in corso e se ne fa un altro
+  if (SINC.busy) { SINC.ancora = true; return false; }
+  if (!manuale && !navigator.onLine) return false;
+  SINC.busy = true; SINC.ancora = false; bump();
+  let ok = false;
+  try {
+    // una scheda per volta: le altre trovano il lavoro già fatto
+    if (navigator.locks?.request) await navigator.locks.request('barista-flow-sincro', {ifAvailable: true}, async l => { if (l) await sincroCorpo(); });
+    else await sincroCorpo();
+    ok = true;
+  } catch (e) {
+    const msg = sincErr(e);
+    try { await S.db.sinc.salva({errore: msg}); } catch { /* resta in memoria */ }
+    if (manuale) toast(msg, true);
+  } finally {
+    SINC.busy = false; SINC.ultimo = Date.now();
+    try { SINC.attesa = await S.db.sinc.contaAttesa(); } catch { /* resta quello di prima */ }
+    bump();
+  }
+  if (SINC.ancora) { SINC.ancora = false; setTimeout(() => sincroGiro(), 300); }
+  return ok;
+}
+async function sincroCorpo() {
+  const db = S.db.sinc;
+  let c = await db.rileggi();   // un'altra scheda può aver appena sincronizzato
+  if (!c?.attiva) return;
+  for (let giro = 0; giro < 60; giro++) {
+    const pend = await db.inAttesa(400), invio = [];
+    let byte = 0;
+    for (const x of pend) { const n = JSON.stringify(x[2]).length + 80; if (invio.length && byte + n > SINC_BLOCCO) break; invio.push(x); byte += n; }
+    const j = await sincReq({op: 'sincro', disp: c.disp, nome: c.nome, da: c.da ?? 0, epoca: c.epoca || '', cambi: invio.map(([cc, id, v, t]) => [cc, id, v, t])});
+    await db.inviati(invio);
+    const patch = {ultima: Date.now(), errore: '', scarto: (+j.ora || Date.now()) - Date.now(), epoca: j.epoca, base: j.base, dispositivi: j.dispositivi || c.dispositivi || {}, copia: j.copia ?? c.copia, copiaT: j.copiaT ?? c.copiaT};
+    let daCapo = false;
+    if (j.nuovaEpoca || (c.epoca && j.epoca !== c.epoca)) {
+      // lo script è ripartito da capo (i suoi file nel Drive non ci sono più, o è uno script nuovo): si rimanda tutto quello che c'è qui
+      await db.segnaTutti();
+      c = await db.salva({...patch, da: 0});
+      daCapo = true;
+    }
+    if (j.daCapo) { c = await db.salva(patch); await sincroScarica('riprendi'); c = sincCfg(); continue; }   // fermo da più di un mese
+    await db.remoti(sincUltime((j.voci || []).map(v => v.slice(1))));
+    c = await db.salva({...patch, da: j.fino});
+    if (!daCapo && !j.altro && invio.length === pend.length && pend.length < 400) break;
+  }
+}
+
+/* --- tutti i dati del bar: per un dispositivo nuovo, o fermo da più di un mese ---
+   modo: «sostituisci» (qui solo i dati del bar), «unisci» (restano anche quelli di qui, da mandare), «riprendi» (vince il più recente) */
+async function sincroScarica(modo, passo) {
+  const c = sincCfg();
+  let voci = [], base = null, epoca = '';
+  for (let pag = 0, pagine = 1, prove = 0; pag < pagine;) {
+    const j = await sincReq({op: 'istantanea', pagina: pag});
+    if (base !== null && j.base !== base) { if (++prove > 3) throw new Error('istantanea'); voci = []; base = null; pag = 0; pagine = 1; continue; }   // rifatta di notte mentre arrivava: si ricomincia
+    base = j.base; epoca = j.epoca; pagine = j.pagine; voci.push(...j.voci); pag++;
+    passo?.(voci.length);
+  }
+  let da = base || 0;
+  for (let giro = 0; giro < 200; giro++) {   // e le modifiche arrivate dopo
+    const j = await sincReq({op: 'sincro', disp: c.disp, nome: c.nome, da, epoca, cambi: []});
+    if (j.daCapo || j.epoca !== epoca) throw new Error('istantanea');
+    voci.push(...(j.voci || []).map(v => v.slice(1))); da = j.fino;
+    passo?.(voci.length);
+    if (!j.altro) break;
+  }
+  const ultime = sincUltime(voci);
+  if (modo === 'sostituisci') await S.db.sinc.sostituisci(ultime);
+  else {
+    await S.db.sinc.remoti(ultime);
+    if (modo === 'unisci') {   // da mandare quello che c'è solo qui o è diverso; quello uguale allo script no
+      const uguali = new Set(ultime.filter(([cc, id, v]) => JSON.stringify(S.db.leggi(cc, id) ?? null) === JSON.stringify(v ?? null)).map(([cc, id]) => sincK(cc, id)));
+      await S.db.sinc.segnaTutti(uguali);
+    }
+  }
+  await S.db.sinc.salva({da, epoca, base: base || 0, ultima: Date.now(), errore: ''});
+  return ultime.filter(e => e[2] != null).length;
+}
+
+/* --- accendere, spegnere, la copia --- */
+function scegli(titolo, html, scelte) {   // scelte: [[valore, etichetta, classe]]
+  return new Promise(res => {
+    let done = false;
+    const o = openSheet({title: titolo, small: true, body: () => html,
+      foot: () => scelte.map(([v, l, k]) => `<button type="button" class="btn ${k || ''}" data-act="sinc-scelta" data-v="${esc(v)}">${esc(l)}</button>`).join('')});
+    o.resolve = v => { if (done) return; done = true; if (top() === o) closeSheet(); res(v); };
+    o.onClose = () => { if (!done) { done = true; res(''); } };
+  });
+}
+async function sincroAttiva() {
+  if (!guard() || !sincroOk() || SINC.busy) return;
+  if (!postaOn()) { formPosta(); return; }
+  SINC.busy = true; bump();
+  let st;
+  try { st = await sincReq({op: 'sincro-stato'}); }
+  catch (e) { toast(sincErr(e), true); return; }
+  finally { SINC.busy = false; bump(); }
+  const c = sincCfg(), base = {traccia: true, disp: c.disp || sincNuovoId(), nome: c.nome || sincNome(), cartella: st.cartella || c.cartella || '', copia: st.copia || '', copiaT: st.copiaT || 0, dispositivi: st.dispositivi || {}};
+  // già sincronizzato con questo script: si riprende da dove si era (le modifiche fatte intanto partono ora)
+  if (c.epoca && c.epoca === st.epoca && c.da != null) { await S.db.sinc.salva({...base, attiva: true}); toast('Sincronizzazione ripresa.'); sincroAvvia(); return; }
+  const mie = ownCount(), vuoto = !st.seq && !st.base;
+  if (vuoto) {   // il primo dispositivo: i suoi dati diventano quelli del bar
+    if (!registered()) { toast('Prima registra il tuo bar: i dati di esempio restano su questo dispositivo e non si sincronizzano.', true); return; }
+    await S.db.sinc.salva({...base, attiva: true, da: 0, epoca: '', errore: ''});
+    const n = await S.db.sinc.segnaTutti();
+    toast(n ? `Sincronizzazione attiva: mando allo script ${n === 1 ? 'un elemento' : n + ' elementi'}.` : 'Sincronizzazione attiva.');
+    sincroAvvia(); return;
+  }
+  let modo = 'sostituisci';
+  if (mie) {
+    modo = await scegli('Unire i dati?', `<p>Su questo dispositivo ${mie === 1 ? 'c’è già un elemento tuo' : `ci sono già ${NF.format(mie)} elementi tuoi`}, e lo script del bar ha già i dati di un altro dispositivo.</p>
+      <p><b>Unisci</b>: restano tutti. Gli elementi uguali si fondono; se hai inserito le stesse cose su due dispositivi, le trovi doppie.</p>
+      <p><b>Usa i dati del bar</b>: qui restano solo quelli dello script, e quello che c’è solo su questo dispositivo si cancella. Se ti serve, prima esporta un backup.</p>`,
+      [['', 'Annulla'], ['sostituisci', 'Usa i dati del bar', 'dan'], ['unisci', 'Unisci', 'pri']]);
+    if (!modo) return;
+  }
+  const o = {title: 'Arrivano i dati del bar', small: true, n: 0, body: () => `<p>Dallo script di Google arrivano i dati degli altri dispositivi${o.n ? `: ${NF.format(o.n)} finora` : ''}…</p><div class="prog"><span style="width:${Math.min(95, 10 + o.n / 30)}%"></span></div>`};
+  openSheet(o);
+  SINC.busy = true; bump();
+  try {
+    await S.db.sinc.salva({...base, attiva: false, da: null, epoca: ''});
+    const n = await sincroScarica(modo, k => { o.n = k; if (stack.includes(o)) paintSheet(o); });
+    await S.db.sinc.salva({attiva: true});
+    if (top() === o) closeSheet();
+    toast(`Dispositivo sincronizzato: ${n === 1 ? 'un elemento' : NF.format(n) + ' elementi'} dal bar.`);
+  } catch (e) {
+    if (top() === o) closeSheet();
+    toast(sincErr(e), true); return;
+  } finally { SINC.busy = false; bump(); }
+  sincroAvvia();
+}
+async function sincroStop() {
+  if (!(await ask('Smetto di sincronizzare questo dispositivo? I dati restano qui, ma da ora quello che fai su questo dispositivo non arriva agli altri, e viceversa, finché non lo riattivi.', 'Smetti', true))) return;
+  clearInterval(SINC.timer); SINC.timer = 0;
+  await S.db.sinc.salva({attiva: false}); bump();
+  toast('Sincronizzazione spenta su questo dispositivo.');
+}
+async function sincroCopia() {
+  if (!sincroOn() || SINC.busy) return;
+  SINC.busy = true; bump();
+  try {
+    await sincroCorpo();   // prima le ultime modifiche di qui
+    const st = await sincReq({op: 'copia-ora'});
+    await S.db.sinc.salva({copia: st.copia, copiaT: st.copiaT, cartella: st.cartella || sincCfg().cartella || '', dispositivi: st.dispositivi || sincCfg().dispositivi});
+    toast('Copia fatta: nel tuo Google Drive, cartella Barista Flow → Copie.');
+  } catch (e) { toast(sincErr(e), true); }
+  finally { SINC.busy = false; SINC.ultimo = Date.now(); bump(); }
+}
+// il link alla cartella del Drive, una volta per apertura dell'app (lo dà solo lo stato dello script)
+async function sincroStato() {
+  if (!sincroOn() || SINC.statoChiesto) return;
+  SINC.statoChiesto = true;
+  try { const st = await sincReq({op: 'sincro-stato'}); await S.db.sinc.salva({cartella: st.cartella || '', copia: st.copia, copiaT: st.copiaT}); bump(); } catch { /* alla prossima */ }
+}
+
+/* --- quando: all'avvio, a ogni modifica (a riposo), tornando sull'app, con la rete che torna, ogni minuto mentre è aperta --- */
+function sincroAvvia() {
+  clearInterval(SINC.timer); SINC.timer = 0;
+  if (!sincroOn()) return;
+  SINC.timer = setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - SINC.ultimo > 55e3) sincroGiro(); }, 15e3);
+  sincroGiro().then(ok => { if (ok && !sincCfg().cartella) sincroStato(); });   // il link alla cartella del Drive, appena c'è
+}
+function sincroBoot() {
+  if (!sincroOk()) return;
+  ARCHIVIO.dopoScrittura = () => { if (!sincroOn()) return; clearTimeout(SINC.presto); SINC.presto = setTimeout(() => sincroGiro(), 1500); };
+  S.db.sinc.contaAttesa().then(n => { SINC.attesa = n; }, () => {});
+  let n = 0;
+  const t = setInterval(() => { if (allLoaded() || ++n > 80) { clearInterval(t); sincroAvvia(); } }, 250);
+}
+// prima di dare un codice di lotto o di confermare il registro conviene avere le ultime modifiche degli altri: si chiedono subito
+const sincroFresco = () => { if (sincroOn() && navigator.onLine && Date.now() - SINC.ultimo > 10e3) sincroGiro(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && sincroOn() && Date.now() - SINC.ultimo > 15e3) sincroGiro(); });
+addEventListener('online', () => { if (sincroOn()) sincroGiro(); });
+
+/* --- codici di lotto doppi: due dispositivi che registrano lo stesso prodotto nello stesso momento, prima di sentirsi --- */
+function lottiDoppi() {
+  const per = new Map();
+  for (const p of S.data.produzioni.values()) {
+    if (p.esempio || !p.lotto) continue;
+    const k = String(p.lotto);
+    if (!per.has(k)) per.set(k, []);
+    per.get(k).push(p);
+  }
+  return [...per.entries()].filter(([, ps]) => ps.length > 1).map(([k, ps]) => [k, ps.sort((a, b) => String(a.id).localeCompare(String(b.id)))]);
+}
+function lottiDoppiNote() {
+  if (S.ro) return '';
+  return lottiDoppi().slice(0, 3).map(([k, ps]) => {
+    const ultimo = ps[ps.length - 1];
+    return `<p class="note warn lotto-doppio">${IC.alert}<span>Il codice di lotto <b>${esc(k)}</b> è stato dato a ${ps.length} lotti (${esc([...new Set(ps.map(p => p.ricettaNome || 'prodotto'))].join(', '))}), registrati quasi insieme su due dispositivi. <button type="button" class="btn sm" data-act="lotto-ricodifica" data-id="${esc(ultimo.id)}">Dai un codice nuovo all’ultimo</button></span></p>`;
+  }).join('');
+}
+async function lottoRicodifica(id) {
+  if (!guard()) return;
+  const p = S.data.produzioni.get(id); if (!p) return;
+  const r = S.data.ricette.get(p.ricettaId) || {nome: p.ricettaNome}, vecchio = p.lotto;
+  const nuovo = lotCode(r, p.data);
+  if (!(await put('produzioni', id, {...strip(p), lotto: nuovo, lottoPrima: vecchio}))) return;
+  toast(`Il lotto ${vecchio} delle ${fmtOra(p)} ora è ${nuovo}: se ne avevi già stampato l’etichetta, ristampala.`);
+}
+const fmtOra = p => { const t = parseInt(String(p.id).slice(0, 8), 36); return t > 1e12 ? new Date(t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'}) : '—'; };
+
+/* --- in Impostazioni --- */
+function sincroCard() {
+  if (S.mode !== 'local') return '';
+  const head = '<div class="setgrp" id="sincro"><h2>Dispositivi del bar</h2><div class="card">', end = '</div></div>';
+  const cosa = 'Telefono, computer e tablet del bar con gli stessi dati: quello che registri su uno compare sugli altri. Le modifiche passano dal tuo script di Google, che ogni notte fa anche una copia di tutti i dati nel tuo Google Drive.';
+  if (!sincroOk()) return ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato' ? '' : `${head}<p class="muted">${cosa}</p><p class="note warn">${IC.info}<span>Questo browser non ha l’archivio che serve (IndexedDB): aggiornalo, o usa Chrome, Edge o Safari recenti.</span></p>${end}`;
+  if (!postaOn()) return `${head}<p>${cosa}</p><p class="muted">Passa dallo stesso script di Google delle fatture dalla posta: collegalo prima.</p>${S.ro ? '' : `<button type="button" class="btn w" data-act="posta-setup">${IC.mail}Collega lo script di Google</button>`}${end}`;
+  const c = sincCfg();
+  if (!c.attiva) return `${head}<p>${cosa}</p>${c.errore ? `<p class="note warn">${IC.alert}<span>${esc(c.errore)}</span></p>` : ''}
+    ${S.ro ? '' : `<button type="button" class="btn pri w" data-act="sinc-attiva" ${SINC.busy ? 'disabled' : ''}>${SINC.busy ? 'Controllo lo script…' : 'Sincronizza questo dispositivo'}</button>`}
+    <p class="hint" style="margin-top:10px">Serve lo script aggiornato: se è di prima, copialo di nuovo da «Fatture dalla posta» (Modifica → «Lo script c’è già? Come aggiornarlo») e consenti a Google l’accesso al Drive.</p>${end}`;
+  const stato = SINC.busy ? 'Sincronizzo…' : !c.ultima ? 'Non ancora sincronizzato.' : c.errore ? `Ultima sincronizzazione riuscita ${fmtWhen(c.ultima)}.` : `Sincronizzato ${fmtWhen(c.ultima)}.`;
+  const attesa = SINC.attesa ? ` ${SINC.attesa === 1 ? 'Una modifica da mandare' : NF.format(SINC.attesa) + ' modifiche da mandare'}.` : '';
+  const disp = Object.entries(c.dispositivi || {}).sort((a, b) => (b[1].visto || 0) - (a[1].visto || 0))
+    .map(([id, d]) => `<li><span class="n"><b>${esc(d.nome || 'Dispositivo')}</b>${id === c.disp ? ' (questo)' : ''}</span><span>${esc(fmtWhen(d.visto) || '')}</span></li>`).join('');
+  const copia = c.copiaT ? `Ultima copia nel Drive ${esc(fmtWhen(c.copiaT))}.` : 'La prima copia nel Drive arriva stanotte.';
+  return `${head}<p><b>Attiva su questo dispositivo.</b> ${esc(stato)}${esc(attesa)}</p>
+    ${c.errore ? `<p class="note warn">${IC.alert}<span>${esc(c.errore)}</span></p>` : ''}
+    ${disp ? `<ul class="sinc-disp">${disp}</ul>` : ''}
+    <p class="muted">${copia}${c.cartella ? ` <a class="lnk" href="${esc(c.cartella)}" target="_blank" rel="noopener">Apri la cartella Barista Flow</a>` : ''}</p>
+    <div class="acts"><button type="button" class="btn" data-act="sinc-ora" ${SINC.busy ? 'disabled' : ''}>Sincronizza adesso</button><button type="button" class="btn" data-act="sinc-copia" ${SINC.busy ? 'disabled' : ''}>Fai una copia adesso</button><button type="button" class="btn dan" data-act="sinc-stop">Smetti su questo dispositivo</button></div>
+    <p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: in «Fatture dalla posta» copia il link per un altro dispositivo, incollalo lì in «Collega la posta», poi tocca «Sincronizza questo dispositivo».</p>${end}`;
 }
 
 /* ---------- lettura con Claude: lotto e scadenza da una foto dell'etichetta ----------
@@ -5585,7 +6185,11 @@ const sampleOps = () => COLS.flatMap(c => [...S.data[c].values()].filter(v => v.
 async function writeMany(ops, onStep) {
   for (const [c, id, v] of ops) { if (v) S.data[c].set(id, {...clone(v), id}); else S.data[c].delete(id); }
   bump();
-  if (S.db.bulk) { await S.db.bulk(ops.map(([c, id, v]) => [c, id, v ? strip(v) : null])); onStep?.(ops.length); return ops.length; }
+  if (S.db.bulk) {   // sul dispositivo: tutto insieme, o niente (e allora l'archivio torna com'era)
+    try { await S.db.bulk(ops.map(([c, id, v]) => [c, id, v ? strip(v) : null])); }
+    catch (e) { if (e?.code === 'quota_exceeded') dbErr(e); return 0; }
+    onStep?.(ops.length); return ops.length;
+  }
   let done = 0, ok = 0;
   await pool(ops, 6, async ([c, id, v]) => {
     for (let t = 0; t < 4; t++) {
@@ -5648,6 +6252,7 @@ function formRegistra() {
       if (!nome) return ferr(o, 'Scrivi il nome del bar.');
       const prev = S.data.impostazioni.get('generale');
       if (!(await put('impostazioni', 'generale', {...(prev ? strip(prev) : {}), nome, indirizzo: st.indirizzo.trim().slice(0, 140), piva: st.piva.trim().slice(0, 20), registrato: Date.now()}))) return;
+      archivioProtetto(true);   // ora i dati sono del bar: si chiede al browser di non cancellarli per fare spazio
       o.dirty = false; closeSheet();
       const items = sampleOps();
       if (items.length) { const ok = await runOps('Cancello i dati di prova', items); if (ok < items.length) { toast(`${items.length - ok} dati di prova non sono stati cancellati: riprova da Impostazioni.`, true); return; } await postaRiparti(); }
@@ -5754,7 +6359,12 @@ async function importBackup(file) {
 }
 
 /* ---------- azioni ---------- */
-const guard = () => { if (S.ro) { toast(S.roServizio ? 'Barista Flow è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati.' : 'Hai accesso solo in lettura.', true); return false; } return true; };
+const guard = () => {
+  if (!S.ro) return true;
+  toast(ARCHIVIO.tipo === 'errore' ? 'L’archivio di questo dispositivo non si è aperto: chiudi l’app e riaprila prima di inserire dati.'
+    : S.roServizio ? 'Barista Flow è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati.' : 'Hai accesso solo in lettura.', true);
+  return false;
+};
 const sheetOf = el => { const w = el.closest('.sheet-wrap'); return w ? stack.find(x => x.el === w) : null; };
 const ACT = {
   close: () => requestClose(),
@@ -5783,7 +6393,7 @@ const ACT = {
   fseg: b => { const o = sheetOf(b); if (!o) return; setPath(o.st, b.dataset.k, b.dataset.v); o.dirty = true; $$(`[data-act=fseg][data-k="${b.dataset.k}"]`, o.el).forEach(x => x.setAttribute('aria-pressed', x === b)); o.onField?.(b.dataset.k, o, 'change', b); },
   altog: b => { const o = sheetOf(b); if (!o) return; const arr = o.st[b.dataset.k], v = b.dataset.v, i = arr.indexOf(v); if (i < 0) arr.push(v); else arr.splice(i, 1); o.dirty = true; b.setAttribute('aria-pressed', i < 0); o.onField?.(b.dataset.k, o, 'change', b); },
   'toggle-arch': () => { UI.schArch = !UI.schArch; renderMain(); },
-  'new-prod': b => { if (guard()) formProduzione(b.dataset.ric); },
+  'new-prod': b => { if (guard()) { sincroFresco(); formProduzione(b.dataset.ric); } },   // il codice del lotto si conta su dati freschi
   'new-doc': () => { if (guard()) formDocumento(); },
   'new-ric': () => { if (guard()) formRicetta(); },
   'new-art': () => { if (guard()) formArticolo(); },
@@ -5936,6 +6546,17 @@ const ACT = {
   'serv-check': () => servRicontrolla(),
   'avviso-letto': b => avvisoLetto(b),
   'claude-off': () => claudeOff(),
+  'sinc-attiva': () => sincroAttiva(),
+  'sinc-ora': async () => { if (await sincroGiro(true)) toast(SINC.attesa ? 'Sincronizzato: restano modifiche da mandare, partono tra poco.' : 'Sincronizzato con gli altri dispositivi.'); },
+  'sinc-copia': () => sincroCopia(),
+  'sinc-stop': () => sincroStop(),
+  'sinc-scelta': b => top()?.resolve?.(b.dataset.v),
+  'lotto-ricodifica': b => lottoRicodifica(b.dataset.id),
+  'archivio-proteggi': async () => {
+    const p = await archivioProtetto(true);
+    toast(p ? 'Archivio protetto: il browser non lo cancella per fare spazio.' : 'Il browser per ora non lo concede: di solito lo fa quando l’app è installata e la usi spesso. Intanto esporta ogni tanto il backup.', !p);
+  },
+  ricarica: () => location.reload(),
   'posta-copia': b => postaCopia(b),
   'posta-link': () => postaLinkCopia(),
   'notif-on': () => notifAttiva(),
@@ -6091,6 +6712,7 @@ const scrollMem = {};
 let curRoute = null;
 function goRoute() {
   const prev = curRoute ?? route(), next = route();
+  if (prev !== next) sincroFresco();   // cambiando pagina, le ultime modifiche degli altri dispositivi
   bancoRicorda();
   if (prev !== next) scrollMem[prev] = window.scrollY;
   while (stack.length) closeSheet();
@@ -6129,7 +6751,10 @@ async function init() {
   applicaTema(temaScelto());
   wire(); paint(); curRoute = route(); bancoRicorda();
   const w = window.claude;
-  if (!w || typeof w.use !== 'function') { S.db = localDB('barista-flow-v1'); S.mode = 'local'; document.body.classList.remove('nodl'); }
+  if (!w || typeof w.use !== 'function') {
+    S.db = await apriArchivio('barista-flow-v1'); S.mode = 'local'; document.body.classList.remove('nodl');
+    if (ARCHIVIO.tipo === 'errore') S.ro = true;   // l'archivio non si è aperto: niente dati inseriti che andrebbero persi
+  }
   else {
     const get = n => Promise.resolve().then(() => w.use(n)).catch(() => null);
     const [db, user] = await Promise.all([get('db'), get('user')]);
@@ -6143,7 +6768,7 @@ async function init() {
   setupPWA();
   subscribe();
   paint();
-  if (S.mode === 'local') { postaBoot(); servBoot(); }
+  if (S.mode === 'local' && ARCHIVIO.tipo !== 'errore') { postaBoot(); servBoot(); sincroBoot(); setTimeout(archivioProtetto, 1500); }
   // tocco su una notifica con l'app già aperta: il service worker dice quale pagina mostrare
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo === 'apri' && /^#[a-z-]*$/.test(e.data.hash || '')) location.hash = e.data.hash; });
 }

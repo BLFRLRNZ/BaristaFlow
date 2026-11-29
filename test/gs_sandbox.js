@@ -1,5 +1,5 @@
 // Ambiente Google finto per eseguire lo script di Barista Flow fuori da Google:
-// Gmail, proprietà dello script, lucchetto, attivatori, UrlFetchApp e Utilities (con la crittografia di Node).
+// Gmail, Drive, proprietà dello script, lucchetto, attivatori, UrlFetchApp e Utilities (con la crittografia di Node).
 const vm = require('vm'), crypto = require('crypto');
 
 const signed = b => [...b].map(x => (x > 127 ? x - 256 : x));
@@ -9,9 +9,43 @@ const unb64u = s => Buffer.from(String(s), 'base64url');
 const att = (name, data) => { const b = Buffer.isBuffer(data) ? data : Buffer.from(String(data)); return {getName: () => name, getSize: () => b.length, getBytes: () => signed(b)}; };
 const msg = (id, t, atts, subj, from) => ({getId: () => id, getDate: () => new Date(t), getFrom: () => from || 'Fatture <noreply@servizio.example>', getSubject: () => subj || 'Copia fattura ' + id, getAttachments: () => atts});
 
+// un Google Drive in memoria: cartelle e file di testo, cestino, e se serve un limite di spazio (o.limite, in byte)
+function driveFinto(o = {}) {
+  const d = {cartelle: new Map(), file: new Map(), n: 0, scritture: 0, letture: 0, limite: o.limite || Infinity};
+  const usato = () => [...d.file.values()].reduce((t, f) => t + (f.trashed ? 0 : Buffer.byteLength(f.testo)), 0);
+  const spazio = extra => { if (usato() + extra > d.limite) throw new Error('Spazio di archiviazione esaurito.'); };
+  const iter = xs => { let i = 0; return {hasNext: () => i < xs.length, next: () => xs[i++]}; };
+  const file = f => ({
+    getId: () => f.id, getName: () => f.nome, getSize: () => Buffer.byteLength(f.testo), isTrashed: () => f.trashed, setTrashed: b => { f.trashed = !!b; return file(f); },
+    getBlob: () => ({getDataAsString: () => { d.letture++; return f.testo; }}),
+    setContent: t => { spazio(Buffer.byteLength(String(t)) - Buffer.byteLength(f.testo)); f.testo = String(t); d.scritture++; return file(f); },
+    getUrl: () => 'https://drive.google.com/file/d/' + f.id
+  });
+  const cartella = c => ({
+    getId: () => c.id, getName: () => c.nome, isTrashed: () => c.trashed, setTrashed: b => { c.trashed = !!b; return cartella(c); },
+    getUrl: () => 'https://drive.google.com/drive/folders/' + c.id,
+    createFolder: nome => nuovaCartella(nome, c.id),
+    createFile: (nome, testo, mime) => { spazio(Buffer.byteLength(String(testo))); const f = {id: 'f' + (++d.n), nome, testo: String(testo), mime, padre: c.id, trashed: false}; d.file.set(f.id, f); d.scritture++; return file(f); },
+    getFiles: () => iter([...d.file.values()].filter(f => f.padre === c.id).map(file)),
+    getFilesByName: nome => iter([...d.file.values()].filter(f => f.padre === c.id && f.nome === nome).map(file))
+  });
+  const nuovaCartella = (nome, padre) => { const c = {id: 'c' + (++d.n), nome, padre, trashed: false}; d.cartelle.set(c.id, c); return cartella(c); };
+  const radice = {id: 'radice', nome: 'Il mio Drive', padre: null, trashed: false}; d.cartelle.set('radice', radice);
+  d.app = {
+    getRootFolder: () => cartella(radice),
+    createFolder: nome => nuovaCartella(nome, 'radice'),
+    getFolderById: id => { const c = d.cartelle.get(id); if (!c) throw new Error('No item with the given ID could be found.'); return cartella(c); },
+    getFileById: id => { const f = d.file.get(id); if (!f) throw new Error('No item with the given ID could be found.'); return file(f); }
+  };
+  // per le prove: il contenuto dei file, cercati per nome (e cartella)
+  d.trova = (nome, nomeCartella) => [...d.file.values()].filter(f => !f.trashed && (nome instanceof RegExp ? nome.test(f.nome) : f.nome === nome) && (!nomeCartella || d.cartelle.get(f.padre)?.nome === nomeCartella));
+  d.usato = usato;
+  return d;
+}
+
 function crea(src, o = {}) {
   const now = o.now || (() => Date.now()), mails = o.mails || (() => []);
-  const props = o.props || new Map(), triggers = o.triggers || [], fetches = [], codes = o.codes || {};
+  const props = o.props || new Map(), triggers = o.triggers || [], fetches = [], codes = o.codes || {}, drive = o.drive || driveFinto();
   const s = {
     Date: class extends Date { constructor(...a) { if (a.length) super(...a); else super(now()); } static now() { return now(); } },
     queries: [],
@@ -50,6 +84,7 @@ function crea(src, o = {}) {
       })})
     },
     MailApp: {sendEmail: m => { s.inviate.push(m); }},
+    DriveApp: drive.app, drive,
     inviate: [],
     UrlFetchApp: {fetch: (url, opt) => { fetches.push({url, o: opt}); return {getResponseCode: () => codes[url] || 201}; }},
     ContentService: {MimeType: {JSON: 'json'}, createTextOutput: t => ({t, mime: '', setMimeType(m) { this.mime = m; return this; }})},
@@ -119,4 +154,4 @@ function foglioFinto(ui) {
     getUi: () => { if (ui) return ui; throw new Error('niente interfaccia nelle prove'); }}};
 }
 
-module.exports = {crea, foglioFinto, nuovoTelefono, decifra, verificaJwt, att, msg, signed, buf, b64u, unb64u};
+module.exports = {crea, driveFinto, foglioFinto, nuovoTelefono, decifra, verificaJwt, att, msg, signed, buf, b64u, unb64u};

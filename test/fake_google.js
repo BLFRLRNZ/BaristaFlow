@@ -2,7 +2,7 @@
 // Risponde come Google (rimando a un altro indirizzo, accesso da altri siti) e fa da servizio push: le notifiche che lo
 // script manda vengono decifrate con le chiavi del «telefono» e la firma VAPID verificata.
 // Uso: node test/fake_google.js PORTA
-const http = require('http'), {crea, nuovoTelefono, decifra, verificaJwt, att, msg} = require('./gs_sandbox');
+const http = require('http'), vm = require('vm'), {crea, nuovoTelefono, decifra, verificaJwt, att, msg} = require('./gs_sandbox');
 
 const port = +process.argv[2];
 let NOW = Date.now(), s = null, seen = 0;
@@ -37,6 +37,10 @@ http.createServer((req, res) => {
         case '/__run': s[u.searchParams.get('fn')](); raccogli(); return send(200, {ok: true});
         case '/__state': raccogli(); return send(200, {props: Object.fromEntries(props), triggers, pushes});
         case '/__sub': return send(200, tel.sub);
+        // il Drive dello script (le prove guardano le copie e i file della sincronizzazione)
+        case '/__drive': return send(200, s ? [...s.drive.file.values()].map(f => ({id: f.id, nome: f.nome, cartella: (s.drive.cartelle.get(f.padre) || {}).nome, trashed: f.trashed, testo: f.testo})) : []);
+        // un'istruzione dentro lo script, per preparare un caso (per esempio file spariti dal Drive)
+        case '/__eval': { const r = vm.runInContext(body, s); return send(200, JSON.stringify(r === undefined ? null : r)); }
         case '/macros/s/PROVA/exec': {
           if (!s) return send(404, {errore: 'script non pubblicato'});
           const e = {parameter: Object.fromEntries(u.searchParams), postData: req.method === 'POST' ? {contents: body, type: req.headers['content-type']} : undefined};

@@ -232,6 +232,12 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .note{display:flex;gap:10px;align-items:flex-start;background:var(--surf);border-radius:14px;padding:12px 14px;font-size:14.5px;color:var(--ink2);margin:0 0 16px;box-shadow:var(--ring)}
 .note.warn{background:var(--ambbg);color:var(--amb);box-shadow:none}
 .note.bad{background:var(--redbg);color:var(--red);box-shadow:none}
+.note.ok{background:var(--goodbg);color:var(--good);box-shadow:none}.note.ok b{color:inherit;font-weight:650}
+.note .btn.sm{display:inline-flex;margin:8px 0 0;color:var(--ink);vertical-align:middle}
+.sinc-disp{list-style:none;margin:2px 0 12px;padding:0;display:grid;gap:6px}
+.sinc-disp li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 12px;border-radius:11px;background:var(--surf2);font-size:14.5px}
+.sinc-disp li>span:last-child{color:var(--ink3);font-size:13.5px;white-space:nowrap}
+.sinc-disp li .n{color:var(--ink2)}.sinc-disp li .n b{color:var(--ink);font-weight:600}
 /* abbonamento e avvisi di chi gestisce il servizio, in cima a Oggi */
 .note.serv b,.note.avviso b{color:inherit;font-weight:650}
 .note.avviso{align-items:center;color:var(--ink)}

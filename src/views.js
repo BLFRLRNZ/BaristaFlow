@@ -19,7 +19,12 @@ function renderChrome() {
   $('#bizName').textContent = sub; $('#bizName2').textContent = sub;
   $('#tbTitle').textContent = TITOLI[r];
   const sy = $('#sync'); let t = '', w = false;
-  if (S.mode === 'local') { t = S.roServizio ? 'Sola lettura' : 'Dati nel browser'; w = S.roServizio; }   // abbonamento sospeso: si vede da ogni pagina
+  if (S.mode === 'local') {
+    if (ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato') { t = 'Non salva'; w = true; }
+    else if (S.roServizio) { t = 'Sola lettura'; w = true; }   // abbonamento sospeso: si vede da ogni pagina
+    else if (ARCHIVIO.pieno) { t = 'Spazio finito'; w = true; }
+    else t = 'Sul dispositivo';
+  }
   else if (S.mode === 'temp') { t = 'Prova: non salva'; w = true; }
   else if (S.mode === 'cloud') {
     if (S.ro) t = 'Sola lettura';
@@ -88,9 +93,18 @@ const av = (content, tone = '') => `<span class="av ${tone}" aria-hidden="true">
 const catIc = c => c === 'rivendita' ? IC.bottle : c === 'imballaggio' ? IC.bag : IC.wheat;
 const sigOf = l => esc(String(l.item?.sigla || autoSigla(l.item?.nome || l.p?.ricettaNome)).slice(0, 4));
 const initials = s => esc(String(s || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?');
-function modeNote() {
+/* quiet: con i dati di esempio si tacciono gli avvisi che riguardano i dati veri */
+function modeNote(quiet) {
   if (S.mode === 'temp') return `<p class="note warn">${IC.alert}<span>In questa vista l'archivio non è disponibile: puoi provare l'app, ma quello che inserisci non viene salvato. Aprila da claude.ai con l'accesso effettuato.</span></p>`;
-  if (S.mode === 'local') return `<p class="note">${IC.info}<span>I dati sono salvati solo in questo browser. Esporta un backup ogni tanto da Impostazioni.</span></p>`;
+  if (S.mode === 'local') {
+    if (ARCHIVIO.tipo === 'errore') return archivioErrore();
+    if (ARCHIVIO.tipo === 'bloccato') return archivioBloccato();
+    if (ARCHIVIO.pieno) return archivioPieno();
+    if (quiet) return '';
+    const rs = safariNota();
+    return rs ? `<p class="note warn" id="nota-safari">${IC.alert}<span>${rs}</span></p>`
+      : `<p class="note">${IC.info}<span>I dati sono salvati su questo dispositivo. Esporta un backup ogni tanto da Impostazioni.</span></p>`;
+  }
   if (S.slow) return `<p class="note warn">${IC.alert}<span>I dati non sono ancora tutti arrivati: quello che vedi potrebbe non essere aggiornato. La pagina si aggiorna da sola.</span></p>`;
   return '';
 }
@@ -214,7 +228,7 @@ function vOggi() {
     <div class="acts w deskonly"><button type="button" class="btn pri" data-act="new-prod">${IC.plus}Nuova produzione</button><button type="button" class="btn" data-act="new-doc">${IC.receipt}Registra acquisto</button></div>
     ${vendite() ? `<a class="btn bk-entry mobonly w" href="#banco">${IC.banco}Banco</a>` : ''}</div>
     ${servNote()}
-    ${sample && S.mode === 'local' ? '' : modeNote()}
+    ${modeNote(sample && S.mode === 'local')}
     ${sample ? demoBanner() : primiPassi()}
     ${haccpCard()}
     <div class="tiles">${tile('red', exp.length, 'Lotti scaduti da smaltire', 'scaduti', IC.alert)}${tile('amb', soon.length, w === 1 ? 'In scadenza entro domani' : `In scadenza entro ${w} giorni`, 'scadenza', IC.clock)}${tile('amb', under.length, 'Articoli sotto scorta', 'scorta', IC.box)}${tile('amb', rincari.length, 'Rincari recenti', 'rincari', IC.trend)}</div>
@@ -446,9 +460,41 @@ function lotCard(c, dis) {
       <div class="lotprev" id="cfg-lprev" aria-live="polite"><span>${IC.tag}${esc(x.t)}</span><b>${esc(lotCode(x.r, iso, lc))}</b></div>
       <p class="hint" style="margin:10px 0 0">Vale per i lotti nuovi: quelli già registrati tengono il loro codice. Con la sigla ogni prodotto ha la sua numerazione, senza si contano tutti insieme. Il numero non si ripete mai: si va avanti dal più alto già usato.</p></div></div>`;
 }
+/* ---------- archivio del dispositivo (fuori da claude.ai) ---------- */
+const archivioErrore = () => `<p class="note warn" id="archivio-errore">${IC.alert}<span>L’archivio di questo dispositivo non si è aperto, perciò ora l’app è vuota e non salva. I dati non sono persi: chiudi l’app e riaprila; se non basta, riavvia il telefono o il computer. <button type="button" class="btn sm" data-act="ricarica">Riprova</button></span></p>`;
+const archivioBloccato = () => `<p class="note warn" id="archivio-bloccato">${IC.alert}<span>Questo browser non lascia salvare dati a Barista Flow (succede con «Blocca tutti i cookie» o in certe finestre private): puoi provare l’app, ma quello che inserisci si perde quando la chiudi. Consenti ai siti di salvare dati e riaprila.</span></p>`;
+const archivioPieno = () => `<p class="note warn" id="archivio-pieno">${IC.alert}<span>${ARCHIVIO.tipo === 'idb' ? 'Lo spazio su questo dispositivo è finito: le ultime modifiche non sono state salvate. Libera spazio (foto, video, app che non usi) e rifalle.' : 'L’archivio del browser è pieno (tiene al massimo 5 MB): le ultime modifiche non sono state salvate. Esporta un backup ed elimina dati vecchi.'}</span></p>`;
+function safariNota() {
+  const r = rischioSafari();
+  if (r === 'ios') return `Su iPhone e iPad usa l’app dalla schermata Home: nel browser, se non la apri per 7 giorni, i dati si possono cancellare. Tocca Condividi, poi «Aggiungi alla schermata Home».${ownCount() ? ' L’app sulla schermata Home parte vuota: esporta un backup qui e importalo lì, da Impostazioni.' : ''}`;
+  if (r === 'mac') return 'In Safari, se non apri l’app per 7 giorni, i dati si possono cancellare: sul computer usala con Chrome o Edge (i dati li porti con un backup), oppure aprila almeno una volta alla settimana.';
+  return '';
+}
+let ARCH_PESO = {ver: -1, kb: 0};
+const archivioPeso = () => {
+  if (ARCH_PESO.ver !== S.ver) ARCH_PESO = {ver: S.ver, kb: COLS.reduce((t, c) => t + JSON.stringify([...S.data[c].values()]).length, 0) / 1024};
+  return ARCH_PESO.kb < 1000 ? `${NF.format(Math.max(1, Math.round(ARCH_PESO.kb)))} KB` : `${new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1}).format(ARCH_PESO.kb / 1024)} MB`;
+};
+function archivioCard() {
+  if (S.mode !== 'local') return '';
+  const head = '<div class="setgrp" id="archivio"><h2>Archivio su questo dispositivo</h2><div class="card">', end = '</div></div>';
+  if (ARCHIVIO.tipo === 'errore') return head + archivioErrore() + end;
+  if (ARCHIVIO.tipo === 'bloccato') return head + archivioBloccato() + end;
+  const n = COLS.reduce((t, c) => t + S.data[c].size, 0), rs = safariNota(), p = ARCHIVIO.persistente;
+  const dove = ARCHIVIO.tipo === 'idb' ? 'Sta nel database del browser e ogni modifica si salva subito, anche senza rete.' : 'Sta nella memoria semplice del browser (localStorage), che tiene al massimo 5 MB: esporta spesso il backup.';
+  return `${head}<p>${n ? `Contiene ${NF.format(n)} ${n === 1 ? 'elemento' : 'elementi'}, circa ${archivioPeso()}.` : 'Per ora è vuoto.'} ${dove}</p>
+    ${ARCHIVIO.pieno ? archivioPieno() : ''}
+    ${rs ? `<p class="note warn">${IC.alert}<span>${rs}</span></p>` : ''}
+    ${p === true ? `<p class="note ok" id="archivio-protetto">${IC.check}<span><b>Protetto</b>: il browser non lo cancella quando gli serve spazio.</span></p>`
+      : p === false ? `<p class="muted" id="archivio-protetto">Non ancora protetto: se lo spazio sul dispositivo finisce, il browser potrebbe cancellarlo.</p><div class="acts"><button type="button" class="btn w" data-act="archivio-proteggi">Proteggi l’archivio</button></div>` : ''}
+    <p class="hint" style="margin-top:10px">Ogni dispositivo ha il suo archivio: per portare i dati su un altro telefono o computer usa il backup qui sotto.</p>${end}`;
+}
 function vImpostazioni() {
   const c = cfg(), n = countSample(), reg = registered();
-  const where = S.mode === 'cloud' ? 'I dati sono salvati nell’archivio di questa pagina su claude.ai e si vedono da ogni dispositivo con cui la apri.' : S.mode === 'local' ? 'I dati sono salvati solo in questo browser: esporta spesso un backup.' : 'In questa vista i dati non vengono salvati.';
+  const where = S.mode === 'cloud' ? 'I dati sono salvati nell’archivio di questa pagina su claude.ai e si vedono da ogni dispositivo con cui la apri.'
+    : S.mode === 'local' ? (ARCHIVIO.tipo === 'errore' ? 'L’archivio di questo dispositivo non si è aperto: quello che inserisci ora non viene salvato.'
+      : ARCHIVIO.tipo === 'bloccato' ? 'Questo browser non lascia salvare dati: quello che inserisci si perde quando chiudi l’app.' : 'I dati sono salvati su questo dispositivo: esporta ogni tanto un backup.')
+    : 'In questa vista i dati non vengono salvati.';
   const dis = S.ro ? 'disabled' : '';
   const prova = n ? `<div class="setgrp"><h2>Prova con i dati di esempio</h2><div class="card"><p>Stai usando ${n} elementi di esempio: un bar con quattro settimane di produzioni, acquisti e vendite e diciotto mesi di prezzi. ${reg ? 'Quando vuoi, cancellali per lavorare solo con i tuoi dati.' : 'Quando registri il tuo bar vengono cancellati, insieme a quello che hai inserito durante la prova.'}</p>
       <div class="acts">${reg ? '<button type="button" class="btn dan w" data-act="register">Cancella gli esempi</button>' : ''}<button type="button" class="btn w" data-act="reset-sample">Riporta gli esempi a oggi</button></div>
@@ -482,6 +528,7 @@ function vImpostazioni() {
     ${postaCard()}
     ${claudeCard()}
     ${notifCard()}
+    ${archivioCard()}
     <div class="setgrp"><h2>Backup ed esportazioni</h2><div class="card"><p class="muted">Il backup contiene tutto: schede, acquisti, lotti, movimenti. Serve anche per spostare i dati su un altro dispositivo o sistema.</p>
       <div class="acts"><button type="button" class="btn dl" data-act="dl-backup">${IC.down}Esporta backup</button><label class="btn w">Importa backup<input type="file" accept="application/json,.json" data-file="import"></label><button type="button" class="btn dl" data-act="dl-csv">${IC.down}Giacenze in CSV</button></div>
       ${S.mode !== 'local' && !S.downloads ? '<p class="hint" style="margin-top:10px">Il download dei file non è disponibile in questa vista.</p>' : ''}</div></div>

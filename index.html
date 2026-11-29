@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="daeda02bef5b">
+<meta name="barista-versione" content="d5aa5e16e5ba">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -249,6 +249,8 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .note{display:flex;gap:10px;align-items:flex-start;background:var(--surf);border-radius:14px;padding:12px 14px;font-size:14.5px;color:var(--ink2);margin:0 0 16px;box-shadow:var(--ring)}
 .note.warn{background:var(--ambbg);color:var(--amb);box-shadow:none}
 .note.bad{background:var(--redbg);color:var(--red);box-shadow:none}
+.note.ok{background:var(--goodbg);color:var(--good);box-shadow:none}.note.ok b{color:inherit;font-weight:650}
+.note .btn.sm{display:inline-flex;margin:8px 0 0;color:var(--ink);vertical-align:middle}
 /* abbonamento e avvisi di chi gestisce il servizio, in cima a Oggi */
 .note.serv b,.note.avviso b{color:inherit;font-weight:650}
 .note.avviso{align-items:center;color:var(--ink)}
@@ -853,37 +855,180 @@ const cfg = () => {
 const vendite = () => cfg().vendite;
 const soloAcquisti = a => a?.categoria === 'rivendita' && !vendite();
 
-/* archivio locale: usato fuori da claude.ai (dati nel browser) o in prova (dati in memoria) */
-function localDB(key) {
-  let store = {};
-  if (key) { try { store = JSON.parse(lsGet(key) || '{}') || {}; } catch { store = {}; } }
+/* ---------- archivio locale: fuori da claude.ai i dati stanno sul dispositivo ----------
+   I dati si tengono in memoria, come li vuole l'app (raccolte → documenti), e ogni modifica si salva subito:
+   in IndexedDB, il database del browser, un documento alla volta; dove IndexedDB non c'è, nel localStorage
+   (al massimo 5 MB, riscritto tutto a ogni modifica); in prova, da nessuna parte. */
+const ARCHIVIO = {tipo: '', persistente: null, pieno: false};   // dove sta l'archivio, se il browser lo protegge, se lo spazio è finito
+const errSpazio = e => (e?.name === 'QuotaExceededError' || e?.code === 22 || e?.code === 1014) ? Object.assign(new Error('archivio pieno'), {code: 'quota_exceeded'}) : e;
+function memDB(store, salva, nuovi) {
   const subs = {};
-  const save = () => { if (key) lsSet(key, JSON.stringify(store)); };
   const snap = c => {
     const docs = Object.entries(store[c] || {}).map(([id, v]) => ({id, exists: true, data: () => v, metadata: {fromCache: false, hasPendingWrites: false}}));
     return {docs, size: docs.length, empty: !docs.length, docChanges: () => [], metadata: {fromCache: false, hasPendingWrites: false}};
   };
   const emit = c => setTimeout(() => (subs[c] || []).forEach(f => f(snap(c))), 0);
+  const metti = (c, id, v) => { if (v === undefined) { if (store[c]) delete store[c][id]; } else (store[c] ||= {})[id] = v; };
+  /* la memoria cambia subito e il salvataggio parte nello stesso momento. Se non riesce (spazio finito) si torna a quello
+     che c'è davvero nell'archivio, così l'app non mostra dati che alla prossima apertura non ci sarebbero più */
+  async function scrivi(ops) {
+    const prima = ops.map(([c, id]) => store[c]?.[id]);
+    const dopo = ops.map(([c, id, v]) => { const x = v == null ? undefined : clone(v); metti(c, id, x); return x; });
+    const cols = [...new Set(ops.map(o => o[0]))];
+    cols.forEach(emit);
+    try { await salva(ops.map(([c, id], i) => [c, id, dopo[i] ?? null])); }
+    catch (e) {
+      ops.forEach(([c, id], i) => { if (store[c]?.[id] === dopo[i]) metti(c, id, prima[i]); });   // se nel frattempo non l'ha già cambiato un'altra modifica
+      cols.forEach(emit);
+      if (e?.code === 'quota_exceeded' && !ARCHIVIO.pieno) { ARCHIVIO.pieno = true; bump(); }
+      throw e;
+    }
+    if (ARCHIVIO.pieno) { ARCHIVIO.pieno = false; bump(); }
+  }
+  // modifiche fatte in un'altra scheda dello stesso browser
+  nuovi?.(cambi => { cambi.forEach(([c, id, v]) => metti(c, id, v ?? undefined)); [...new Set(cambi.map(o => o[0]))].forEach(emit); });
   return {
     collection(c) {
       return {
         onSnapshot(next) { (subs[c] ||= []).push(next); emit(c); return () => { subs[c] = subs[c].filter(f => f !== next); }; },
         doc(id) {
           return {
-            async set(v) { (store[c] ||= {})[id] = clone(v); save(); emit(c); },
-            async delete() { if (store[c]) delete store[c][id]; save(); emit(c); },
+            set: async v => scrivi([[c, id, v]]),
+            delete: async () => scrivi([[c, id, null]]),
             async get() { const v = store[c]?.[id]; return {id, exists: !!v, data: () => v}; }
           };
         }
       };
     },
-    /* tante scritture insieme, salvate una volta sola */
-    async bulk(ops) {
-      for (const [c, id, v] of ops) { if (v == null) { if (store[c]) delete store[c][id]; } else (store[c] ||= {})[id] = clone(v); }
-      save(); [...new Set(ops.map(o => o[0]))].forEach(emit);
-    }
+    /* tante scritture insieme, salvate in un colpo solo */
+    bulk: async ops => scrivi(ops)
   };
 }
+/* nel localStorage (key) o solo in memoria (null). Il localStorage pieno ora si fa sentire, invece di perdere i dati in silenzio */
+function localDB(key) {
+  let store = {};
+  if (key) { try { store = JSON.parse(lsGet(key) || '{}') || {}; } catch { store = {}; } }
+  return memDB(store, async () => { if (!key) return; try { localStorage.setItem(key, JSON.stringify(store)); } catch (e) { throw errSpazio(e); } });
+}
+
+/* --- IndexedDB: un archivio «barista-flow» con una tabella «dati», chiave [raccolta, id] --- */
+const IDB_NOME = 'barista-flow', IDB_TAB = 'dati', IDB_META = '_meta';
+function idbApri(versione) {
+  return new Promise((ok, ko) => {
+    let r;
+    try { r = versione ? indexedDB.open(IDB_NOME, versione) : indexedDB.open(IDB_NOME); } catch (e) { ko(e); return; }
+    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(IDB_TAB)) r.result.createObjectStore(IDB_TAB); };
+    r.onsuccess = () => {
+      const db = r.result;
+      // un archivio con quel nome ma senza la tabella: la si aggiunge passando alla versione dopo
+      if (!db.objectStoreNames.contains(IDB_TAB)) { const v = db.version + 1; db.close(); idbApri(v).then(ok, ko); return; }
+      ok(db);
+    };
+    r.onerror = () => ko(r.error || new Error('indexedDB'));
+  });
+}
+/* la connessione si può perdere (su iPhone succede dopo tanto tempo in sottofondo): alla prima scrittura che non va si riapre */
+function idbConn(db) {
+  let cur = null, apre = null;
+  const segui = d => { d.onversionchange = () => { d.close(); if (cur === d) cur = null; }; d.onclose = () => { if (cur === d) cur = null; }; return (cur = d); };
+  segui(db);
+  return {
+    db: () => cur || (apre ||= idbApri().then(segui).finally(() => { apre = null; })),
+    perdi: () => { try { cur?.close(); } catch { /* già chiusa */ } cur = null; }
+  };
+}
+const idbFine = (t, ko) => { t.onerror = t.onabort = () => ko(errSpazio(t.error || new Error('indexedDB'))); };
+function idbTutto(db) {
+  return new Promise((ok, ko) => {
+    const t = db.transaction(IDB_TAB, 'readonly'), s = t.objectStore(IDB_TAB), kk = s.getAllKeys(), vv = s.getAll();
+    t.oncomplete = () => { const out = {}; kk.result.forEach((k, i) => { (out[k[0]] ||= {})[k[1]] = vv.result[i]; }); ok(out); };
+    idbFine(t, ko);
+  });
+}
+function idbLeggi(db, keys) {   // solo alcuni documenti: quelli cambiati in un'altra scheda
+  return new Promise((ok, ko) => {
+    const t = db.transaction(IDB_TAB, 'readonly'), s = t.objectStore(IDB_TAB), rr = keys.map(k => s.get(k));
+    t.oncomplete = () => ok(keys.map((k, i) => [k[0], k[1], rr[i].result ?? null]));
+    idbFine(t, ko);
+  });
+}
+function idbScrivi(db, ops) {   // tutto o niente: una sola transazione, finita quando è sul disco
+  return new Promise((ok, ko) => {
+    let t;
+    try {
+      t = db.transaction(IDB_TAB, 'readwrite', {durability: 'strict'});
+      const s = t.objectStore(IDB_TAB);
+      for (const [c, id, v] of ops) v == null ? s.delete([c, id]) : s.put(v, [c, id]);
+    } catch (e) { try { t?.abort(); } catch { /* già chiusa */ } ko(errSpazio(e)); return; }
+    t.oncomplete = () => ok();
+    idbFine(t, ko);
+  });
+}
+const entro = (p, ms) => new Promise((ok, ko) => { const t = setTimeout(() => ko(new Error('tempo scaduto')), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); ko(e); }); });
+/* apre l'archivio del dispositivo. La prima volta porta in IndexedDB i dati del vecchio archivio nel localStorage,
+   li rilegge per controllare che ci siano tutti e solo allora libera il localStorage. Se IndexedDB non va, resta il localStorage. */
+async function apriArchivio(key) {
+  const altrove = () => {
+    // il browser non lascia salvare niente (per esempio Safari con «Blocca tutti i cookie»): si prova l'app in memoria
+    try { localStorage.getItem(key); } catch { ARCHIVIO.tipo = 'bloccato'; return localDB(null); }
+    // l'archivio era già passato in IndexedDB, che ora non si apre: il localStorage è vuoto, e partire da vuoto
+    // farebbe credere che i dati non ci sono più (e perdere quello che si inserisce): meglio dirlo
+    if (lsGet('bf-archivio') === 'idb' && !lsGet(key)) { ARCHIVIO.tipo = 'errore'; return localDB(null); }
+    ARCHIVIO.tipo = 'ls'; return localDB(key);
+  };
+  let c = null;
+  try { c = typeof indexedDB === 'undefined' ? null : indexedDB; } catch { c = null; }   // anche solo nominarlo può essere vietato
+  if (!c) return altrove();
+  const apre = idbApri().then(async d => { try { return [d, await idbTutto(d)]; } catch (e) { d.close(); throw e; } });
+  let db, st;
+  try { [db, st] = await entro(apre, 10000); }
+  catch { apre.then(([d]) => d.close(), () => {}); return altrove(); }
+  if (!st[IDB_META]?.archivio) {
+    let vecchio = {};
+    try { vecchio = JSON.parse(lsGet(key) || '{}') || {}; } catch { vecchio = {}; }
+    const ops = Object.entries(vecchio).filter(([c, v]) => c !== IDB_META && v && typeof v === 'object')
+      .flatMap(([c, v]) => Object.entries(v).filter(([, d]) => d && typeof d === 'object').map(([id, d]) => [c, id, d]));
+    try {
+      await idbScrivi(db, [...ops, [IDB_META, 'archivio', {versione: 1, creato: Date.now(), dalBrowser: ops.length}]]);
+      st = await idbTutto(db);
+      if (!st[IDB_META]?.archivio || !ops.every(([c, id]) => st[c] && id in st[c])) throw new Error('copia incompleta');
+    } catch { db.close(); return altrove(); }   // qualcosa non torna: si resta nel localStorage, dove i dati ci sono ancora
+  }
+  // da qui il vecchio archivio non serve più, e non va riletto (lo riscriverebbe solo una versione vecchia dell'app)
+  try { localStorage.removeItem(key); } catch { /* niente */ }
+  lsSet('bf-archivio', 'idb');
+  ARCHIVIO.tipo = 'idb';
+  delete st[IDB_META];
+  const cx = idbConn(db), bc = typeof BroadcastChannel === 'function' ? new BroadcastChannel('barista-flow-archivio') : null;
+  return memDB(st, async ops => {
+    for (let t = 0; ; t++) {
+      try { let d = cx.db(); if (d.then) d = await d; await idbScrivi(d, ops); break; }
+      catch (e) { if (t || e?.code === 'quota_exceeded') throw e; cx.perdi(); }   // connessione persa: si riapre e si riprova una volta
+    }
+    try { bc?.postMessage(ops.map(([c, id]) => [c, id])); } catch { /* le altre schede si aggiornano alla prossima apertura */ }
+  }, applica => {
+    if (bc) bc.onmessage = async e => {
+      const kk = (Array.isArray(e.data) ? e.data : []).filter(k => Array.isArray(k) && k.length === 2 && k[0] !== IDB_META);
+      try { if (kk.length) { let d = cx.db(); if (d.then) d = await d; applica(await idbLeggi(d, kk)); } } catch { /* alla prossima apertura */ }
+    };
+  });
+}
+/* chiede al browser di non cancellare l'archivio quando gli serve spazio: da sola una volta al mese, oppure dal pulsante */
+async function archivioProtetto(chiedi) {
+  const sto = navigator.storage;
+  if (S.mode !== 'local' || ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato' || !sto?.persisted) return false;
+  try {
+    let p = await sto.persisted();
+    const mese = new Date().toISOString().slice(0, 7);
+    if (!p && sto.persist && (chiedi || (registered() && lsGet('bf-protezione') !== mese))) { if (!chiedi) lsSet('bf-protezione', mese); p = await sto.persist(); }
+    if (ARCHIVIO.persistente !== p) { ARCHIVIO.persistente = p; bump(); }
+    return p;
+  } catch { return false; }
+}
+/* app aperta nel browser invece che installata: su iPhone e iPad, e in Safari sul Mac, i dati di un sito
+   che non si apre per 7 giorni si possono cancellare; l'app sulla schermata Home no */
+const appInstallata = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const rischioSafari = () => S.mode !== 'local' || ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato' || appInstallata() ? '' : notifIos() ? 'ios' : /^Apple/.test(navigator.vendor || '') && /Macintosh/.test(navigator.userAgent) ? 'mac' : '';
 
 /* ---------- scrittura ---------- */
 async function put(col, id, doc, quiet) {
@@ -910,10 +1055,12 @@ async function del(col, id, quiet) {
 function dbErr(e) {
   const c = e?.code;
   if (c === 'invalid_argument') toast('Salvataggio rifiutato: probabilmente hai solo accesso in lettura.', true);
-  else if (c === 'quota_exceeded') toast("L'archivio è pieno: esporta un backup ed elimina dati vecchi.", true);
+  else if (c === 'quota_exceeded') toast(S.mode !== 'local' ? "L'archivio è pieno: esporta un backup ed elimina dati vecchi."
+    : ARCHIVIO.tipo === 'idb' ? 'Lo spazio sul dispositivo è finito: la modifica non è stata salvata. Libera spazio (foto, video, app che non usi) e riprova.'
+    : "L'archivio del browser è pieno (tiene al massimo 5 MB): la modifica non è stata salvata. Esporta un backup ed elimina dati vecchi.", true);
   else if (c === 'resource_exhausted') toast('Troppe operazioni ravvicinate: riprova tra qualche secondo.', true);
   else if (c === 'revoked') toast("L'accesso ai dati è stato ritirato.", true);
-  else toast('Salvataggio non riuscito. Controlla la connessione e riprova.', true);
+  else toast(S.mode === 'local' ? 'Salvataggio non riuscito: riprova, e se succede ancora chiudi e riapri l’app.' : 'Salvataggio non riuscito. Controlla la connessione e riprova.', true);
 }
 async function pool(items, n, fn) {
   let i = 0;
@@ -1213,7 +1360,12 @@ function renderChrome() {
   $('#bizName').textContent = sub; $('#bizName2').textContent = sub;
   $('#tbTitle').textContent = TITOLI[r];
   const sy = $('#sync'); let t = '', w = false;
-  if (S.mode === 'local') { t = S.roServizio ? 'Sola lettura' : 'Dati nel browser'; w = S.roServizio; }   // abbonamento sospeso: si vede da ogni pagina
+  if (S.mode === 'local') {
+    if (ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato') { t = 'Non salva'; w = true; }
+    else if (S.roServizio) { t = 'Sola lettura'; w = true; }   // abbonamento sospeso: si vede da ogni pagina
+    else if (ARCHIVIO.pieno) { t = 'Spazio finito'; w = true; }
+    else t = 'Sul dispositivo';
+  }
   else if (S.mode === 'temp') { t = 'Prova: non salva'; w = true; }
   else if (S.mode === 'cloud') {
     if (S.ro) t = 'Sola lettura';
@@ -1282,9 +1434,18 @@ const av = (content, tone = '') => `<span class="av ${tone}" aria-hidden="true">
 const catIc = c => c === 'rivendita' ? IC.bottle : c === 'imballaggio' ? IC.bag : IC.wheat;
 const sigOf = l => esc(String(l.item?.sigla || autoSigla(l.item?.nome || l.p?.ricettaNome)).slice(0, 4));
 const initials = s => esc(String(s || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?');
-function modeNote() {
+/* quiet: con i dati di esempio si tacciono gli avvisi che riguardano i dati veri */
+function modeNote(quiet) {
   if (S.mode === 'temp') return `<p class="note warn">${IC.alert}<span>In questa vista l'archivio non è disponibile: puoi provare l'app, ma quello che inserisci non viene salvato. Aprila da claude.ai con l'accesso effettuato.</span></p>`;
-  if (S.mode === 'local') return `<p class="note">${IC.info}<span>I dati sono salvati solo in questo browser. Esporta un backup ogni tanto da Impostazioni.</span></p>`;
+  if (S.mode === 'local') {
+    if (ARCHIVIO.tipo === 'errore') return archivioErrore();
+    if (ARCHIVIO.tipo === 'bloccato') return archivioBloccato();
+    if (ARCHIVIO.pieno) return archivioPieno();
+    if (quiet) return '';
+    const rs = safariNota();
+    return rs ? `<p class="note warn" id="nota-safari">${IC.alert}<span>${rs}</span></p>`
+      : `<p class="note">${IC.info}<span>I dati sono salvati su questo dispositivo. Esporta un backup ogni tanto da Impostazioni.</span></p>`;
+  }
   if (S.slow) return `<p class="note warn">${IC.alert}<span>I dati non sono ancora tutti arrivati: quello che vedi potrebbe non essere aggiornato. La pagina si aggiorna da sola.</span></p>`;
   return '';
 }
@@ -1408,7 +1569,7 @@ function vOggi() {
     <div class="acts w deskonly"><button type="button" class="btn pri" data-act="new-prod">${IC.plus}Nuova produzione</button><button type="button" class="btn" data-act="new-doc">${IC.receipt}Registra acquisto</button></div>
     ${vendite() ? `<a class="btn bk-entry mobonly w" href="#banco">${IC.banco}Banco</a>` : ''}</div>
     ${servNote()}
-    ${sample && S.mode === 'local' ? '' : modeNote()}
+    ${modeNote(sample && S.mode === 'local')}
     ${sample ? demoBanner() : primiPassi()}
     ${haccpCard()}
     <div class="tiles">${tile('red', exp.length, 'Lotti scaduti da smaltire', 'scaduti', IC.alert)}${tile('amb', soon.length, w === 1 ? 'In scadenza entro domani' : `In scadenza entro ${w} giorni`, 'scadenza', IC.clock)}${tile('amb', under.length, 'Articoli sotto scorta', 'scorta', IC.box)}${tile('amb', rincari.length, 'Rincari recenti', 'rincari', IC.trend)}</div>
@@ -1640,9 +1801,41 @@ function lotCard(c, dis) {
       <div class="lotprev" id="cfg-lprev" aria-live="polite"><span>${IC.tag}${esc(x.t)}</span><b>${esc(lotCode(x.r, iso, lc))}</b></div>
       <p class="hint" style="margin:10px 0 0">Vale per i lotti nuovi: quelli già registrati tengono il loro codice. Con la sigla ogni prodotto ha la sua numerazione, senza si contano tutti insieme. Il numero non si ripete mai: si va avanti dal più alto già usato.</p></div></div>`;
 }
+/* ---------- archivio del dispositivo (fuori da claude.ai) ---------- */
+const archivioErrore = () => `<p class="note warn" id="archivio-errore">${IC.alert}<span>L’archivio di questo dispositivo non si è aperto, perciò ora l’app è vuota e non salva. I dati non sono persi: chiudi l’app e riaprila; se non basta, riavvia il telefono o il computer. <button type="button" class="btn sm" data-act="ricarica">Riprova</button></span></p>`;
+const archivioBloccato = () => `<p class="note warn" id="archivio-bloccato">${IC.alert}<span>Questo browser non lascia salvare dati a Barista Flow (succede con «Blocca tutti i cookie» o in certe finestre private): puoi provare l’app, ma quello che inserisci si perde quando la chiudi. Consenti ai siti di salvare dati e riaprila.</span></p>`;
+const archivioPieno = () => `<p class="note warn" id="archivio-pieno">${IC.alert}<span>${ARCHIVIO.tipo === 'idb' ? 'Lo spazio su questo dispositivo è finito: le ultime modifiche non sono state salvate. Libera spazio (foto, video, app che non usi) e rifalle.' : 'L’archivio del browser è pieno (tiene al massimo 5 MB): le ultime modifiche non sono state salvate. Esporta un backup ed elimina dati vecchi.'}</span></p>`;
+function safariNota() {
+  const r = rischioSafari();
+  if (r === 'ios') return `Su iPhone e iPad usa l’app dalla schermata Home: nel browser, se non la apri per 7 giorni, i dati si possono cancellare. Tocca Condividi, poi «Aggiungi alla schermata Home».${ownCount() ? ' L’app sulla schermata Home parte vuota: esporta un backup qui e importalo lì, da Impostazioni.' : ''}`;
+  if (r === 'mac') return 'In Safari, se non apri l’app per 7 giorni, i dati si possono cancellare: sul computer usala con Chrome o Edge (i dati li porti con un backup), oppure aprila almeno una volta alla settimana.';
+  return '';
+}
+let ARCH_PESO = {ver: -1, kb: 0};
+const archivioPeso = () => {
+  if (ARCH_PESO.ver !== S.ver) ARCH_PESO = {ver: S.ver, kb: COLS.reduce((t, c) => t + JSON.stringify([...S.data[c].values()]).length, 0) / 1024};
+  return ARCH_PESO.kb < 1000 ? `${NF.format(Math.max(1, Math.round(ARCH_PESO.kb)))} KB` : `${new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1}).format(ARCH_PESO.kb / 1024)} MB`;
+};
+function archivioCard() {
+  if (S.mode !== 'local') return '';
+  const head = '<div class="setgrp" id="archivio"><h2>Archivio su questo dispositivo</h2><div class="card">', end = '</div></div>';
+  if (ARCHIVIO.tipo === 'errore') return head + archivioErrore() + end;
+  if (ARCHIVIO.tipo === 'bloccato') return head + archivioBloccato() + end;
+  const n = COLS.reduce((t, c) => t + S.data[c].size, 0), rs = safariNota(), p = ARCHIVIO.persistente;
+  const dove = ARCHIVIO.tipo === 'idb' ? 'Sta nel database del browser e ogni modifica si salva subito, anche senza rete.' : 'Sta nella memoria semplice del browser (localStorage), che tiene al massimo 5 MB: esporta spesso il backup.';
+  return `${head}<p>${n ? `Contiene ${NF.format(n)} ${n === 1 ? 'elemento' : 'elementi'}, circa ${archivioPeso()}.` : 'Per ora è vuoto.'} ${dove}</p>
+    ${ARCHIVIO.pieno ? archivioPieno() : ''}
+    ${rs ? `<p class="note warn">${IC.alert}<span>${rs}</span></p>` : ''}
+    ${p === true ? `<p class="note ok" id="archivio-protetto">${IC.check}<span><b>Protetto</b>: il browser non lo cancella quando gli serve spazio.</span></p>`
+      : p === false ? `<p class="muted" id="archivio-protetto">Non ancora protetto: se lo spazio sul dispositivo finisce, il browser potrebbe cancellarlo.</p><div class="acts"><button type="button" class="btn w" data-act="archivio-proteggi">Proteggi l’archivio</button></div>` : ''}
+    <p class="hint" style="margin-top:10px">Ogni dispositivo ha il suo archivio: per portare i dati su un altro telefono o computer usa il backup qui sotto.</p>${end}`;
+}
 function vImpostazioni() {
   const c = cfg(), n = countSample(), reg = registered();
-  const where = S.mode === 'cloud' ? 'I dati sono salvati nell’archivio di questa pagina su claude.ai e si vedono da ogni dispositivo con cui la apri.' : S.mode === 'local' ? 'I dati sono salvati solo in questo browser: esporta spesso un backup.' : 'In questa vista i dati non vengono salvati.';
+  const where = S.mode === 'cloud' ? 'I dati sono salvati nell’archivio di questa pagina su claude.ai e si vedono da ogni dispositivo con cui la apri.'
+    : S.mode === 'local' ? (ARCHIVIO.tipo === 'errore' ? 'L’archivio di questo dispositivo non si è aperto: quello che inserisci ora non viene salvato.'
+      : ARCHIVIO.tipo === 'bloccato' ? 'Questo browser non lascia salvare dati: quello che inserisci si perde quando chiudi l’app.' : 'I dati sono salvati su questo dispositivo: esporta ogni tanto un backup.')
+    : 'In questa vista i dati non vengono salvati.';
   const dis = S.ro ? 'disabled' : '';
   const prova = n ? `<div class="setgrp"><h2>Prova con i dati di esempio</h2><div class="card"><p>Stai usando ${n} elementi di esempio: un bar con quattro settimane di produzioni, acquisti e vendite e diciotto mesi di prezzi. ${reg ? 'Quando vuoi, cancellali per lavorare solo con i tuoi dati.' : 'Quando registri il tuo bar vengono cancellati, insieme a quello che hai inserito durante la prova.'}</p>
       <div class="acts">${reg ? '<button type="button" class="btn dan w" data-act="register">Cancella gli esempi</button>' : ''}<button type="button" class="btn w" data-act="reset-sample">Riporta gli esempi a oggi</button></div>
@@ -1676,6 +1869,7 @@ function vImpostazioni() {
     ${postaCard()}
     ${claudeCard()}
     ${notifCard()}
+    ${archivioCard()}
     <div class="setgrp"><h2>Backup ed esportazioni</h2><div class="card"><p class="muted">Il backup contiene tutto: schede, acquisti, lotti, movimenti. Serve anche per spostare i dati su un altro dispositivo o sistema.</p>
       <div class="acts"><button type="button" class="btn dl" data-act="dl-backup">${IC.down}Esporta backup</button><label class="btn w">Importa backup<input type="file" accept="application/json,.json" data-file="import"></label><button type="button" class="btn dl" data-act="dl-csv">${IC.down}Giacenze in CSV</button></div>
       ${S.mode !== 'local' && !S.downloads ? '<p class="hint" style="margin-top:10px">Il download dei file non è disponibile in questa vista.</p>' : ''}</div></div>
@@ -5520,7 +5714,11 @@ const sampleOps = () => COLS.flatMap(c => [...S.data[c].values()].filter(v => v.
 async function writeMany(ops, onStep) {
   for (const [c, id, v] of ops) { if (v) S.data[c].set(id, {...clone(v), id}); else S.data[c].delete(id); }
   bump();
-  if (S.db.bulk) { await S.db.bulk(ops.map(([c, id, v]) => [c, id, v ? strip(v) : null])); onStep?.(ops.length); return ops.length; }
+  if (S.db.bulk) {   // sul dispositivo: tutto insieme, o niente (e allora l'archivio torna com'era)
+    try { await S.db.bulk(ops.map(([c, id, v]) => [c, id, v ? strip(v) : null])); }
+    catch (e) { if (e?.code === 'quota_exceeded') dbErr(e); return 0; }
+    onStep?.(ops.length); return ops.length;
+  }
   let done = 0, ok = 0;
   await pool(ops, 6, async ([c, id, v]) => {
     for (let t = 0; t < 4; t++) {
@@ -5583,6 +5781,7 @@ function formRegistra() {
       if (!nome) return ferr(o, 'Scrivi il nome del bar.');
       const prev = S.data.impostazioni.get('generale');
       if (!(await put('impostazioni', 'generale', {...(prev ? strip(prev) : {}), nome, indirizzo: st.indirizzo.trim().slice(0, 140), piva: st.piva.trim().slice(0, 20), registrato: Date.now()}))) return;
+      archivioProtetto(true);   // ora i dati sono del bar: si chiede al browser di non cancellarli per fare spazio
       o.dirty = false; closeSheet();
       const items = sampleOps();
       if (items.length) { const ok = await runOps('Cancello i dati di prova', items); if (ok < items.length) { toast(`${items.length - ok} dati di prova non sono stati cancellati: riprova da Impostazioni.`, true); return; } await postaRiparti(); }
@@ -5689,7 +5888,12 @@ async function importBackup(file) {
 }
 
 /* ---------- azioni ---------- */
-const guard = () => { if (S.ro) { toast(S.roServizio ? 'Barista Flow è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati.' : 'Hai accesso solo in lettura.', true); return false; } return true; };
+const guard = () => {
+  if (!S.ro) return true;
+  toast(ARCHIVIO.tipo === 'errore' ? 'L’archivio di questo dispositivo non si è aperto: chiudi l’app e riaprila prima di inserire dati.'
+    : S.roServizio ? 'Barista Flow è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati.' : 'Hai accesso solo in lettura.', true);
+  return false;
+};
 const sheetOf = el => { const w = el.closest('.sheet-wrap'); return w ? stack.find(x => x.el === w) : null; };
 const ACT = {
   close: () => requestClose(),
@@ -5871,6 +6075,11 @@ const ACT = {
   'serv-check': () => servRicontrolla(),
   'avviso-letto': b => avvisoLetto(b),
   'claude-off': () => claudeOff(),
+  'archivio-proteggi': async () => {
+    const p = await archivioProtetto(true);
+    toast(p ? 'Archivio protetto: il browser non lo cancella per fare spazio.' : 'Il browser per ora non lo concede: di solito lo fa quando l’app è installata e la usi spesso. Intanto esporta ogni tanto il backup.', !p);
+  },
+  ricarica: () => location.reload(),
   'posta-copia': b => postaCopia(b),
   'posta-link': () => postaLinkCopia(),
   'notif-on': () => notifAttiva(),
@@ -6063,7 +6272,10 @@ async function init() {
   applicaTema(temaScelto());
   wire(); paint(); curRoute = route(); bancoRicorda();
   const w = window.claude;
-  if (!w || typeof w.use !== 'function') { S.db = localDB('barista-flow-v1'); S.mode = 'local'; document.body.classList.remove('nodl'); }
+  if (!w || typeof w.use !== 'function') {
+    S.db = await apriArchivio('barista-flow-v1'); S.mode = 'local'; document.body.classList.remove('nodl');
+    if (ARCHIVIO.tipo === 'errore') S.ro = true;   // l'archivio non si è aperto: niente dati inseriti che andrebbero persi
+  }
   else {
     const get = n => Promise.resolve().then(() => w.use(n)).catch(() => null);
     const [db, user] = await Promise.all([get('db'), get('user')]);
@@ -6077,7 +6289,7 @@ async function init() {
   setupPWA();
   subscribe();
   paint();
-  if (S.mode === 'local') { postaBoot(); servBoot(); }
+  if (S.mode === 'local' && ARCHIVIO.tipo !== 'errore') { postaBoot(); servBoot(); setTimeout(archivioProtetto, 1500); }
   // tocco su una notifica con l'app già aperta: il service worker dice quale pagina mostrare
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo === 'apri' && /^#[a-z-]*$/.test(e.data.hash || '')) location.hash = e.data.hash; });
 }

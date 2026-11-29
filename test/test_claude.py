@@ -9,6 +9,7 @@ from xml.sax.saxutils import escape
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from archivio import archivio, archivio_js, scrivi
 from mock import MOCK_TEMPLATE
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -84,7 +85,7 @@ def newpage(br, init, w=390, h=844):
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") and "favicon" not in m.text else None)
     return ctx, pg
-store = lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('barista-flow-v1'))")
+store = archivio
 top = lambda pg: pg.locator(".sheet-wrap").last
 def toast(pg): return T(pg.locator("#toast .toast").last.inner_text())
 def act(pg, a, **data):

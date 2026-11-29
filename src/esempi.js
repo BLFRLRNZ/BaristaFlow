@@ -363,7 +363,11 @@ const sampleOps = () => COLS.flatMap(c => [...S.data[c].values()].filter(v => v.
 async function writeMany(ops, onStep) {
   for (const [c, id, v] of ops) { if (v) S.data[c].set(id, {...clone(v), id}); else S.data[c].delete(id); }
   bump();
-  if (S.db.bulk) { await S.db.bulk(ops.map(([c, id, v]) => [c, id, v ? strip(v) : null])); onStep?.(ops.length); return ops.length; }
+  if (S.db.bulk) {   // sul dispositivo: tutto insieme, o niente (e allora l'archivio torna com'era)
+    try { await S.db.bulk(ops.map(([c, id, v]) => [c, id, v ? strip(v) : null])); }
+    catch (e) { if (e?.code === 'quota_exceeded') dbErr(e); return 0; }
+    onStep?.(ops.length); return ops.length;
+  }
   let done = 0, ok = 0;
   await pool(ops, 6, async ([c, id, v]) => {
     for (let t = 0; t < 4; t++) {
@@ -426,6 +430,7 @@ function formRegistra() {
       if (!nome) return ferr(o, 'Scrivi il nome del bar.');
       const prev = S.data.impostazioni.get('generale');
       if (!(await put('impostazioni', 'generale', {...(prev ? strip(prev) : {}), nome, indirizzo: st.indirizzo.trim().slice(0, 140), piva: st.piva.trim().slice(0, 20), registrato: Date.now()}))) return;
+      archivioProtetto(true);   // ora i dati sono del bar: si chiede al browser di non cancellarli per fare spazio
       o.dirty = false; closeSheet();
       const items = sampleOps();
       if (items.length) { const ok = await runOps('Cancello i dati di prova', items); if (ok < items.length) { toast(`${items.length - ok} dati di prova non sono stati cancellati: riprova da Impostazioni.`, true); return; } await postaRiparti(); }

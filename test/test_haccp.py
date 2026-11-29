@@ -8,6 +8,8 @@ un bar (5 schede pulizie da 49 voci e 10 temperature), con un nome di fantasia."
 import functools, http.server, io, json, pathlib, re, shutil, socket, subprocess, sys, threading
 import pypdf
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from archivio import archivio, archivio_js, scrivi
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "test" / "screenshot"; SHOTS.mkdir(exist_ok=True)
@@ -36,7 +38,7 @@ def newpage(br, scheme="light"):
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") else None)
     return ctx, pg
-store = lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('barista-flow-v1'))")
+store = archivio
 reg = lambda pg: store(pg)["impostazioni"].get("haccp")
 giorno = lambda pg, d: store(pg).get("haccp", {}).get(d)
 top = lambda pg: pg.locator(".sheet-wrap").last

@@ -3,6 +3,7 @@ import base64, io, json, pathlib, sys, zipfile
 from xml.sax.saxutils import escape
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from archivio import archivio, archivio_js, scrivi
 from mock import MOCK_TEMPLATE
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -240,7 +241,7 @@ with sync_playwright() as p:
     t = top(pg)
     t.locator('[data-k="righe.1.a"]').select_option("__skip"); pg.wait_for_timeout(150)
     t.locator(".btn.pri", has_text="Importa fattura").click(); pg.wait_for_timeout(600)
-    st = pg.evaluate("JSON.parse(localStorage.getItem('barista-flow-v1'))")
+    st = archivio(pg)
     dd = [d for d in st.get("documenti", {}).values() if d["numero"] == "1189"]
     art = [a for a in st.get("articoli", {}).values()]
     check(len(dd) == 1 and len(dd[0]["righe"]) == 1 and art and art[0]["nome"] == "Burro panetto" and dd[0]["righe"][0]["qta"] == 4, f"nel browser: fattura con un articolo nuovo ({[a['nome'] for a in art]})")

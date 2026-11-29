@@ -112,37 +112,180 @@ const cfg = () => {
 const vendite = () => cfg().vendite;
 const soloAcquisti = a => a?.categoria === 'rivendita' && !vendite();
 
-/* archivio locale: usato fuori da claude.ai (dati nel browser) o in prova (dati in memoria) */
-function localDB(key) {
-  let store = {};
-  if (key) { try { store = JSON.parse(lsGet(key) || '{}') || {}; } catch { store = {}; } }
+/* ---------- archivio locale: fuori da claude.ai i dati stanno sul dispositivo ----------
+   I dati si tengono in memoria, come li vuole l'app (raccolte → documenti), e ogni modifica si salva subito:
+   in IndexedDB, il database del browser, un documento alla volta; dove IndexedDB non c'è, nel localStorage
+   (al massimo 5 MB, riscritto tutto a ogni modifica); in prova, da nessuna parte. */
+const ARCHIVIO = {tipo: '', persistente: null, pieno: false};   // dove sta l'archivio, se il browser lo protegge, se lo spazio è finito
+const errSpazio = e => (e?.name === 'QuotaExceededError' || e?.code === 22 || e?.code === 1014) ? Object.assign(new Error('archivio pieno'), {code: 'quota_exceeded'}) : e;
+function memDB(store, salva, nuovi) {
   const subs = {};
-  const save = () => { if (key) lsSet(key, JSON.stringify(store)); };
   const snap = c => {
     const docs = Object.entries(store[c] || {}).map(([id, v]) => ({id, exists: true, data: () => v, metadata: {fromCache: false, hasPendingWrites: false}}));
     return {docs, size: docs.length, empty: !docs.length, docChanges: () => [], metadata: {fromCache: false, hasPendingWrites: false}};
   };
   const emit = c => setTimeout(() => (subs[c] || []).forEach(f => f(snap(c))), 0);
+  const metti = (c, id, v) => { if (v === undefined) { if (store[c]) delete store[c][id]; } else (store[c] ||= {})[id] = v; };
+  /* la memoria cambia subito e il salvataggio parte nello stesso momento. Se non riesce (spazio finito) si torna a quello
+     che c'è davvero nell'archivio, così l'app non mostra dati che alla prossima apertura non ci sarebbero più */
+  async function scrivi(ops) {
+    const prima = ops.map(([c, id]) => store[c]?.[id]);
+    const dopo = ops.map(([c, id, v]) => { const x = v == null ? undefined : clone(v); metti(c, id, x); return x; });
+    const cols = [...new Set(ops.map(o => o[0]))];
+    cols.forEach(emit);
+    try { await salva(ops.map(([c, id], i) => [c, id, dopo[i] ?? null])); }
+    catch (e) {
+      ops.forEach(([c, id], i) => { if (store[c]?.[id] === dopo[i]) metti(c, id, prima[i]); });   // se nel frattempo non l'ha già cambiato un'altra modifica
+      cols.forEach(emit);
+      if (e?.code === 'quota_exceeded' && !ARCHIVIO.pieno) { ARCHIVIO.pieno = true; bump(); }
+      throw e;
+    }
+    if (ARCHIVIO.pieno) { ARCHIVIO.pieno = false; bump(); }
+  }
+  // modifiche fatte in un'altra scheda dello stesso browser
+  nuovi?.(cambi => { cambi.forEach(([c, id, v]) => metti(c, id, v ?? undefined)); [...new Set(cambi.map(o => o[0]))].forEach(emit); });
   return {
     collection(c) {
       return {
         onSnapshot(next) { (subs[c] ||= []).push(next); emit(c); return () => { subs[c] = subs[c].filter(f => f !== next); }; },
         doc(id) {
           return {
-            async set(v) { (store[c] ||= {})[id] = clone(v); save(); emit(c); },
-            async delete() { if (store[c]) delete store[c][id]; save(); emit(c); },
+            set: async v => scrivi([[c, id, v]]),
+            delete: async () => scrivi([[c, id, null]]),
             async get() { const v = store[c]?.[id]; return {id, exists: !!v, data: () => v}; }
           };
         }
       };
     },
-    /* tante scritture insieme, salvate una volta sola */
-    async bulk(ops) {
-      for (const [c, id, v] of ops) { if (v == null) { if (store[c]) delete store[c][id]; } else (store[c] ||= {})[id] = clone(v); }
-      save(); [...new Set(ops.map(o => o[0]))].forEach(emit);
-    }
+    /* tante scritture insieme, salvate in un colpo solo */
+    bulk: async ops => scrivi(ops)
   };
 }
+/* nel localStorage (key) o solo in memoria (null). Il localStorage pieno ora si fa sentire, invece di perdere i dati in silenzio */
+function localDB(key) {
+  let store = {};
+  if (key) { try { store = JSON.parse(lsGet(key) || '{}') || {}; } catch { store = {}; } }
+  return memDB(store, async () => { if (!key) return; try { localStorage.setItem(key, JSON.stringify(store)); } catch (e) { throw errSpazio(e); } });
+}
+
+/* --- IndexedDB: un archivio «barista-flow» con una tabella «dati», chiave [raccolta, id] --- */
+const IDB_NOME = 'barista-flow', IDB_TAB = 'dati', IDB_META = '_meta';
+function idbApri(versione) {
+  return new Promise((ok, ko) => {
+    let r;
+    try { r = versione ? indexedDB.open(IDB_NOME, versione) : indexedDB.open(IDB_NOME); } catch (e) { ko(e); return; }
+    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(IDB_TAB)) r.result.createObjectStore(IDB_TAB); };
+    r.onsuccess = () => {
+      const db = r.result;
+      // un archivio con quel nome ma senza la tabella: la si aggiunge passando alla versione dopo
+      if (!db.objectStoreNames.contains(IDB_TAB)) { const v = db.version + 1; db.close(); idbApri(v).then(ok, ko); return; }
+      ok(db);
+    };
+    r.onerror = () => ko(r.error || new Error('indexedDB'));
+  });
+}
+/* la connessione si può perdere (su iPhone succede dopo tanto tempo in sottofondo): alla prima scrittura che non va si riapre */
+function idbConn(db) {
+  let cur = null, apre = null;
+  const segui = d => { d.onversionchange = () => { d.close(); if (cur === d) cur = null; }; d.onclose = () => { if (cur === d) cur = null; }; return (cur = d); };
+  segui(db);
+  return {
+    db: () => cur || (apre ||= idbApri().then(segui).finally(() => { apre = null; })),
+    perdi: () => { try { cur?.close(); } catch { /* già chiusa */ } cur = null; }
+  };
+}
+const idbFine = (t, ko) => { t.onerror = t.onabort = () => ko(errSpazio(t.error || new Error('indexedDB'))); };
+function idbTutto(db) {
+  return new Promise((ok, ko) => {
+    const t = db.transaction(IDB_TAB, 'readonly'), s = t.objectStore(IDB_TAB), kk = s.getAllKeys(), vv = s.getAll();
+    t.oncomplete = () => { const out = {}; kk.result.forEach((k, i) => { (out[k[0]] ||= {})[k[1]] = vv.result[i]; }); ok(out); };
+    idbFine(t, ko);
+  });
+}
+function idbLeggi(db, keys) {   // solo alcuni documenti: quelli cambiati in un'altra scheda
+  return new Promise((ok, ko) => {
+    const t = db.transaction(IDB_TAB, 'readonly'), s = t.objectStore(IDB_TAB), rr = keys.map(k => s.get(k));
+    t.oncomplete = () => ok(keys.map((k, i) => [k[0], k[1], rr[i].result ?? null]));
+    idbFine(t, ko);
+  });
+}
+function idbScrivi(db, ops) {   // tutto o niente: una sola transazione, finita quando è sul disco
+  return new Promise((ok, ko) => {
+    let t;
+    try {
+      t = db.transaction(IDB_TAB, 'readwrite', {durability: 'strict'});
+      const s = t.objectStore(IDB_TAB);
+      for (const [c, id, v] of ops) v == null ? s.delete([c, id]) : s.put(v, [c, id]);
+    } catch (e) { try { t?.abort(); } catch { /* già chiusa */ } ko(errSpazio(e)); return; }
+    t.oncomplete = () => ok();
+    idbFine(t, ko);
+  });
+}
+const entro = (p, ms) => new Promise((ok, ko) => { const t = setTimeout(() => ko(new Error('tempo scaduto')), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); ko(e); }); });
+/* apre l'archivio del dispositivo. La prima volta porta in IndexedDB i dati del vecchio archivio nel localStorage,
+   li rilegge per controllare che ci siano tutti e solo allora libera il localStorage. Se IndexedDB non va, resta il localStorage. */
+async function apriArchivio(key) {
+  const altrove = () => {
+    // il browser non lascia salvare niente (per esempio Safari con «Blocca tutti i cookie»): si prova l'app in memoria
+    try { localStorage.getItem(key); } catch { ARCHIVIO.tipo = 'bloccato'; return localDB(null); }
+    // l'archivio era già passato in IndexedDB, che ora non si apre: il localStorage è vuoto, e partire da vuoto
+    // farebbe credere che i dati non ci sono più (e perdere quello che si inserisce): meglio dirlo
+    if (lsGet('bf-archivio') === 'idb' && !lsGet(key)) { ARCHIVIO.tipo = 'errore'; return localDB(null); }
+    ARCHIVIO.tipo = 'ls'; return localDB(key);
+  };
+  let c = null;
+  try { c = typeof indexedDB === 'undefined' ? null : indexedDB; } catch { c = null; }   // anche solo nominarlo può essere vietato
+  if (!c) return altrove();
+  const apre = idbApri().then(async d => { try { return [d, await idbTutto(d)]; } catch (e) { d.close(); throw e; } });
+  let db, st;
+  try { [db, st] = await entro(apre, 10000); }
+  catch { apre.then(([d]) => d.close(), () => {}); return altrove(); }
+  if (!st[IDB_META]?.archivio) {
+    let vecchio = {};
+    try { vecchio = JSON.parse(lsGet(key) || '{}') || {}; } catch { vecchio = {}; }
+    const ops = Object.entries(vecchio).filter(([c, v]) => c !== IDB_META && v && typeof v === 'object')
+      .flatMap(([c, v]) => Object.entries(v).filter(([, d]) => d && typeof d === 'object').map(([id, d]) => [c, id, d]));
+    try {
+      await idbScrivi(db, [...ops, [IDB_META, 'archivio', {versione: 1, creato: Date.now(), dalBrowser: ops.length}]]);
+      st = await idbTutto(db);
+      if (!st[IDB_META]?.archivio || !ops.every(([c, id]) => st[c] && id in st[c])) throw new Error('copia incompleta');
+    } catch { db.close(); return altrove(); }   // qualcosa non torna: si resta nel localStorage, dove i dati ci sono ancora
+  }
+  // da qui il vecchio archivio non serve più, e non va riletto (lo riscriverebbe solo una versione vecchia dell'app)
+  try { localStorage.removeItem(key); } catch { /* niente */ }
+  lsSet('bf-archivio', 'idb');
+  ARCHIVIO.tipo = 'idb';
+  delete st[IDB_META];
+  const cx = idbConn(db), bc = typeof BroadcastChannel === 'function' ? new BroadcastChannel('barista-flow-archivio') : null;
+  return memDB(st, async ops => {
+    for (let t = 0; ; t++) {
+      try { let d = cx.db(); if (d.then) d = await d; await idbScrivi(d, ops); break; }
+      catch (e) { if (t || e?.code === 'quota_exceeded') throw e; cx.perdi(); }   // connessione persa: si riapre e si riprova una volta
+    }
+    try { bc?.postMessage(ops.map(([c, id]) => [c, id])); } catch { /* le altre schede si aggiornano alla prossima apertura */ }
+  }, applica => {
+    if (bc) bc.onmessage = async e => {
+      const kk = (Array.isArray(e.data) ? e.data : []).filter(k => Array.isArray(k) && k.length === 2 && k[0] !== IDB_META);
+      try { if (kk.length) { let d = cx.db(); if (d.then) d = await d; applica(await idbLeggi(d, kk)); } } catch { /* alla prossima apertura */ }
+    };
+  });
+}
+/* chiede al browser di non cancellare l'archivio quando gli serve spazio: da sola una volta al mese, oppure dal pulsante */
+async function archivioProtetto(chiedi) {
+  const sto = navigator.storage;
+  if (S.mode !== 'local' || ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato' || !sto?.persisted) return false;
+  try {
+    let p = await sto.persisted();
+    const mese = new Date().toISOString().slice(0, 7);
+    if (!p && sto.persist && (chiedi || (registered() && lsGet('bf-protezione') !== mese))) { if (!chiedi) lsSet('bf-protezione', mese); p = await sto.persist(); }
+    if (ARCHIVIO.persistente !== p) { ARCHIVIO.persistente = p; bump(); }
+    return p;
+  } catch { return false; }
+}
+/* app aperta nel browser invece che installata: su iPhone e iPad, e in Safari sul Mac, i dati di un sito
+   che non si apre per 7 giorni si possono cancellare; l'app sulla schermata Home no */
+const appInstallata = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const rischioSafari = () => S.mode !== 'local' || ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato' || appInstallata() ? '' : notifIos() ? 'ios' : /^Apple/.test(navigator.vendor || '') && /Macintosh/.test(navigator.userAgent) ? 'mac' : '';
 
 /* ---------- scrittura ---------- */
 async function put(col, id, doc, quiet) {
@@ -169,10 +312,12 @@ async function del(col, id, quiet) {
 function dbErr(e) {
   const c = e?.code;
   if (c === 'invalid_argument') toast('Salvataggio rifiutato: probabilmente hai solo accesso in lettura.', true);
-  else if (c === 'quota_exceeded') toast("L'archivio è pieno: esporta un backup ed elimina dati vecchi.", true);
+  else if (c === 'quota_exceeded') toast(S.mode !== 'local' ? "L'archivio è pieno: esporta un backup ed elimina dati vecchi."
+    : ARCHIVIO.tipo === 'idb' ? 'Lo spazio sul dispositivo è finito: la modifica non è stata salvata. Libera spazio (foto, video, app che non usi) e riprova.'
+    : "L'archivio del browser è pieno (tiene al massimo 5 MB): la modifica non è stata salvata. Esporta un backup ed elimina dati vecchi.", true);
   else if (c === 'resource_exhausted') toast('Troppe operazioni ravvicinate: riprova tra qualche secondo.', true);
   else if (c === 'revoked') toast("L'accesso ai dati è stato ritirato.", true);
-  else toast('Salvataggio non riuscito. Controlla la connessione e riprova.', true);
+  else toast(S.mode === 'local' ? 'Salvataggio non riuscito: riprova, e se succede ancora chiudi e riapri l’app.' : 'Salvataggio non riuscito. Controlla la connessione e riprova.', true);
 }
 async function pool(items, n, fn) {
   let i = 0;

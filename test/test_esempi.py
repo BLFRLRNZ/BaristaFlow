@@ -2,6 +2,7 @@
 import json, pathlib, sys, subprocess
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from archivio import archivio, archivio_js, scrivi
 from mock import MOCK_TEMPLATE
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -179,9 +180,9 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_selector("#v-oggi .welcome")
     pg.locator(".wl-opts .qa", has_text="Esplora").click()
     pg.wait_for_selector("#v-oggi .demo", timeout=10000); pg.wait_for_timeout(300)
-    stored = pg.evaluate("(() => { const s = JSON.parse(localStorage.getItem('barista-flow-v1')); return Object.values(s).reduce((t, c) => t + Object.keys(c).length, 0); })()")
-    kb = pg.evaluate("localStorage.getItem('barista-flow-v1').length / 1024")
-    check(stored > 400 and kb < 600, f"esempi salvati nel browser: {stored} elementi, {kb:.0f} KB")
+    stored = pg.evaluate(archivio_js("Object.values(st).reduce((t, c) => t + Object.keys(c).length, 0)"))
+    kb = pg.evaluate(archivio_js("JSON.stringify(st).length / 1024"))
+    check(stored > 400 and kb < 600, f"esempi salvati sul dispositivo: {stored} elementi, {kb:.0f} KB")
     pg.reload(); pg.wait_for_selector("#v-oggi .demo"); pg.wait_for_timeout(300)
     check(pg.locator(".lab").count() >= 6, "dopo il ricaricamento gli esempi ci sono ancora")
     pg.evaluate("window.scrollTo(0, 400)"); pg.wait_for_timeout(300)
@@ -191,8 +192,8 @@ with sync_playwright() as p:
     pg.locator("#demoPill").click(); pg.wait_for_timeout(250)
     pg.locator(".sheet .btn.pri", has_text="Registra il tuo bar").click(); pg.wait_for_timeout(300)
     pg.fill(".sheet [data-k=nome]", "Caffè Centrale"); pg.locator(".sheet .btn.pri").click(); pg.wait_for_timeout(600)
-    left = pg.evaluate("Object.entries(JSON.parse(localStorage.getItem('barista-flow-v1'))).filter(([c, v]) => Object.keys(v).length).map(([c]) => c)")
-    check(left == ["impostazioni"], f"nel browser resta solo la registrazione {left}")
+    left = pg.evaluate(archivio_js("Object.entries(st).filter(([c, v]) => Object.keys(v).length).map(([c]) => c)"))
+    check(left == ["impostazioni"], f"sul dispositivo resta solo la registrazione {left}")
     ctx.close()
 
     # 11. importare un backup durante la prova lo sostituisce agli esempi

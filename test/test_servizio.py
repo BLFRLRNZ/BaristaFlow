@@ -8,6 +8,8 @@ import functools, http.server, json, pathlib, re, socket, sys, threading, uuid
 from urllib.parse import urlparse, parse_qs
 from PIL import Image
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from archivio import archivio, archivio_js, scrivi
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "test" / "screenshot"; SHOTS.mkdir(exist_ok=True)
@@ -91,7 +93,7 @@ def newpage(br, init, scheme="light"):
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") and "favicon" not in m.text and "500" not in m.text else None)
     return ctx, pg
-store = lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('barista-flow-v1'))")
+store = archivio
 cache = lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('bf-servizio') || 'null')")
 top = lambda pg: pg.locator(".sheet-wrap").last
 def toast(pg): return T(pg.locator("#toast .toast").last.inner_text()) if pg.locator("#toast .toast").count() else ""
@@ -258,7 +260,7 @@ with sync_playwright() as p:
     pg.goto(URL + "#banco"); pg.wait_for_selector("#v-banco")
     check("L’abbonamento è sospeso: puoi guardare i prodotti, ma non registrare vendite." in T(pg.locator("#v-banco").inner_text()) and not pg.locator("#v-banco .bk-side").count(), "al Banco: si guardano i prodotti, non si vende")
     # gli avvisi delle scadenze: con lo stato da mandare cambiato (qui: tolta l'impronta dell'ultimo invio), l'app lo manda anche da sospesa
-    pg.evaluate("(() => { const d = JSON.parse(localStorage.getItem('barista-flow-v1')); d.impostazioni.posta.notifiche.hash = ''; localStorage.setItem('barista-flow-v1', JSON.stringify(d)); })()")
+    pp = archivio(pg)["impostazioni"]["posta"]; pp["notifiche"]["hash"] = ""; scrivi(pg, "impostazioni", "posta", pp)
     n = len(STATE["posta"]); ricarica(pg)
     check(ro(pg) and aspetta(pg, lambda: any(x.get("post", {}).get("op") == "stato" for x in STATE["posta"][n:]), 9000), "gli avvisi delle scadenze dei prodotti continuano a partire")
 

@@ -196,6 +196,7 @@ Una produzione lunga continua sulle pagine dopo, con l'intestazione della tabell
 Le schede del registro di autocontrollo che il consulente HACCP lascia al bar, compilate dal telefono. Il manuale, le verifiche e la formazione restano del consulente: l'app tiene le registrazioni di tutti i giorni come le chiede il suo registro (quali attrezzature, ogni quanto, con quali limiti) e a fine mese stampa le stesse pagine.
 
 - **Si imposta una volta**, in Impostazioni → Registro HACCP. Il modo più veloce è **«Importa il registro»**: un file con copertina e intestazione (ditta, indirizzo, edizione e revisione), voci delle schede pulizie (nome, numero, frequenza G, S o DU, scheda) e temperature (valore solito, limite, spenta o accesa), preparato da chi installa l'app ricopiando le schede di carta. Con **«Ricopia a mano le schede»** si parte da un registro vuoto e si aggiungono le colonne come sono sulla carta, nello stesso ordine: niente voci di esempio. Voci, copertina, intestazione e persone si cambiano poi in «Voci e intestazione». Una scheda ha al massimo 10 colonne, come la carta.
+- **Registro preparato, senza file**: chi installa l'app ci mette il registro del bar, e sul telefono del bar non si carica niente. Si fa con `python3 registro_pronto.py registro.json "Nome del bar"` e poi `python3 build.py`: il registro entra in `src/registri-pronti.json` cifrato con il nome del bar. Quando nell'app il bar ha quel nome (anche dentro un nome più lungo, senza badare a maiuscole, accenti e spazi), in Oggi compare «Il registro di … è già pronto» con **«Usa questo registro»**: un tocco e c'è. In Impostazioni → Registro HACCP è la prima scelta, e se c'è già un registro diverso c'è «Usa il registro preparato». Un bar con un altro nome non lo vede. Il nome del bar non va scritto nei file del progetto, se no la cifratura non serve: tienilo, con il file del registro, fuori dal progetto.
 - **Un altro file sopra il registro** («Sostituisci con un file»): se le voci sono le stesse i giorni registrati restano; se sono diverse (stesso codice, nome diverso, per esempio sopra un registro di prova) l'app avvisa e, con «Imposta e cancella», cancella i giorni già registrati, che sulle voci nuove sarebbero sbagliati.
 - **La sezione HACCP**: con il registro impostato compare nella barra delle sezioni, dopo Acquisti. Sul telefono le sezioni diventano cinque e il **+** si sposta in basso a destra, sopra la barra. In cima ci sono i controlli di oggi, sotto il registro del mese. «Nascondi il registro» (Impostazioni → Registro HACCP) toglie la sezione e i controlli in Oggi; le registrazioni restano.
 - **In Oggi**, in cima, e nella sezione HACCP ci sono le **temperature** e le **pulizie** del giorno:
@@ -269,6 +270,7 @@ Il backup JSON contiene tutto e si reimporta da Impostazioni. È anche il format
 ```
 index.html            l'app completa in un solo file (generato da build.py)
 build.py              unisce src/ e il carattere in index.html, e mette la pagina della console dentro claude-ponte.gs
+registro_pronto.py    mette nell'app il registro HACCP preparato per un bar, cifrato con il nome del bar
 src/
   shell.html          struttura della pagina
   style.css           stile (tema chiaro e scuro)
@@ -284,6 +286,7 @@ src/
   claude.js           lettura con Claude: collegamento al ponte, foto rimpicciolite, lotto e scadenza nelle righe d'acquisto
   servizio.js         abbonamento: stato chiesto al ponte, promemoria e avvisi in Oggi, limiti e sola lettura
   haccp.js            registro HACCP: temperature e pulizie di ogni giorno, registro del mese, PDF come le schede di carta
+  registri-pronti.json  i registri HACCP preparati per i bar, cifrati (li scrive registro_pronto.py)
   pdf.js              PDF senza librerie (A4, Helvetica, tabelle su più pagine) e scheda di produzione del lotto
   esempi.js           bar di esempio (simulazione con date riferite a oggi), prova e registrazione del bar
   main.js             azioni, esportazioni, avvio e collegamento all'archivio
@@ -303,7 +306,7 @@ test/                 prove automatiche nel browser
   check_abbonamenti_gs.js  prova gli abbonamenti nel ponte: fasi nel tempo, pagamenti, interventi, avvisi, riepilogo per email
   test_pannello.py    prova la console del ponte nel browser, a misura di telefono
   test_servizio.py    prova l'abbonamento nell'app del bar: promemoria, avvisi, limitato, sola lettura, senza rete
-  test_haccp.py       prova il registro HACCP: import e sostituzione, a mano, sezione nella barra, conferme, NC, correzioni, chiusura, PDF con copertina
+  test_haccp.py       prova il registro HACCP: registro preparato, import e sostituzione, a mano, sezione nella barra, conferme, NC, correzioni, PDF con copertina
   registro-haccp-prova.json  un registro di prova con la struttura di quello vero di un bar (5 schede pulizie, 10 temperature)
   gs_sandbox.js       ambiente Google finto in cui gira lo script
   fake_google.js      Google finto per le prove nel browser: esegue lo script vero e fa da servizio push

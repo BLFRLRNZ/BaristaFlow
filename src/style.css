@@ -664,6 +664,8 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 .hc .todo-h .lnk{margin-left:auto;font-size:14.5px}
 .hc-foot{display:flex;justify-content:flex-end;margin:8px 6px 0;font-size:14.5px}
 .hc-intro{margin:0 0 14px}
+.hc-pronto{padding:16px}.hc-pronto p{margin:0 0 14px;line-height:1.45}
+.hc-pronto-set{margin:12px 0 0}
 .hc-h3{margin:20px 2px 8px}
 .hc-list{margin-bottom:6px}
 .hc-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:11px 12px 11px 16px;border-top:1px solid var(--line)}

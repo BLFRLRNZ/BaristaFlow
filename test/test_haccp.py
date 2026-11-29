@@ -5,7 +5,7 @@ giorno dopo con la data vera; giorno chiuso; il registro del mese con i giorni e
 pagine della carta (intestazione, colonne, C e NC, temperature, colonne barrate, firme, non conformità); voci,
 intestazione e persone; sola lettura con l'abbonamento sospeso. Il registro di prova ha la struttura di quello vero di
 un bar (5 schede pulizie da 49 voci e 10 temperature), con un nome di fantasia."""
-import functools, http.server, io, json, pathlib, re, shutil, socket, subprocess, sys, threading
+import base64, functools, http.server, io, json, pathlib, re, shutil, socket, subprocess, sys, threading
 import pypdf
 from playwright.sync_api import sync_playwright
 
@@ -304,11 +304,56 @@ with sync_playwright() as p:
     alt = DIR / "registro-altro.json"; alt.write_text(json.dumps(altro))
     pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(alt)); pg.wait_for_timeout(300)
     msg = T(top(pg).inner_text())
-    check("Le voci sono diverse da quelle di adesso: il giorno già registrato lo cancello" in msg and top(pg).locator('[data-act=ask][data-v="1"]').inner_text().strip() == "Imposta e cancella", f"voci diverse: avvisa che cancella i giorni ({msg[:90]})")
+    check("Prende il posto di quello di adesso. Le voci sono diverse: il giorno già registrato lo cancello, perché sulle voci nuove sarebbe sbagliato. Se ti serve, prima scarica il PDF." in msg and top(pg).locator('[data-act=ask][data-v="1"]').inner_text().strip() == "Imposta e cancella", f"voci diverse: avvisa che cancella i giorni ({msg[:90]})")
     top(pg).locator('[data-act=ask][data-v="0"]').click(); pg.wait_for_timeout(300)
     check(n_giorni() == 1 and reg(pg)["ditta"] == "Bar di prova di Mario Rossi", "annullato: non cambia niente")
     pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(alt)); pg.wait_for_timeout(300); top(pg).locator('[data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(500)
     check(n_giorni() == 0 and reg(pg)["ditta"] == "Altro bar" and reg(pg)["pulizie"][0]["nome"] == "Lavello", "confermato: registro nuovo e giorni vecchi cancellati")
+    ctx.close()
+
+    # 13. registro preparato: è nell'app, cifrato con il nome del bar; in Oggi un tocco e il registro c'è, senza file
+    sys.path.insert(0, str(ROOT)); import registro_pronto as rp
+    pronti = json.loads((ROOT / "src" / "registri-pronti.json").read_text(encoding="utf-8"))["registri"]
+    check(all(set(v) == {"t", "s", "iv", "d"} and b'"pulizie"' not in base64.b64decode(v["d"]) for v in pronti), f"nei registri preparati dell'app niente in chiaro ({len(pronti)})")
+    voce = rp.voce(json.loads(REG.read_text(encoding="utf-8"))["registro"], "Bar di prova")
+    check(rp.apre(voce, "bar di PROVA")["ditta"] == "Bar di prova di Mario Rossi" and rp.apre(voce, "Bar Centrale") is None, "si apre solo con il nome del bar")
+    def con_prova(route):   # l'app pubblicata, con in più il registro preparato per «Bar di prova»
+        r = route.fetch(); body = r.text()
+        assert body.count("const HC_PRONTI = [") == 1
+        route.fulfill(response=r, body=body.replace("const HC_PRONTI = [", "const HC_PRONTI = [" + json.dumps(voce) + ",", 1))
+    def bar(nome=None):
+        ctx, pg = newpage(br); ctx.route("**/index.html*", con_prova)
+        if nome:   # un altro nome del bar: i dati di prova con quel nome, una volta sola (l'ordine degli script iniziali non è garantito)
+            seed = {**SEED, "impostazioni": {"generale": {"nome": nome, "registrato": 1}}}
+            pg.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('bf-nome-prova')) { localStorage.setItem('barista-flow-v1', %s); localStorage.setItem('bf-nome-prova', '1'); }" % json.dumps(json.dumps(seed)))
+        return ctx, pg
+    ctx, pg = bar()
+    pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_selector("#hc-pronto", timeout=5000)
+    t = T(pg.locator("#hc-pronto").inner_text())
+    check(t == "Registro HACCP Il registro di Bar di prova di Mario Rossi è già pronto: 49 voci di pulizia in 5 schede e 10 temperature, come le schede di carta. Usa questo registro" and pg.locator("#hc-oggi").count() == 0, f"in Oggi il registro preparato per questo bar ({t[:90]})")
+    pg.add_style_tag(content=SENZA_TOAST); foto(pg, "12-pronto.png")
+    pg.locator("#hc-pronto [data-act=hc-pronto]").click(); pg.wait_for_timeout(500)
+    r = reg(pg)
+    check(r and len(r["pulizie"]) == 49 and len(r["temperature"]) == 10 and r["indirizzo"] == "Via Roma, 1" and r["dal"] == "2026-11-24" and toast(pg) == "Registro HACCP impostato: lo trovi nella sezione HACCP.", "un tocco: il registro è impostato, senza file né conferme")
+    check(pg.locator("#hc-pronto").count() == 0 and pg.locator("#hc-oggi").count() == 1 and pg.locator("#tabs a[data-tab=haccp]").is_visible(), "poi in Oggi i controlli di oggi e la sezione HACCP")
+    vai(pg, "impostazioni")
+    check(pg.locator("#haccp-set [data-act=hc-pronto]").count() == 0, "in Impostazioni niente doppione: è già lo stesso registro")
+    ctx.close()
+    ctx, pg = bar("Bar Centrale")
+    pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(900)
+    check(pg.locator("#hc-pronto").count() == 0, "un bar con un altro nome non vede il registro preparato")
+    vai(pg, "impostazioni"); pg.wait_for_timeout(400)
+    check(pg.locator("#haccp-set [data-act=hc-pronto]").count() == 0 and pg.locator("#haccp-set input[data-file=haccp]").count() == 1, "e in Impostazioni restano il file e le schede a mano")
+    ctx.close()
+    ctx, pg = bar()
+    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_selector("#haccp-set [data-act=hc-pronto]", timeout=5000)
+    check(T(pg.locator("#haccp-set .hc-pronto-set").inner_text()) == "Pronto per questo bar: Bar di prova di Mario Rossi 49 voci di pulizia in 5 schede e 10 temperature", "in Impostazioni il registro preparato è la prima scelta")
+    pg.locator("#haccp-set [data-act=hc-nuovo]").click(); pg.wait_for_timeout(400); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+    pg.locator("#haccp-set [data-act=hc-pronto]", has_text="Usa il registro preparato").click(); pg.wait_for_timeout(300)
+    msg = T(top(pg).inner_text())
+    check("Imposto il registro «Bar di prova di Mario Rossi»: 49 voci di pulizia in 5 schede e 10 temperature. Prende il posto di quello di adesso; le registrazioni dei giorni restano." in msg, f"sopra un registro diverso chiede prima ({msg[:80]})")
+    top(pg).locator('[data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(400)
+    check(len(reg(pg)["pulizie"]) == 49, "e lo mette")
     ctx.close(); br.close()
 
 app.shutdown()

@@ -369,15 +369,17 @@ const HC_NORME = 'Sistema HACCP conforme a Regolamento (CE) n. 178/2002 - artt. 
 function haccpSetCard() {
   if (S.mode === 'loading') return '';
   const c = hcfg(), dis = S.ro ? 'disabled' : '';
+  const p = S.ro ? null : hcPronto();
   if (!c) return `<div class="setgrp" id="haccp-set"><h2>Registro HACCP</h2><div class="card">
       <p>Le schede del registro di autocontrollo, temperature e pulizie, si compilano dal telefono con un tocco al giorno. A fine mese esce il PDF con le stesse pagine della carta, da stampare e firmare.</p>
-      <div class="acts"><label class="btn pri w">Importa il registro<input type="file" accept="application/json,.json" data-file="haccp" ${dis}></label><button type="button" class="btn w" data-act="hc-nuovo">Ricopia a mano le schede</button></div>
+      ${p ? `<p class="hc-pronto-set">Pronto per questo bar: <b>${esc(p.ditta || cfg().nome)}</b><br><span class="muted">${hcConta(p)}</span></p>` : ''}
+      <div class="acts">${p ? '<button type="button" class="btn pri w" data-act="hc-pronto">Usa questo registro</button>' : ''}<label class="btn ${p ? '' : 'pri '}w">Importa il registro<input type="file" accept="application/json,.json" data-file="haccp" ${dis}></label><button type="button" class="btn w" data-act="hc-nuovo">Ricopia a mano le schede</button></div>
       <p class="hint" style="margin-top:10px">Il file del registro lo prepara chi ti ha installato Barista Flow, ricopiando le schede di carta del consulente HACCP.</p></div></div>`;
   const ns = new Set(c.pulizie.map(v => v.scheda)).size;
   return `<div class="setgrp" id="haccp-set"><h2>Registro HACCP</h2><div class="card">
       <p><b>${esc(c.ditta || cfg().nome || 'Registro di autocontrollo')}</b>${c.indirizzo || c.comune ? `<br><span class="muted">${esc([c.indirizzo, c.comune].filter(Boolean).join(', '))}</span>` : ''}<br><span class="muted">${c.pulizie.length} ${c.pulizie.length === 1 ? 'voce' : 'voci'} di pulizia${ns ? ` in ${ns === 1 ? '1 scheda' : ns + ' schede'}` : ''} · ${c.temperature.length === 1 ? '1 temperatura' : c.temperature.length + ' temperature'}${c.persone.length ? ' · ' + esc(c.persone.join(', ')) : ''}</span></p>
       <p class="muted" style="margin-top:6px">${c.attivo ? 'Ha la sua sezione, HACCP, e i controlli di ogni giorno sono anche in Oggi.' : 'Nascosto: niente sezione e niente controlli in Oggi. Le registrazioni restano, e il registro si apre da qui.'}</p>
-      <div class="acts"><button type="button" class="btn" data-act="nav" data-to="haccp">Apri il registro</button><button type="button" class="btn w" data-act="hc-edit">Voci e intestazione</button><button type="button" class="btn w" data-act="hc-attivo">${c.attivo ? 'Nascondi il registro' : 'Mostra il registro'}</button><label class="btn w">Sostituisci con un file<input type="file" accept="application/json,.json" data-file="haccp" ${dis}></label></div></div></div>`;
+      <div class="acts"><button type="button" class="btn" data-act="nav" data-to="haccp">Apri il registro</button><button type="button" class="btn w" data-act="hc-edit">Voci e intestazione</button><button type="button" class="btn w" data-act="hc-attivo">${c.attivo ? 'Nascondi il registro' : 'Mostra il registro'}</button>${p && hcVoci(p) !== hcVoci(c) ? '<button type="button" class="btn w" data-act="hc-pronto">Usa il registro preparato</button>' : ''}<label class="btn w">Sostituisci con un file<input type="file" accept="application/json,.json" data-file="haccp" ${dis}></label></div></div></div>`;
 }
 async function hcNuovo() {
   if (!guard() || hcfg()) return;
@@ -392,15 +394,66 @@ async function hcImporta(file) {
   const raw = obj?.tipo === 'registro-haccp' ? obj.registro : obj?.app === 'barista-flow' ? hcArr(obj.dati?.impostazioni).find(x => x?.id === 'haccp') : obj;
   const n = hcNorm(raw);
   if (!n || (!n.pulizie.length && !n.temperature.length)) { toast('Nel file non c’è un registro HACCP di Barista Flow.', true); return; }
-  const prev = hcfg(), ns = new Set(n.pulizie.map(v => v.scheda)).size, key = v => v.nome.toLowerCase().replace(/\s+/g, ' ');
+  await hcImposta(n, true);
+}
+const hcConta = n => { const ns = new Set(n.pulizie.map(v => v.scheda)).size; return `${n.pulizie.length} voci di pulizia${ns ? ` in ${ns === 1 ? '1 scheda' : ns + ' schede'}` : ''} e ${n.temperature.length === 1 ? '1 temperatura' : n.temperature.length + ' temperature'}`; };
+// mette il registro n al posto di quello di adesso. Se le voci sono diverse (stesso codice, nome diverso) i giorni già registrati
+// finirebbero sulle voci sbagliate: si avvisa e si cancellano. chiedi: conferma prima anche quando non si cancella niente
+async function hcImposta(n, chiedi) {
+  const prev = hcfg(), key = v => v.nome.toLowerCase().replace(/\s+/g, ' ');
   const prima = new Map(prev ? [...prev.pulizie, ...prev.temperature].map(v => [v.id, key(v)]) : []);
-  const vecchi = [...n.pulizie, ...n.temperature].some(v => prima.has(v.id) && prima.get(v.id) !== key(v)) ? [...S.data.haccp.keys()] : [];
-  const msg = `Imposto il registro${n.ditta ? ` «${n.ditta}»` : ''}: ${n.pulizie.length} voci di pulizia${ns ? ` in ${ns === 1 ? '1 scheda' : ns + ' schede'}` : ''} e ${n.temperature.length === 1 ? '1 temperatura' : n.temperature.length + ' temperature'}.${prev ? ' Prende il posto di quello di adesso; le registrazioni dei giorni restano.' : ''}`;
-  const avviso = vecchi.length ? ` Le voci sono diverse da quelle di adesso: ${vecchi.length === 1 ? 'il giorno già registrato lo cancello' : `i ${vecchi.length} giorni già registrati li cancello`}, perché sulle voci nuove sarebbero sbagliati. Se ti servono, prima scarica il PDF.` : '';
-  if (!(await ask(msg + avviso, vecchi.length ? 'Imposta e cancella' : 'Imposta il registro', !!vecchi.length))) return;
+  const vecchi = [...n.pulizie, ...n.temperature].some(v => prima.has(v.id) && prima.get(v.id) !== key(v)) ? [...S.data.haccp.keys()] : [], uno = vecchi.length === 1;
+  const msg = `Imposto il registro${n.ditta ? ` «${n.ditta}»` : ''}: ${hcConta(n)}.${prev ? ` Prende il posto di quello di adesso${vecchi.length ? '.' : '; le registrazioni dei giorni restano.'}` : ''}`
+    + (vecchi.length ? ` Le voci sono diverse: ${uno ? 'il giorno già registrato lo cancello' : `i ${vecchi.length} giorni già registrati li cancello`}, perché sulle voci nuove ${uno ? 'sarebbe sbagliato' : 'sarebbero sbagliati'}. Se ${uno ? 'ti serve' : 'ti servono'}, prima scarica il PDF.` : '');
+  if ((chiedi || vecchi.length) && !(await ask(msg, vecchi.length ? 'Imposta e cancella' : 'Imposta il registro', !!vecchi.length))) return false;
   for (const id of vecchi) await del('haccp', id, true);
   const doc = {...n, persone: [...new Set([...(prev?.persone || []), ...n.persone])], dal: vecchi.length ? n.dal || today() : prev?.dal || n.dal || today()};
-  if (await hcSalvaCfg(doc)) toast('Registro HACCP impostato: lo trovi nella sezione HACCP.');
+  if (!(await hcSalvaCfg(doc))) return false;
+  toast('Registro HACCP impostato: lo trovi nella sezione HACCP.'); return true;
+}
+/* registri preparati: chi installa l'app ricopia le schede di carta di un bar e le mette nell'app con registro_pronto.py.
+   Nel codice pubblico sono cifrati con il nome del bar: li apre solo un bar che si chiama così, e l'app li propone in Oggi e in Impostazioni */
+const HC_PRONTI = /*REGISTRI_PRONTI*/[];
+const hcNomi = nome => {   // le parole del nome, attaccate: «Bar Centrale» prova barcentrale, bar, centrale
+  const t = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 12), out = new Set();
+  for (let i = 0; i < t.length; i++) for (let j = i + 1; j <= Math.min(t.length, i + 6); j++) out.add(t.slice(i, j).join(''));
+  return [...out];
+};
+async function hcCercaPronto(nome) {
+  if (!HC_PRONTI.length || !globalThis.crypto?.subtle) return null;
+  const sha = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)));
+  const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join(''), bin = x => Uint8Array.from(atob(x), ch => ch.charCodeAt(0));
+  for (const k of hcNomi(nome)) for (const e of HC_PRONTI) {
+    if (hex(await sha(`bf-registro-tag|${e.s}|${k}`)).slice(0, 16) !== e.t) continue;
+    try {
+      const chiave = await crypto.subtle.importKey('raw', await sha(`bf-registro-chiave|${e.s}|${k}`), 'AES-GCM', false, ['decrypt']);
+      const n = hcNorm(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: bin(e.iv)}, chiave, bin(e.d))))?.registro);
+      if (n && (n.pulizie.length || n.temperature.length)) return n;
+    } catch {}
+  }
+  return null;
+}
+// il registro preparato per il nome del bar di adesso: si cerca una volta per nome, e quando c'è si ridisegna
+function hcPronto() {
+  const nome = cfg().nome || '', p = UI.hcPronto;
+  if (p?.nome === nome) return p.reg;
+  if (p?.cerca !== nome) {
+    UI.hcPronto = {cerca: nome};
+    hcCercaPronto(nome).then(reg => { if (UI.hcPronto?.cerca !== nome) return; UI.hcPronto = {nome, reg}; if (reg) bump(); }, () => { UI.hcPronto = {nome, reg: null}; });
+  }
+  return null;
+}
+const hcVoci = c => JSON.stringify([c.pulizie.map(v => [v.id, v.nome, v.num, v.freq, v.scheda]), c.temperature.map(v => [v.id, v.nome, v.num, v.solito, v.limite])]);
+function hcProntoCard() {   // in Oggi, quando il registro non c'è ancora
+  if (S.mode === 'loading' || S.ro || hcfg()) return '';
+  const p = hcPronto(); if (!p) return '';
+  return `<section class="hc" id="hc-pronto" aria-label="Registro HACCP pronto"><div class="todo-h"><i class="dot amb" aria-hidden="true"></i><h3>Registro HACCP</h3></div>
+    <div class="card hc-pronto"><p>Il registro di <b>${esc(p.ditta || cfg().nome)}</b> è già pronto: ${hcConta(p)}, come le schede di carta.</p>
+    <button type="button" class="btn pri w" data-act="hc-pronto">Usa questo registro</button></div></section>`;
+}
+async function hcUsaPronto() {
+  if (!guard()) return;
+  const p = hcPronto(); if (p) await hcImposta(p, !!hcfg());
 }
 async function hcAttivo() {
   if (!guard()) return;
@@ -476,7 +529,7 @@ function formHcTesta() {
   openSheet({form: true, st, title: 'Copertina e intestazione',
     body: () => `<label class="fld"><span>Ditta</span><input type="text" data-k="ditta" value="${esc(st.ditta)}" placeholder="Come è scritta sul registro" maxlength="90" autocomplete="off"></label>
       <label class="fld"><span>Indirizzo</span><input type="text" data-k="indirizzo" value="${esc(st.indirizzo)}" placeholder="Es. Via Roma, 1" maxlength="90" autocomplete="off"></label>
-      <label class="fld"><span>CAP e comune</span><input type="text" data-k="comune" value="${esc(st.comune)}" placeholder="Es. 89020 San Martino di Taurianova (RC)" maxlength="90" autocomplete="off"></label>
+      <label class="fld"><span>CAP e comune</span><input type="text" data-k="comune" value="${esc(st.comune)}" placeholder="Es. 00100 Roma (RM)" maxlength="90" autocomplete="off"></label>
       <div class="g2"><label class="fld"><span>Edizione del registro</span><input type="date" data-k="edizione" value="${esc(st.edizione)}"></label><label class="fld"><span>Revisione</span><input type="text" data-k="revisione" value="${esc(st.revisione)}" placeholder="Es. 01" maxlength="12" autocomplete="off"></label></div>
       <div class="g2"><label class="fld"><span>Data della revisione</span><input type="date" data-k="dataRevisione" value="${esc(st.dataRevisione)}"></label><span></span></div>
       <div class="g2"><label class="fld"><span>Allegato delle pulizie</span><input type="text" data-k="allegatoPulizie" value="${esc(st.allegatoPulizie)}" maxlength="8" autocomplete="off"></label><label class="fld"><span>Allegato delle temperature</span><input type="text" data-k="allegatoTemperature" value="${esc(st.allegatoTemperature)}" maxlength="8" autocomplete="off"></label></div>

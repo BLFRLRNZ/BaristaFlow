@@ -18,6 +18,10 @@ logo = re.search(r"const LOGO = `(.*?)`;", js, re.S).group(1)
 gs = (root / "apps-script" / "fatture-dalla-posta.gs").read_text(encoding="utf-8")
 assert js.count("/*POSTA_GS*/''") == 1 and gs.count("__CHIAVE__") == 1
 js = js.replace("/*POSTA_GS*/''", json.dumps(gs))
+# i registri HACCP preparati per i bar, cifrati con il nome del bar (vedi registro_pronto.py)
+pronti = json.loads((src / "registri-pronti.json").read_text(encoding="utf-8"))["registri"]
+assert js.count("/*REGISTRI_PRONTI*/[]") == 1
+js = js.replace("/*REGISTRI_PRONTI*/[]", json.dumps(pronti, separators=(",", ":")))
 if re.search(r"</script|<!--", js, re.I):
     sys.exit("Il JavaScript contiene una sequenza che romperebbe l'HTML")
 script = '"use strict";\n{\n' + js + "\n}\n"

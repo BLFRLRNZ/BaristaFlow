@@ -232,7 +232,7 @@ function vOggi() {
     ${lottiDoppiNote()}
     ${modeNote(sample && S.mode === 'local')}
     ${sample ? demoBanner() : primiPassi()}
-    ${haccpCard()}
+    ${haccpCard()}${hcProntoCard()}
     <div class="tiles">${tile('red', exp.length, 'Lotti scaduti da smaltire', 'scaduti', IC.alert)}${tile('amb', soon.length, w === 1 ? 'In scadenza entro domani' : `In scadenza entro ${w} giorni`, 'scadenza', IC.clock)}${tile('amb', under.length, 'Articoli sotto scorta', 'scorta', IC.box)}${tile('amb', rincari.length, 'Rincari recenti', 'rincari', IC.trend)}</div>
     <h2 id="da-controllare"><span>${F ? `Da fare: ${FT[F].toLowerCase()}` : 'Da fare'}</span>${F ? '<button type="button" class="lnk" data-act="todo-tutto">Mostra tutto</button>' : ''}</h2>
     <div class="todo" id="todo">${todo}</div>

@@ -315,6 +315,7 @@ const ACT = {
   'hc-mese': b => { UI.hcMese = hcMeseSposta(hcMeseCorrente(), +b.dataset.d); renderMain(); },
   'hc-pdf': b => hcScaricaPdf(b.dataset.m),
   'hc-nuovo': () => hcNuovo(),
+  'hc-pronto': () => hcUsaPronto(),
   'hc-attivo': () => hcAttivo(),
   'hc-edit': () => sheetHcEdit(),
   'hc-voce': b => formHcVoce(b.dataset.k, b.dataset.id),

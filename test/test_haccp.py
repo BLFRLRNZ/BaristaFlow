@@ -5,7 +5,7 @@ giorno dopo con la data vera; giorno chiuso; il registro del mese con i giorni e
 pagine della carta (intestazione, colonne, C e NC, temperature, colonne barrate, firme, non conformità); voci,
 intestazione e persone; sola lettura con l'abbonamento sospeso. Il registro di prova ha la struttura di quello vero di
 un bar (5 schede pulizie da 49 voci e 10 temperature), con un nome di fantasia."""
-import functools, http.server, io, json, pathlib, re, shutil, socket, subprocess, sys, threading
+import base64, functools, http.server, io, json, pathlib, re, shutil, socket, subprocess, sys, threading
 import pypdf
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -188,7 +188,12 @@ with sync_playwright() as p:
     check(d.suggested_filename == "Registro HACCP novembre 2026.pdf", f"il file: {d.suggested_filename}")
     ok = subprocess.run(["qpdf", "--check", str(path)], capture_output=True).returncode == 0 if shutil.which("qpdf") else True
     pagine = [T(x.extract_text()) for x in pypdf.PdfReader(str(path)).pages]
-    check(ok and len(pagine) == 6, f"un PDF valido di 6 pagine: 5 schede pulizie e le temperature ({len(pagine)})")
+    check(ok and len(pagine) == 7, f"un PDF valido di 7 pagine: la copertina, 5 schede pulizie e le temperature ({len(pagine)})")
+    cop, pagine = pagine[0], pagine[1:]
+    for t in ["REVISIONE REGISTRO", "REGISTRO AUTOCONTROLLO ALIMENTARE",
+              "Sistema HACCP conforme a Regolamento (CE) n. 178/2002 - artt. 18 e 19 - Regolamento (CE) n. 852/2004 art. 5", "Bar di prova di Mario Rossi Via Roma, 1 00100 Roma (RM)", "Schede di novembre 2026", "Pagina 1 di 7"]:
+        check(t in cop, f"copertina: «{t}»")
+    check("Scheda" not in cop.replace("Schede di", ""), "la copertina non ha tabelle")
     p1 = pagine[0]
     for t in ["Bar di prova di Mario", "REGISTRO AUTOCONTROLLO ALIMENTARE", "EDIZIONE REGISTRO", "REVISIONE REGISTRO", "01/03/2024", "REV.02", "DATA:15/09/2025", "HACCP",
               "Scheda Pulizie dal 01/11/26 al 30/11/26 (Allegato 2) Scheda n° 1/5", "Piano Caldo 1 (DU)", "Granitore Crema", "FIRMA", "DATA", "Responsabile Autocontrollo"]:
@@ -217,8 +222,9 @@ with sync_playwright() as p:
     f3.locator("[data-k=scheda]").select_option("6"); salva(pg)
     check(any(v["nome"] == "Lavastoviglie" and v["scheda"] == 6 for v in reg(pg)["pulizie"]), "nella scheda 6 nuova")
     ed.locator("[data-act=hc-testa]").click(); pg.wait_for_timeout(300); f4 = top(pg)
-    f4.locator("[data-k=revisione]").fill("03"); f4.locator("[data-k=dataRevisione]").fill("2026-11-20"); salva(pg)
-    check(reg(pg)["revisione"] == "03" and reg(pg)["dataRevisione"] == "2026-11-20", "intestazione: nuova revisione")
+    check(T(f4.locator(".sh-title, h2").first.inner_text()) == "Copertina e intestazione" and f4.locator("[data-k=indirizzo]").input_value() == "Via Roma, 1" and f4.locator("[data-k=comune]").input_value() == "00100 Roma (RM)", "copertina e intestazione: l'indirizzo del file")
+    f4.locator("[data-k=revisione]").fill("03"); f4.locator("[data-k=dataRevisione]").fill("2026-11-20"); f4.locator("[data-k=indirizzo]").fill("Via Roma, 3"); salva(pg)
+    check(reg(pg)["revisione"] == "03" and reg(pg)["dataRevisione"] == "2026-11-20" and reg(pg)["indirizzo"] == "Via Roma, 3", "intestazione: nuova revisione e indirizzo")
     ed.locator("[data-act=hc-persone]").click(); pg.wait_for_timeout(300); f5 = top(pg)
     f5.locator("#hc-p-nuovo").fill("Giulia"); salva(pg)
     check(reg(pg)["persone"] == ["Sandro", "Giulia"], "persone: Sandro e Giulia")
@@ -231,6 +237,7 @@ with sync_playwright() as p:
     with pg.expect_download() as dl:
         pg.goto(URL + "#haccp"); pg.wait_for_selector("#v-haccp"); pg.wait_for_timeout(300); pg.locator("[data-act=hc-pdf]").click()
     pag2 = [T(x.extract_text()) for x in pypdf.PdfReader(dl.value.path()).pages]
+    check(len(pag2) == 9 and "Via Roma, 3 00100 Roma (RM)" in pag2[0], "il PDF nuovo: copertina con l'indirizzo nuovo e 8 schede"); pag2 = pag2[1:]
     check(len(pag2) == 8 and "Scheda n° 6/6" in pag2[5] and "Lavastoviglie (G)" in pag2[5] and "REV.03" in pag2[0] and "DATA:20/11/2026" in pag2[0]
           and "(Allegato 8) Scheda n° 1/2" in pag2[6] and "(Allegato 8) Scheda n° 2/2" in pag2[7] and "Frigo bibite 50" in pag2[7] and "Giulia 08:00" in pag2[6] and "27/11/26 4 Giulia 08:00" in pag2[7],
           "il PDF segue le voci nuove: 6 schede pulizie, l’undicesima temperatura su una seconda scheda, la revisione")
@@ -273,12 +280,82 @@ with sync_playwright() as p:
     pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_timeout(300)
     side = [x.strip() for x in pg.locator("#tabs a:visible").all_inner_texts()]
     check(side == ["Oggi", "Banco", "Produzione", "Magazzino", "Acquisti", "Impostazioni"], f"sul computer, senza registro, niente HACCP {side}")
-    pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(REG)); pg.wait_for_timeout(300); top(pg).locator('[data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(400)
+    pg.locator("#haccp-set [data-act=hc-nuovo]", has_text="Ricopia a mano le schede").click(); pg.wait_for_timeout(500)
+    r0 = reg(pg)
+    check(r0 and r0["pulizie"] == [] and r0["temperature"] == [] and toast(pg) == "Ricopia le colonne di ogni scheda come sono sulla carta, nello stesso ordine." and T(top(pg).locator(".sh-title, h2").first.inner_text()) == "Voci del registro HACCP",
+          "a mano: niente voci di esempio, si apre l'elenco per ricopiare le schede")
+    check(pg.locator("#tabs a[data-tab=haccp]").is_hidden(), "senza voci la sezione non c'è ancora")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+    pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(REG)); pg.wait_for_timeout(300)
+    check("Le voci sono diverse" not in T(top(pg).inner_text()), "sopra un registro vuoto il file non avvisa di niente")
+    top(pg).locator('[data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(400)
     side = [x.strip() for x in pg.locator("#tabs a:visible").all_inner_texts()]
     check(side == ["Oggi", "Banco", "Produzione", "Magazzino", "Acquisti", "HACCP", "Impostazioni"] and toast(pg) == "Registro HACCP impostato: lo trovi nella sezione HACCP.", f"con il registro, HACCP nella barra laterale {side}")
     pg.locator("#tabs a[data-tab=haccp]").click(); pg.wait_for_selector("#v-haccp"); pg.wait_for_timeout(400)
     check(pg.locator("#tabs a[data-tab=haccp][aria-current=page]").count() == 1 and pg.locator("#hc-sez").count() == 1, "la sezione si apre ed è evidenziata")
     foto(pg, "11-computer.png")
+    pg.locator("#hc-sez [data-act=hc-temp]").click(); pg.wait_for_timeout(300); top(pg).locator("#hc-nuovo").fill("Sandro"); salva(pg)
+    n_giorni = lambda: len(store(pg).get("haccp", {}))
+    check(n_giorni() == 1, "un giorno registrato")
+    vai(pg, "impostazioni"); pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(REG)); pg.wait_for_timeout(300)
+    msg = T(top(pg).inner_text())
+    check("Le voci sono diverse" not in msg and "Imposta e cancella" not in msg, "lo stesso registro di nuovo: nessun avviso")
+    top(pg).locator('[data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(400)
+    check(n_giorni() == 1, "lo stesso registro di nuovo: i giorni restano")
+    altro = json.loads(REG.read_text()); altro["registro"]["pulizie"][0]["nome"] = "Lavello"; altro["registro"]["ditta"] = "Altro bar"
+    alt = DIR / "registro-altro.json"; alt.write_text(json.dumps(altro))
+    pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(alt)); pg.wait_for_timeout(300)
+    msg = T(top(pg).inner_text())
+    check("Prende il posto di quello di adesso. Le voci sono diverse: il giorno già registrato lo cancello, perché sulle voci nuove sarebbe sbagliato. Se ti serve, prima scarica il PDF." in msg and top(pg).locator('[data-act=ask][data-v="1"]').inner_text().strip() == "Imposta e cancella", f"voci diverse: avvisa che cancella i giorni ({msg[:90]})")
+    top(pg).locator('[data-act=ask][data-v="0"]').click(); pg.wait_for_timeout(300)
+    check(n_giorni() == 1 and reg(pg)["ditta"] == "Bar di prova di Mario Rossi", "annullato: non cambia niente")
+    pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(alt)); pg.wait_for_timeout(300); top(pg).locator('[data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(500)
+    check(n_giorni() == 0 and reg(pg)["ditta"] == "Altro bar" and reg(pg)["pulizie"][0]["nome"] == "Lavello", "confermato: registro nuovo e giorni vecchi cancellati")
+    ctx.close()
+
+    # 13. registro preparato: è nell'app, cifrato con il nome del bar; in Oggi un tocco e il registro c'è, senza file
+    sys.path.insert(0, str(ROOT)); import registro_pronto as rp
+    pronti = json.loads((ROOT / "src" / "registri-pronti.json").read_text(encoding="utf-8"))["registri"]
+    check(all(set(v) == {"t", "s", "iv", "d"} and b'"pulizie"' not in base64.b64decode(v["d"]) for v in pronti), f"nei registri preparati dell'app niente in chiaro ({len(pronti)})")
+    voce = rp.voce(json.loads(REG.read_text(encoding="utf-8"))["registro"], "Bar di prova")
+    check(rp.apre(voce, "bar di PROVA")["ditta"] == "Bar di prova di Mario Rossi" and rp.apre(voce, "Bar Centrale") is None, "si apre solo con il nome del bar")
+    def con_prova(route):   # l'app pubblicata, con in più il registro preparato per «Bar di prova»
+        r = route.fetch(); body = r.text()
+        assert body.count("const HC_PRONTI = [") == 1
+        route.fulfill(response=r, body=body.replace("const HC_PRONTI = [", "const HC_PRONTI = [" + json.dumps(voce) + ",", 1))
+    def bar(nome=None):
+        ctx, pg = newpage(br); ctx.route("**/index.html*", con_prova)
+        if nome:   # un altro nome del bar: i dati di prova con quel nome, una volta sola (l'ordine degli script iniziali non è garantito)
+            seed = {**SEED, "impostazioni": {"generale": {"nome": nome, "registrato": 1}}}
+            pg.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('bf-nome-prova')) { localStorage.setItem('barista-flow-v1', %s); localStorage.setItem('bf-nome-prova', '1'); }" % json.dumps(json.dumps(seed)))
+        return ctx, pg
+    ctx, pg = bar()
+    pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_selector("#hc-pronto", timeout=5000)
+    t = T(pg.locator("#hc-pronto").inner_text())
+    check(t == "Registro HACCP Il registro di Bar di prova di Mario Rossi è già pronto: 49 voci di pulizia in 5 schede e 10 temperature, come le schede di carta. Usa questo registro" and pg.locator("#hc-oggi").count() == 0, f"in Oggi il registro preparato per questo bar ({t[:90]})")
+    pg.add_style_tag(content=SENZA_TOAST); foto(pg, "12-pronto.png")
+    pg.locator("#hc-pronto [data-act=hc-pronto]").click(); pg.wait_for_timeout(500)
+    r = reg(pg)
+    check(r and len(r["pulizie"]) == 49 and len(r["temperature"]) == 10 and r["indirizzo"] == "Via Roma, 1" and r["dal"] == "2026-11-24" and toast(pg) == "Registro HACCP impostato: lo trovi nella sezione HACCP.", "un tocco: il registro è impostato, senza file né conferme")
+    check(pg.locator("#hc-pronto").count() == 0 and pg.locator("#hc-oggi").count() == 1 and pg.locator("#tabs a[data-tab=haccp]").is_visible(), "poi in Oggi i controlli di oggi e la sezione HACCP")
+    vai(pg, "impostazioni")
+    check(pg.locator("#haccp-set [data-act=hc-pronto]").count() == 0, "in Impostazioni niente doppione: è già lo stesso registro")
+    ctx.close()
+    ctx, pg = bar("Bar Centrale")
+    pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(900)
+    check(pg.locator("#hc-pronto").count() == 0, "un bar con un altro nome non vede il registro preparato")
+    vai(pg, "impostazioni"); pg.wait_for_timeout(400)
+    check(pg.locator("#haccp-set [data-act=hc-pronto]").count() == 0 and pg.locator("#haccp-set input[data-file=haccp]").count() == 1, "e in Impostazioni restano il file e le schede a mano")
+    ctx.close()
+    ctx, pg = bar()
+    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_selector("#haccp-set [data-act=hc-pronto]", timeout=5000)
+    check(T(pg.locator("#haccp-set .hc-pronto-set").inner_text()) == "Pronto per questo bar: Bar di prova di Mario Rossi 49 voci di pulizia in 5 schede e 10 temperature", "in Impostazioni il registro preparato è la prima scelta")
+    pg.locator("#haccp-set [data-act=hc-nuovo]").click(); pg.wait_for_timeout(400); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+    pg.locator("#haccp-set [data-act=hc-pronto]", has_text="Usa il registro preparato").click(); pg.wait_for_timeout(300)
+    msg = T(top(pg).inner_text())
+    check("Imposto il registro «Bar di prova di Mario Rossi»: 49 voci di pulizia in 5 schede e 10 temperature. Prende il posto di quello di adesso; le registrazioni dei giorni restano." in msg, f"sopra un registro diverso chiede prima ({msg[:80]})")
+    top(pg).locator('[data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(400)
+    check(len(reg(pg)["pulizie"]) == 49, "e lo mette")
     ctx.close(); br.close()
 
 app.shutdown()

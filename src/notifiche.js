@@ -63,7 +63,7 @@ async function notifAttiva() {
     // il permesso va chiesto subito, dentro il tocco sul pulsante (iPhone)
     if ((await Notification.requestPermission()) !== 'granted') throw nErr('Senza il permesso il telefono non mostra le notifiche: quando te lo chiede, tocca «Consenti».');
     const p = postaCfg(), j = await postaFetch(p, {op: 'vapid'});
-    if (!j.pub) throw nErr('Lo script di Google è di una versione precedente: copia di nuovo lo script da «Fatture dalla posta», incollalo e pubblica una nuova versione.');
+    if (!j.pub) throw nErr('Lo script di Google è di una versione precedente: copia di nuovo lo script da «Script del bar» (Modifica), incollalo e pubblica una nuova versione.');
     const reg = await swPronto(), key = b64uBytes(j.pub);
     let sub = await reg.pushManager.getSubscription();
     const old = sub?.options?.applicationServerKey;
@@ -110,8 +110,7 @@ function notifCard() {
   if (S.ro) return '';
   const head = '<div class="setgrp" id="notifiche"><h2>Notifiche sul telefono</h2><div class="card">', end = '</div></div>';
   const cosa = 'Ogni giorno, all’ora che scegli, una notifica con i lotti scaduti o in scadenza e gli articoli da riordinare, anche quando l’app è chiusa. Se vuoi, anche quando arriva una fattura dalla posta.';
-  if (!postaOk()) return `${head}<p class="muted">${cosa} Funziona dall’app pubblicata sul tuo sito (GitHub Pages) e installata sulla schermata Home.</p>${end}`;
-  if (!postaOn()) return `${head}<p>${cosa}</p><p class="muted">Le notifiche partono dallo stesso script di Google delle fatture dalla posta: collegalo prima.</p><button type="button" class="btn w" data-act="posta-setup">${IC.mail}Collega lo script di Google</button>${end}`;
+  if (!postaOk() || !postaOn()) return '';   // le spiega e le collega «Script del bar», qui sopra
   const n = notifCfg(), sup = notifSupporto(), on = !!n.attive && sup.ok, t = notifTemi();
   if (!sup.ok) return `${head}<p>${cosa}</p><p class="note warn">${IC.info}<span>${esc(sup.msg)}</span></p>${end}`;
   const scelte = `<div class="g2"><label class="fld"><span>Ogni giorno dalle</span><select data-notif="ora">${NOTIF_ORE.map(o => `<option ${o === (n.ora || '08:00') ? 'selected' : ''}>${o}</option>`).join('')}</select></label></div>
@@ -122,7 +121,7 @@ function notifCard() {
   const vecchio = !vendite() && n.inviato && (+n.versione || 0) < 3;
   return `${head}<p><b>Attive su questo dispositivo.</b> ${cosa}</p>${scelte}
     ${n.errore ? `<p class="note warn">${IC.alert}<span>${esc(n.errore)}</span></p>` : ''}
-    ${vecchio ? `<p class="note warn">${IC.info}<span>Per avere nelle notifiche anche le scadenze dei lotti di produzione, aggiorna lo script di Google: copialo di nuovo da «Fatture dalla posta» (Lo script c’è già? Come aggiornarlo).</span></p>` : ''}
+    ${vecchio ? `<p class="note warn">${IC.info}<span>Per avere nelle notifiche anche le scadenze dei lotti di produzione, aggiorna lo script di Google: copialo di nuovo da «Script del bar» (Modifica → «Lo script c’è già? Come aggiornarlo»).</span></p>` : ''}
     <div class="acts"><button type="button" class="btn" data-act="notif-prova" ${NOTIF.busy ? 'disabled' : ''}>Manda una notifica di prova</button><button type="button" class="btn dan" data-act="notif-off">Disattiva</button></div>
     <p class="hint" style="margin-top:10px">${n.inviato ? `Scadenze e scorte aggiornate nello script ${esc(fmtWhen(n.inviato))}: l’app le aggiorna da sola quando la usi.` : 'L’app aggiorna scadenze e scorte nello script da sola quando la usi.'}</p>${end}`;
 }

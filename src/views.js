@@ -2,11 +2,16 @@
 let raf = 0;
 function bump() { S.ver++; schedule(); notifSoon(); }
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
-function paint() { renderChrome(); renderMain(); refreshSheets(); }
+function paint() { servApplica(true); renderChrome(); renderMain(); refreshSheets(); }   // prima, se l'attivazione serve o non serve più
 const VIEWS = {oggi: vOggi, banco: vBanco, produzione: vProduzione, schede: vSchede, magazzino: vMagazzino, acquisti: vAcquisti, prezzi: vPrezzi, fornitori: vFornitori, impostazioni: vImpostazioni, haccp: vHaccp};
 const TITOLI = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: "Prezzi d'acquisto", fornitori: 'Fornitori', impostazioni: 'Impostazioni', haccp: 'Registro HACCP'};
 const TAB = {schede: 'produzione', prezzi: 'acquisti', fornitori: 'acquisti'};
-const route = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'oggi'; };
+const route = () => { const h = location.hash.slice(1).split('/')[0]; return VIEWS[h] ? h : 'oggi'; };
+/* le sezioni delle Impostazioni: #impostazioni è l'indice, #impostazioni/servizio una sezione */
+const SEZ_SET = {
+  bar: ['Il tuo bar', IC.shop], lotti: ['Codice dei lotti', IC.tag], haccp: ['Registro HACCP', IC.reg],
+  servizio: ['Servizio e collegamenti', IC.link], dati: ['Dati e backup', IC.db], aspetto: ['Aspetto', IC.tema]};
+const setSez = () => { const m = /^#impostazioni\/([a-z]+)$/.exec(location.hash); return m && SEZ_SET[m[1]] ? m[1] : ''; };
 
 function renderChrome() {
   // il registro HACCP ha la sua sezione quando è attivo; spento, si apre da Impostazioni
@@ -17,11 +22,11 @@ function renderChrome() {
   const cl = $('#cfgLink'); if (tab === 'impostazioni') cl.setAttribute('aria-current', 'page'); else cl.removeAttribute('aria-current');
   const sub = cfg().nome || 'Banco e laboratorio';
   $('#bizName').textContent = sub; $('#bizName2').textContent = sub;
-  $('#tbTitle').textContent = TITOLI[r];
+  $('#tbTitle').textContent = r === 'impostazioni' && setSez() ? SEZ_SET[setSez()][0] : TITOLI[r];
   const sy = $('#sync'); let t = '', w = false;
   if (S.mode === 'local') {
     if (ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato') { t = 'Non salva'; w = true; }
-    else if (S.roServizio) { t = 'Sola lettura'; w = true; }   // abbonamento sospeso: si vede da ogni pagina
+    else if (S.roServizio) { t = daAttivare() ? 'Da attivare' : 'Sola lettura'; w = true; }   // abbonamento sospeso o servizio da attivare: si vede da ogni pagina
     else if (ARCHIVIO.pieno) { t = 'Spazio finito'; w = true; }
     else if (sincroOn()) { if (SINC.busy) t = 'Sincronizzo…'; else if (sincCfg().errore) { t = 'Non sincronizzato'; w = true; } else t = sincCfg().ultima ? 'Sincronizzato' : 'Da sincronizzare'; }
     else t = 'Sul dispositivo';
@@ -168,7 +173,7 @@ function vBenvenuto() {
     ${modeNote()}
     <div class="wl-opts">
       <button type="button" class="qa main" data-act="load-sample"><span class="ti">${IC.chef}</span><span><b>Esplora con i dati di esempio</b><br><span>Un bar già avviato: quattro settimane di produzioni, acquisti e vendite, diciotto mesi di prezzi. Prova tutto liberamente.</span></span></button>
-      <button type="button" class="qa" data-act="register"><span class="ti">${IC.shop}</span><span><b>Registra il tuo bar</b><br><span>Parti subito con i tuoi dati: fornitori, merce in magazzino, schede tecniche.</span></span></button>
+      <button type="button" class="qa" data-act="register"><span class="ti">${IC.shop}</span><span><b>Registra il tuo bar</b><br><span>Parti subito con i tuoi dati: fornitori, merce in magazzino, schede tecniche.${claudeOk() ? ' Serve il codice di attivazione che ti dà chi ti installa Barista Flow.' : ''}</span></span></button>
       ${postaOk() ? `<button type="button" class="qa" data-act="collega-incolla"><span class="ti">${IC.mail}</span><span><b>Collega a un bar già avviato</b><br><span>Barista Flow c’è già su un altro dispositivo del bar: inquadra il suo QR o incolla il suo link.</span></span></button>` : ''}
     </div>
     <p class="hint wl-hint">Quando registri il bar, i dati di esempio e le prove che hai fatto vengono cancellati.</p></section>`;
@@ -469,7 +474,7 @@ const archivioBloccato = () => `<p class="note warn" id="archivio-bloccato">${IC
 const archivioPieno = () => `<p class="note warn" id="archivio-pieno">${IC.alert}<span>${ARCHIVIO.tipo === 'idb' ? 'Lo spazio su questo dispositivo è finito: le ultime modifiche non sono state salvate. Libera spazio (foto, video, app che non usi) e rifalle.' : 'L’archivio del browser è pieno (tiene al massimo 5 MB): le ultime modifiche non sono state salvate. Esporta un backup ed elimina dati vecchi.'}</span></p>`;
 function safariNota() {
   const r = rischioSafari();
-  if (r === 'ios') return `Su iPhone e iPad usa l’app dalla schermata Home: nel browser, se non la apri per 7 giorni, i dati si possono cancellare. Tocca Condividi, poi «Aggiungi alla schermata Home».${!ownCount() ? '' : sincroOn() ? ' L’app sulla schermata Home parte vuota: lì incolla in Impostazioni → Fatture dalla posta → Collega la posta il link di «Collega un altro dispositivo», e i dati arrivano da soli.' : ' L’app sulla schermata Home parte vuota: esporta un backup qui e importalo lì, da Impostazioni.'}`;
+  if (r === 'ios') return `Su iPhone e iPad usa l’app dalla schermata Home: nel browser, se non la apri per 7 giorni, i dati si possono cancellare. Tocca Condividi, poi «Aggiungi alla schermata Home».${!ownCount() ? '' : sincroOn() ? ' L’app sulla schermata Home parte vuota: lì incolla in Impostazioni → Servizio e collegamenti → Collega lo script il link di «Collega un altro dispositivo», e i dati arrivano da soli.' : ' L’app sulla schermata Home parte vuota: esporta un backup qui e importalo lì, da Impostazioni.'}`;
   if (r === 'mac') return 'In Safari, se non apri l’app per 7 giorni, i dati si possono cancellare: sul computer usala con Chrome o Edge (i dati li porti con un backup), oppure aprila almeno una volta alla settimana.';
   return '';
 }
@@ -492,50 +497,88 @@ function archivioCard() {
       : p === false ? `<p class="muted" id="archivio-protetto">Non ancora protetto: se lo spazio sul dispositivo finisce, il browser potrebbe cancellarlo.</p><div class="acts"><button type="button" class="btn w" data-act="archivio-proteggi">Proteggi l’archivio</button></div>` : ''}
     <p class="hint" style="margin-top:10px">${sincroOn() ? 'Ogni dispositivo ha il suo archivio: le modifiche arrivano agli altri con «Dispositivi del bar».' : 'Ogni dispositivo ha il suo archivio: per avere gli stessi dati su un altro telefono o computer attiva «Dispositivi del bar», oppure usa il backup qui sotto.'}</p>${end}`;
 }
-function vImpostazioni() {
-  const c = cfg(), n = countSample(), reg = registered();
-  const where = S.mode === 'cloud' ? 'I dati sono salvati nell’archivio di questa pagina su claude.ai e si vedono da ogni dispositivo con cui la apri.'
+function impDove() {
+  return S.mode === 'cloud' ? 'I dati sono salvati nell’archivio di questa pagina su claude.ai e si vedono da ogni dispositivo con cui la apri.'
     : S.mode === 'local' ? (ARCHIVIO.tipo === 'errore' ? 'L’archivio di questo dispositivo non si è aperto: quello che inserisci ora non viene salvato.'
       : ARCHIVIO.tipo === 'bloccato' ? 'Questo browser non lascia salvare dati: quello che inserisci si perde quando chiudi l’app.' : 'I dati sono salvati su questo dispositivo: esporta ogni tanto un backup.')
     : 'In questa vista i dati non vengono salvati.';
-  const dis = S.ro ? 'disabled' : '';
-  const prova = n ? `<div class="setgrp"><h2>Prova con i dati di esempio</h2><div class="card"><p>Stai usando ${n} elementi di esempio: un bar con quattro settimane di produzioni, acquisti e vendite e diciotto mesi di prezzi. ${reg ? 'Quando vuoi, cancellali per lavorare solo con i tuoi dati.' : 'Quando registri il tuo bar vengono cancellati, insieme a quello che hai inserito durante la prova.'}</p>
-      <div class="acts">${reg ? '<button type="button" class="btn dan w" data-act="register">Cancella gli esempi</button>' : ''}<button type="button" class="btn w" data-act="reset-sample">Riporta gli esempi a oggi</button></div>
-      <p class="hint" style="margin-top:10px">«Riporta gli esempi a oggi» rimette tutto come all'inizio, con scadenze e consegne aggiornate alla data di oggi.</p></div></div>` : '';
+}
+// una riga per sezione, sotto il titolo nell'indice: com'è messa adesso
+function impRiassunto(k) {
+  const c = cfg();
+  if (k === 'bar') return registered() ? [c.nome, c.vendite ? 'scarico al Banco' : 'solo scadenze'].filter(Boolean).join(' · ') : countSample() ? 'In prova con i dati di esempio: da registrare' : 'Da registrare';
+  if (k === 'lotti') { const x = lotRicEsempio(); return `Prossimo lotto: ${lotCode(x.r, today(), c.lotti)}`; }
+  if (k === 'haccp') { const h = hcfg(); return !h ? 'Non impostato' : `${hcOn() ? 'Attivo' : 'Spento'}${h.ditta ? ' · ' + h.ditta : ''}`; }
+  if (k === 'servizio') {
+    if (!claudeOk()) return 'Si collegano dall’app pubblicata sul tuo sito';
+    const a = claudeCfg(), st = servStato();
+    const serv = !attivato() ? 'Servizio da attivare' : st === 'sospeso' ? 'Servizio sospeso' : st === 'limitato' ? 'Servizio limitato' : `Servizio attivo${a.bar ? ' per ' + a.bar : ''}`;
+    return `${serv} · ${postaOn() ? 'script del bar collegato' : 'script del bar da collegare'}`;
+  }
+  if (k === 'dati') {
+    if (S.mode !== 'local') return S.mode === 'cloud' ? 'Archivio su claude.ai · backup ed esportazioni' : 'Backup ed esportazioni';
+    const n = COLS.reduce((t, x) => t + S.data[x].size, 0);
+    return `${n ? `${NF.format(n)} ${n === 1 ? 'elemento' : 'elementi'} su questo dispositivo` : 'Archivio vuoto'}${sincroOn() ? ' · dispositivi del bar sincronizzati' : ''}`;
+  }
+  if (k === 'aspetto') return `Tema ${(TEMI.find(t => t[0] === temaScelto()) || TEMI[0])[1].toLowerCase()}`;
+  return '';
+}
+const SEZ_VISTE = {bar: impBar, lotti: impLotti, haccp: () => haccpSetCard(), servizio: impServizio, dati: impDati, aspetto: () => temaCard()};
+function vImpostazioni() {
+  const z = setSez();
+  if (z) return `<section id="v-impostazioni" data-sez="${z}"><div class="ph"><div><a class="indietro" href="#impostazioni">${IC.left}<span>Impostazioni</span></a><h1>${SEZ_SET[z][0]}</h1></div></div>
+    ${SEZ_VISTE[z]()}</section>`;
+  const righe = Object.entries(SEZ_SET).map(([k, [t, ic]]) => `<a class="row" href="#impostazioni/${k}" data-sez="${k}">${av(ic, k === 'servizio' && daAttivare() ? 'red' : 'tint')}<span class="m"><b>${t}</b><span>${esc(impRiassunto(k))}</span></span></a>`).join('');
+  return `<section id="v-impostazioni"><div class="ph"><div><h1>Impostazioni</h1><p>${esc(impDove())}</p></div></div>
+    ${attivaBox()}
+    <nav class="list setidx" aria-label="Sezioni delle impostazioni">${righe}</nav>
+    <div class="setgrp setabout"><div class="about"><span class="logo">${LOGO}</span><span><b>Barista Flow</b><br>Schede tecniche, lotti, scadenze, giacenze e prezzi.</span></div></div></section>`;
+}
+// Il tuo bar: nome, indirizzo e partita IVA, vendite, avvisi e calcoli; si salvano insieme
+function impBar() {
+  const c = cfg(), n = countSample(), reg = registered(), dis = S.ro ? 'disabled' : '';
   const bar = n && !reg
-    ? `<div class="setgrp"><h2>Il tuo bar</h2><div class="card regbox"><p>Non hai ancora registrato il bar. Con la registrazione nome, indirizzo e partita IVA compaiono nell'app e sulle schede che stampi, e i dati di esempio vengono cancellati.</p><button type="button" class="btn pri w" data-act="register">Registra il tuo bar</button></div></div>`
-    : `<div class="setgrp"><h2>Il tuo bar</h2><div class="card">
+    ? `<div class="setgrp"><h2>Il bar</h2><div class="card regbox"><p>Non hai ancora registrato il bar. Con la registrazione nome, indirizzo e partita IVA compaiono nell'app e sulle schede che stampi, e i dati di esempio vengono cancellati.${claudeOk() && !attivato() ? ' Per registrarlo serve il codice di attivazione che ti dà chi ti ha installato Barista Flow.' : ''}</p><button type="button" class="btn pri w" data-act="register">Registra il tuo bar</button></div></div>`
+    : `<div class="setgrp"><h2>Il bar</h2><div class="card">
       <label class="fld"><span>Nome del bar</span><input type="text" id="cfg-nome" name="nome" value="${esc(c.nome)}" placeholder="Es. Bar Centrale" ${dis}></label>
       <label class="fld"><span>Indirizzo</span><input type="text" id="cfg-ind" name="indirizzo" value="${esc(c.indirizzo)}" placeholder="Es. Via Roma 1, Cittanova" ${dis}></label>
       <label class="fld"><span>Partita IVA</span><input type="text" id="cfg-piva" name="piva" value="${esc(c.piva)}" inputmode="numeric" ${dis}></label>
       <p class="hint" style="margin:-4px 0 0">Compaiono in alto nell'app e sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.</p></div></div>`;
-  return `<section id="v-impostazioni"><div class="ph"><div><h1>Impostazioni</h1><p>${esc(where)}</p></div></div>
-    ${prova}
-    <form id="cfgForm">${bar}
+  return `<form id="cfgForm">${bar}
     <div class="setgrp"><h2>Vendite</h2><div class="card">
       <div class="opts" role="radiogroup" aria-label="Scarico delle vendite">
         <label class="opt"><input type="radio" name="vendite" value="banco" ${c.vendite ? 'checked' : ''} ${dis}><span><b>Scarico al Banco</b><small>Dopo lo scontrino fiscale si batte lo scontrino interno al Banco e i prodotti venduti escono dal magazzino.</small></span></label>
         <label class="opt"><input type="radio" name="vendite" value="scadenze" ${c.vendite ? '' : 'checked'} ${dis}><span><b>Solo scadenze</b><small>Il Banco si spegne. Dei lotti di produzione si seguono solo le scadenze: l’avviso prima, poi vanno in archivio. La rivendita resta negli acquisti e nei prezzi, senza giacenza. Le materie prime si scaricano sempre con le produzioni.</small></span></label>
       </div>
       <p class="hint" id="cfg-ven-nota" hidden>Premi «Salva impostazioni» qui sotto per applicare la scelta.</p></div></div>
-    ${lotCard(c, dis)}
     <div class="setgrp"><h2>Avvisi e calcoli</h2><div class="card">
       <div class="g2"><label class="fld"><span>Avviso scadenze (giorni prima)</span><input type="text" id="cfg-gg" name="giorniAvviso" inputmode="numeric" value="${esc(c.giorniAvviso)}" ${dis}></label>
       <label class="fld"><span>Segnala rincari oltre (%)</span><input type="text" id="cfg-sr" name="sogliaRincaro" inputmode="decimal" value="${esc(fmtIn(c.sogliaRincaro))}" ${dis}></label></div>
       <div class="g2"><label class="fld"><span>IVA sulle vendite (%)</span><input type="text" id="cfg-iva" name="iva" inputmode="decimal" value="${esc(fmtIn(c.iva))}" ${dis}></label></div>
-      <p class="hint" style="margin:-4px 0 14px">L'IVA serve solo a calcolare il food cost sul prezzo di vendita. In «Oggi» compare un avviso quando un prodotto comprato negli ultimi 30 giorni costa più della soglia rispetto all'acquisto precedente.</p>
-      <button type="submit" class="btn pri w">Salva impostazioni</button>
-    </div></div></form>
-    ${haccpSetCard()}
-    ${temaCard()}
-    ${postaCard()}
-    ${claudeCard()}
-    ${notifCard()}
-    ${sincroCard()}
+      <p class="hint" style="margin:-4px 0 0">L'IVA serve solo a calcolare il food cost sul prezzo di vendita. In «Oggi» compare un avviso quando un prodotto comprato negli ultimi 30 giorni costa più della soglia rispetto all'acquisto precedente.</p>
+    </div></div>
+    ${S.ro ? '' : '<button type="submit" class="btn pri w">Salva impostazioni</button>'}</form>`;
+}
+function impLotti() {
+  const c = cfg(), dis = S.ro ? 'disabled' : '';
+  return `<form id="cfgForm">${lotCard(c, dis)}${S.ro ? '' : '<button type="submit" class="btn pri w">Salva impostazioni</button>'}</form>`;
+}
+// Servizio e collegamenti: l'attivazione (il ponte di chi gestisce il servizio) e lo script di Google del bar, con quello che fa
+function impServizio() {
+  const fa = postaOn() ? `${postaCard()}${notifCard()}${sincroCard()}` : '';
+  return `<p class="muted setlead">Due collegamenti soltanto: l’attivazione, con l’indirizzo e il codice che ti dà chi ti ha installato Barista Flow, e lo script di Google del bar, che porta le fatture dalla posta, manda le notifiche e tiene insieme i dispositivi.</p>
+    ${claudeCard()}${scriptCard()}${fa ? `<h2 class="setsub">Cosa fa lo script</h2>${fa}` : ''}`;
+}
+function impDati() {
+  const n = countSample(), reg = registered();
+  const prova = n ? `<div class="setgrp"><h2>Prova con i dati di esempio</h2><div class="card"><p>Stai usando ${n} elementi di esempio: un bar con quattro settimane di produzioni, acquisti e vendite e diciotto mesi di prezzi. ${reg ? 'Quando vuoi, cancellali per lavorare solo con i tuoi dati.' : 'Quando registri il tuo bar vengono cancellati, insieme a quello che hai inserito durante la prova.'}</p>
+      ${S.ro ? '' : `<div class="acts">${reg ? '<button type="button" class="btn dan w" data-act="register">Cancella gli esempi</button>' : ''}<button type="button" class="btn w" data-act="reset-sample">Riporta gli esempi a oggi</button></div>
+      <p class="hint" style="margin-top:10px">«Riporta gli esempi a oggi» rimette tutto come all'inizio, con scadenze e consegne aggiornate alla data di oggi.</p>`}</div></div>` : '';
+  return `<p class="muted setlead">${esc(impDove())}</p>
+    ${prova}
     ${archivioCard()}
     <div class="setgrp"><h2>Backup ed esportazioni</h2><div class="card"><p class="muted">Il backup contiene tutto: schede, acquisti, lotti, movimenti. Serve anche per spostare i dati su un altro dispositivo o sistema.</p>
       <div class="acts"><button type="button" class="btn dl" data-act="dl-backup">${IC.down}Esporta backup</button><label class="btn w">Importa backup<input type="file" accept="application/json,.json" data-file="import"></label><button type="button" class="btn dl" data-act="dl-csv">${IC.down}Giacenze in CSV</button></div>
       ${S.mode !== 'local' && !S.downloads ? '<p class="hint" style="margin-top:10px">Il download dei file non è disponibile in questa vista.</p>' : ''}</div></div>
-    ${!n && !ownCount() && !S.ro ? `<div class="setgrp"><h2>Dati di esempio</h2><div class="card"><p>L'archivio è vuoto: puoi riempirlo con un bar di esempio per provare tutte le funzioni. ${reg ? 'Lo cancelli quando vuoi.' : 'Si cancella quando registri il tuo bar.'}</p><button type="button" class="btn w" data-act="load-sample">Carica i dati di esempio</button></div></div>` : ''}
-    <div class="setgrp"><div class="about"><span class="logo">${LOGO}</span><span><b>Barista Flow</b><br>Schede tecniche, lotti, scadenze, giacenze e prezzi.</span></div></div></section>`;
+    ${!n && !ownCount() && !S.ro ? `<div class="setgrp"><h2>Dati di esempio</h2><div class="card"><p>L'archivio è vuoto: puoi riempirlo con un bar di esempio per provare tutte le funzioni. ${reg ? 'Lo cancelli quando vuoi.' : 'Si cancella quando registri il tuo bar.'}</p><button type="button" class="btn w" data-act="load-sample">Carica i dati di esempio</button></div></div>` : ''}`;
 }

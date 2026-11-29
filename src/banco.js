@@ -155,7 +155,7 @@ const bancoDesc = s => [...s.righe.values()].map(r => bancoRiga(r.nome, r.q, r.u
 /* ---------- la pagina ---------- */
 function vBanco() {
   if (!vendite()) return `<section id="v-banco"><div class="ph"><div><h1>Banco</h1></div></div>${empty('Il Banco è spento: in Impostazioni lo scarico delle vendite è disattivato, quindi i prodotti venduti non escono dal magazzino uno per uno. Dei lotti di produzione si seguono solo le scadenze.', IC.banco)}
-    <div class="acts bk-new"><a class="btn" href="#oggi">Vai a Oggi</a><a class="btn w" href="#impostazioni">Impostazioni</a></div></section>`;
+    <div class="acts bk-new"><a class="btn" href="#oggi">Vai a Oggi</a><a class="btn w" href="#impostazioni/bar">Impostazioni</a></div></section>`;
   const all = bancoItems(), idx = new Map(all.map(x => [x.k, x])), rs = bancoRighe(idx), c = bancoConto(rs), sc = bancoScontrini();
   const head = `<div class="ph"><div><h1>Banco</h1><p>Tocca i prodotti venduti e premi Invio: il magazzino si aggiorna da solo.</p></div></div>`;
   if (!all.length) return `<section id="v-banco">${head}${empty('Non c’è ancora niente da vendere. Al Banco compaiono le schede tecniche dei prodotti (non i semilavorati) e gli articoli di rivendita, come le bibite.', IC.banco)}
@@ -173,7 +173,7 @@ function vBanco() {
   return `<section id="v-banco"${bar ? ' class="has-bar"' : ''}>${head}
     <div class="bk"><div class="bk-main">
       <div class="bar">${search('banco', 'Cerca un prodotto')}${cats.length > 1 ? seg('bancoCat', [['', 'Tutti'], ...cats.map(x => [x, x])]) : ''}</div>
-      ${S.ro ? `<p class="note">${IC.info}<span>${S.roServizio ? 'L’abbonamento è sospeso' : 'Hai accesso solo in lettura'}: puoi guardare i prodotti, ma non registrare vendite.</span></p>` : ''}
+      ${S.ro ? `<p class="note">${IC.info}<span>${S.roServizio ? (daAttivare() ? 'Il servizio non è ancora attivo' : 'L’abbonamento è sospeso') : 'Hai accesso solo in lettura'}: puoi guardare i prodotti, ma non registrare vendite.</span></p>` : ''}
       ${grid}${bancoOggi(sc)}</div>
       ${S.ro ? '' : bancoSide(rs, c, sc[0])}</div>${bar}</section>`;
 }

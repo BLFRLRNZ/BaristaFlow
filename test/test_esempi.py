@@ -2,7 +2,7 @@
 import json, pathlib, sys, subprocess
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from archivio import archivio, archivio_js, scrivi
+from archivio import archivio, archivio_js, scrivi, PONTE_PROVA, ponte_attivo
 from mock import MOCK_TEMPLATE
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -18,6 +18,7 @@ SAMPLE = "Object.values(window.__store).flatMap(c => Object.values(c)).filter(x 
 
 def newpage(br, mock, w=390, h=844, scheme="light"):
     ctx = br.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, timezone_id="Europe/Rome", locale="it-IT", color_scheme=scheme, has_touch=w < 900)
+    ponte_attivo(ctx)   # fuori da claude.ai la registrazione chiede l'attivazione: risponde il ponte finto
     pg = ctx.new_page()
     pg.clock.set_fixed_time("2026-11-24T10:00:00+01:00")
     if mock: pg.add_init_script(mock)
@@ -168,8 +169,12 @@ with sync_playwright() as p:
     pg.fill(".sheet [data-k=nome]", "Molino Rossi"); pg.locator(".sheet .btn.pri").click(); pg.wait_for_timeout(300)
     check(pg.locator(".steps .chip").inner_text() == "1 di 4" and pg.locator(".steps .row.done").count() == 1, "un passo fatto")
     check(pg.evaluate("Object.values(window.__store.fornitori)[0].esempio") is None, "dopo la registrazione i dati sono tuoi")
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni")
-    check(pg.locator("#cfg-nome").input_value() == "Bar Aurora" and pg.locator("main .btn", has_text="Carica i dati di esempio").count() == 0, "impostazioni: dati del bar, niente esempi con dati propri")
+    pg.goto(URL + "#impostazioni/bar"); pg.wait_for_selector("#v-impostazioni[data-sez=bar]")
+    check(pg.locator("#cfg-nome").input_value() == "Bar Aurora", "impostazioni: i dati del bar")
+    pg.goto(URL + "#impostazioni/dati"); pg.wait_for_selector("#v-impostazioni[data-sez=dati]")
+    check(pg.locator("main .btn", has_text="Carica i dati di esempio").count() == 0, "dati e backup: niente esempi da caricare con dati propri")
+    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni .setidx")
+    check("Servizio e collegamenti" in pg.locator(".setidx").inner_text() and "Si collegano dall’app pubblicata" in pg.locator(".setidx .row[data-sez=servizio]").inner_text(), "su claude.ai il servizio si attiva dall'app pubblicata, e non lo chiede")
     pg.goto(URL + "#oggi"); pg.wait_for_selector("#v-oggi .steps")
     pg.locator(".steps .lnk", has_text="Nascondi").click(); pg.wait_for_timeout(200)
     check(pg.locator(".steps").count() == 0, "primi passi nascosti")
@@ -191,7 +196,11 @@ with sync_playwright() as p:
     pg.evaluate("window.scrollTo(0, 0)")
     pg.locator("#demoPill").click(); pg.wait_for_timeout(250)
     pg.locator(".sheet .btn.pri", has_text="Registra il tuo bar").click(); pg.wait_for_timeout(300)
-    pg.fill(".sheet [data-k=nome]", "Caffè Centrale"); pg.locator(".sheet .btn.pri").click(); pg.wait_for_timeout(600)
+    check(pg.locator(".sheet [data-k=url]").count() == 1 and pg.locator(".sheet .btn.pri").inner_text() == "Attiva e registra", "fuori da claude.ai la registrazione chiede anche l'attivazione")
+    pg.fill(".sheet [data-k=nome]", "Caffè Centrale"); pg.locator(".sheet .btn.pri").click(); pg.wait_for_timeout(400)
+    check("indirizzo del servizio" in pg.locator("#ferr").inner_text(), "senza indirizzo del servizio non si registra")
+    pg.fill(".sheet [data-k=url]", PONTE_PROVA); pg.fill(".sheet [data-k=codice]", "BF-PROV-A000")
+    pg.locator(".sheet .btn.pri").click(); pg.wait_for_timeout(800)
     left = pg.evaluate(archivio_js("Object.entries(st).filter(([c, v]) => Object.keys(v).length).map(([c]) => c)"))
     check(left == ["impostazioni"], f"sul dispositivo resta solo la registrazione {left}")
     ctx.close()
@@ -203,7 +212,7 @@ with sync_playwright() as p:
     pg.wait_for_function(f"{COUNT} > 400 && !document.querySelector('.sheet-wrap')", timeout=30000)
     bk = ROOT / "test" / "screenshot" / "backup-prova.json"
     bk.write_text(json.dumps({"app": "barista-flow", "versione": 1, "dati": {"fornitori": [{"id": "f1", "nome": "Fornitore del backup", "creato": 1}]}}), encoding="utf-8")
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni")
+    pg.goto(URL + "#impostazioni/dati"); pg.wait_for_selector("#v-impostazioni[data-sez=dati]")
     pg.set_input_files("input[data-file=import]", str(bk)); pg.wait_for_timeout(300)
     check("cancello" in pg.locator(".sheet .sh-body").inner_text(), "avvisa che gli esempi vengono cancellati")
     pg.locator(".sheet .btn.dan", has_text="Cancella esempi e importa").click()

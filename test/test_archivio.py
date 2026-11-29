@@ -7,7 +7,7 @@ per iPhone e Safari sul Mac, la scheda in Impostazioni."""
 import functools, http.server, json, pathlib, re, socket, sys, threading
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from archivio import archivio, archivio_js
+from archivio import archivio, archivio_js, ATTIVO, PONTE_PROVA, ponte_attivo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "test" / "screenshot"; DIR = SHOTS / "archivio"; DIR.mkdir(parents=True, exist_ok=True)
@@ -25,7 +25,7 @@ threading.Thread(target=app.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{PORT}/index.html"
 
 SEED = json.loads((ROOT / "test" / "dati-test.json").read_text(encoding="utf-8"))
-SEED["impostazioni"] = {"generale": {"nome": "Bar di prova", "registrato": 1}}
+SEED["impostazioni"] = {"generale": {"nome": "Bar di prova", "registrato": 1}, "claude": ATTIVO}
 N_SEED = sum(len(v) for v in SEED.values())
 # il vecchio archivio, come lo lasciava la versione di prima: solo finché l'app non l'ha portato in IndexedDB
 SEMINA = "if (!localStorage.getItem('bf-archivio') && !localStorage.getItem('barista-flow-v1')) localStorage.setItem('barista-flow-v1', %s);" % json.dumps(json.dumps(SEED))
@@ -35,6 +35,7 @@ MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHT
 def newctx(br, *init, ua=None, w=390, h=844):
     ctx = br.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, timezone_id="Europe/Rome", locale="it-IT", has_touch=w < 700, user_agent=ua)
     for i in (SEMINA, *init): ctx.add_init_script(i)
+    ponte_attivo(ctx)
     return ctx
 def newpage(ctx):
     pg = ctx.new_page(); pg.clock.set_fixed_time("2026-11-24T10:00:00+01:00")
@@ -42,7 +43,7 @@ def newpage(ctx):
     pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") else None)
     return pg
 def apri(pg, hash=""):
-    pg.goto(URL + hash); pg.wait_for_selector("#v-" + (hash[1:] or "oggi")); pg.wait_for_timeout(350)
+    pg.goto(URL + hash); pg.wait_for_selector("#v-" + (hash[1:].split("/")[0] or "oggi")); pg.wait_for_timeout(350)   # #impostazioni/dati: la pagina è #v-impostazioni
 def toast(pg, text, timeout=8000):
     pg.wait_for_function("t => [...document.querySelectorAll('#toast .toast')].some(x => x.textContent.includes(t))", arg=text, timeout=timeout)
 def fornitori(pg):   # quelli che l'app mostra (l'app tiene i suoi dati in un blocco: da fuori si vede solo la pagina)
@@ -92,12 +93,12 @@ with sync_playwright() as p:
     pg2.close()
 
     # 3. Impostazioni: dove sta l'archivio, quanto pesa, se è protetto
-    apri(pg, "#impostazioni")
+    apri(pg, "#impostazioni/dati")
     card = T(pg.locator("#archivio").inner_text())
-    check(re.search(r"Contiene 35 elementi, circa \d+ KB\.", card) and "database del browser" in card, f"Impostazioni: elementi e peso dell'archivio ({card[:90]})")
+    check(re.search(r"Contiene 36 elementi, circa \d+ KB\.", card) and "database del browser" in card, f"Impostazioni: elementi e peso dell'archivio ({card[:90]})")
     check("Non ancora protetto" in card and pg.locator("#archivio [data-act=archivio-proteggi]").count() == 1, "non protetto: c'è il pulsante per chiederlo")
     check("Ogni dispositivo ha il suo archivio" in card, "detto che ogni dispositivo ha il suo archivio")
-    check("salvati su questo dispositivo" in T(pg.locator("#v-impostazioni .ph").inner_text()), "in testa a Impostazioni: dati su questo dispositivo")
+    check("salvati su questo dispositivo" in T(pg.locator("#v-impostazioni .setlead").inner_text()), "in testa a Dati e backup: dati su questo dispositivo")
     pg.locator("#archivio").scroll_into_view_if_needed(); pg.wait_for_timeout(200)
     pg.screenshot(path=str(DIR / "01-impostazioni.png"))
     pg.locator("#archivio [data-act=archivio-proteggi]").click()
@@ -115,7 +116,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(1800)
     check(pg.evaluate("+sessionStorage.getItem('chieste')") == 1, "nello stesso mese non si richiede a ogni apertura")
     pg.evaluate("sessionStorage.setItem('dai', '1')")
-    apri(pg, "#impostazioni")
+    apri(pg, "#impostazioni/dati")
     pg.locator("#archivio [data-act=archivio-proteggi]").click(); toast(pg, "Archivio protetto")
     pg.wait_for_selector("#archivio-protetto.note.ok")
     check("Protetto: il browser non lo cancella" in T(pg.locator("#archivio").inner_text()) and not pg.locator("[data-act=archivio-proteggi]").count(), "concessa: «Protetto», senza più il pulsante")
@@ -129,7 +130,7 @@ with sync_playwright() as p:
     check(pg.locator("main .lab", has_text="CRE-231126-1").count() >= 1 and ls(pg, "barista-flow-v1") is not None and ls(pg, "bf-archivio") is None, "senza IndexedDB i dati restano nel localStorage")
     nuovo_fornitore(pg, "Forno Rossi"); toast(pg, "Fornitore «Forno Rossi» creato")
     check("Forno Rossi" in ls(pg, "barista-flow-v1"), "e le modifiche si salvano lì")
-    apri(pg, "#impostazioni")
+    apri(pg, "#impostazioni/dati")
     check("localStorage" in T(pg.locator("#archivio").inner_text()) and "5 MB" in T(pg.locator("#archivio").inner_text()), "Impostazioni: localStorage, al massimo 5 MB")
     ctx.close()
 
@@ -179,7 +180,7 @@ with sync_playwright() as p:
     nota = T(pg.locator("#nota-safari").inner_text()) if pg.locator("#nota-safari").count() else ""
     check("schermata Home" in nota and "7 giorni" in nota and "esporta un backup" in nota, f"iPhone nel browser: avviso con i passi ({nota[:70]})")
     pg.screenshot(path=str(DIR / "04-iphone-safari.png"))
-    apri(pg, "#impostazioni")
+    apri(pg, "#impostazioni/dati")
     check("schermata Home" in T(pg.locator("#archivio").inner_text()), "lo stesso avviso nella scheda dell'archivio")
     ctx.close()
     ctx = newctx(br, "Object.defineProperty(navigator, 'standalone', {get: () => true})", ua=IPHONE); pg = newpage(ctx)
@@ -200,7 +201,7 @@ with sync_playwright() as p:
 
     # 10. con i dati di esempio gli avvisi sui dati veri tacciono, la registrazione chiede la protezione
     ctx = br.new_context(viewport={"width": 390, "height": 844}, timezone_id="Europe/Rome", locale="it-IT", user_agent=IPHONE)
-    ctx.add_init_script(PERSIST); pg = newpage(ctx)
+    ponte_attivo(ctx); ctx.add_init_script(PERSIST); pg = newpage(ctx)
     apri(pg)
     check(pg.locator("#nota-safari").count() == 1 and "esporta un backup" not in T(pg.locator("#nota-safari").inner_text()), "archivio vuoto: l'avviso per iPhone c'è, senza il backup da portare")
     pg.locator(".wl-opts .qa", has_text="Esplora").click(); pg.wait_for_selector("#v-oggi .demo", timeout=10000); pg.wait_for_timeout(1600)
@@ -208,6 +209,8 @@ with sync_playwright() as p:
     check(pg.evaluate("+sessionStorage.getItem('chieste')") == 0, "con gli esempi non si chiede la protezione")
     pg.locator("#demoPill").click(); pg.wait_for_timeout(250)
     pg.locator(".sheet .btn.pri", has_text="Registra il tuo bar").click(); pg.wait_for_timeout(300)
+    check(pg.locator(".sheet .btn.pri").inner_text() == "Attiva e registra", "per registrare il bar serve l'attivazione, nello stesso modulo")
+    pg.fill(".sheet [data-k=url]", PONTE_PROVA); pg.fill(".sheet [data-k=codice]", "bf-prov-a000")
     pg.fill(".sheet [data-k=nome]", "Caffè Centrale"); pg.locator(".sheet .btn.pri").click(); pg.wait_for_timeout(800)
     check(pg.evaluate("+sessionStorage.getItem('chieste')") == 1, "registrato il bar, la protezione si chiede subito")
     ctx.close()

@@ -8,7 +8,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from archivio import archivio, archivio_js, scrivi
+from archivio import archivio, archivio_js, scrivi, ATTIVO, ponte_attivo
 from mock import MOCK_TEMPLATE
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -96,12 +96,13 @@ URL = f"http://127.0.0.1:{APORT}/index.html"
 SCRIPT_URL = f"http://127.0.0.1:{GPORT}/macros/s/PROVA/exec"
 
 SEED = json.loads((ROOT / "test" / "dati-test.json").read_text(encoding="utf-8"))
-SEED["impostazioni"] = {"generale": {"nome": "Bar di prova", "registrato": 1}}
+SEED["impostazioni"] = {"generale": {"nome": "Bar di prova", "registrato": 1}, "claude": ATTIVO}
 INIT = "if (!localStorage.getItem('barista-flow-v1')) localStorage.setItem('barista-flow-v1', %s);" % json.dumps(json.dumps(SEED))
 
 def newpage(br, init):
     ctx = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, timezone_id="Europe/Rome", locale="it-IT", has_touch=True)
     ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://127.0.0.1:{APORT}")
+    ponte_attivo(ctx)
     pg = ctx.new_page(); pg.clock.set_fixed_time("2026-11-24T10:00:00+01:00")
     pg.add_init_script(init)
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
@@ -123,8 +124,8 @@ with sync_playwright() as p:
     check("dalla posta" not in pg.locator("#v-oggi").inner_text(), "senza collegamento nessun avviso della posta")
 
     # collegamento
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#posta")
-    pg.locator("#posta .btn", has_text="Collega la posta").click(); pg.wait_for_timeout(350)
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#script")
+    pg.locator("#script .btn", has_text="Collega lo script").click(); pg.wait_for_timeout(350)
     t = top(pg)
     gs = t.locator(".posta-gs pre").text_content()
     key = re.search(r"var CHIAVE = '([^']+)';", gs)
@@ -139,18 +140,19 @@ with sync_playwright() as p:
     check("La chiave non corrisponde" in t.locator("#ferr").inner_text(), f"script con un'altra chiave: {t.locator('#ferr').inner_text()!r}")
     t.locator("[data-act=close]").first.click(); pg.wait_for_timeout(150)
     if pg.locator(".sheet-wrap").count(): pg.locator(".sheet-wrap .btn", has_text="Chiudi senza salvare").click(); pg.wait_for_timeout(200)
-    pg.locator("#posta .btn", has_text="Collega la posta").click(); pg.wait_for_timeout(350)
+    pg.locator("#script .btn", has_text="Collega lo script").click(); pg.wait_for_timeout(350)
     t = top(pg)
     check(key in t.locator(".posta-gs pre").text_content(), "riaprendo, la chiave resta la stessa dello script già copiato")
     STATE["chiave"] = key
     t.locator("[data-k=url]").fill(SCRIPT_URL); t.locator("[data-act=save]").click()
-    toast(pg, "Posta collegata: fatture.bar@gmail.com")
+    toast(pg, "Script del bar collegato: fatture.bar@gmail.com")
     toast(pg, "Sono arrivate 3 fatture dalla posta")
     ps = posta(pg)
     check(ps and [x["id"] for x in ps["coda"]] == ["m1:0", "m1:1", "m2:0", "m3:0"] and ps["dal"] == STATE["mail"][2]["t"], f"in coda gli allegati delle ultime settimane, non quelli vecchi: {ps and [x['nome'] for x in ps['coda']]}")
     pg.wait_for_timeout(300)
     card = T(pg.locator("#posta").inner_text())
-    check("Collegata a fatture.bar@gmail.com" in card and "oggi alle 10:00" in card and "3 fatture da importare" in card, "Impostazioni: casella, ultimo controllo e fatture da importare")
+    check("Collegato alla casella fatture.bar@gmail.com" in T(pg.locator("#script").inner_text()) and "oggi alle 10:00" in card and "3 fatture da importare" in card, "Impostazioni: lo script con la casella; sotto, le fatture dalla posta con l'ultimo controllo e quelle da importare")
+    check(pg.locator("#v-impostazioni .setsub").inner_text() == "Cosa fa lo script" and pg.locator("#posta").count() == 1, "con lo script collegato, sotto c'è quello che fa")
     shot(pg, "posta_impostazioni")
 
     # avviso in Oggi e importazione
@@ -190,7 +192,7 @@ with sync_playwright() as p:
     check("dalla posta" not in pg.locator("#v-oggi").inner_text(), "in Oggi l'avviso sparisce")
 
     # nuovi controlli: niente doppioni, poi una fattura nuova
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#posta")
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#script")
     pg.locator("#posta .btn", has_text="Controlla adesso").click(); toast(pg, "Nessuna fattura nuova nella posta")
     check(posta(pg)["coda"] == [], "le mail già viste non tornano in coda")
     STATE["mail"].append({"id": "m4", "t": ms(-20), "da": "Servizio fatture <noreply@fatture.example>", "ogg": "Copia fattura 2002", "att": [("IT11111111111_2002.xml", fattura("2002", "2026-11-24", "Latteria Val Verde S.r.l.", "11111111111", LATTE))]})
@@ -207,19 +209,19 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
 
     # un altro dispositivo si collega col link, senza rifare lo script
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#posta")
-    pg.locator("#posta .btn", has_text="Collega un altro dispositivo").click(); pg.wait_for_selector(".sheet-wrap .collega-modo")
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#script")
+    pg.locator("#script .btn", has_text="Collega un altro dispositivo").click(); pg.wait_for_selector(".sheet-wrap .collega-modo")
     pg.locator(".collega-modo [data-v=link]").click(); pg.locator(".sheet-wrap [data-act=collega-copia]").click(); toast(pg, "Link copiato")
     link = pg.evaluate("navigator.clipboard.readText()")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
     check(link.startswith(URL + "#collega=") and quote(SCRIPT_URL, safe="") in link and link.endswith("~" + key), f"il link apre l'app con indirizzo e chiave dello script: {link}")
     ctx2, pg2 = newpage(br, INIT)
-    pg2.goto(URL + "#impostazioni"); pg2.wait_for_selector("#posta")
-    pg2.locator("#posta .btn", has_text="Collega la posta").click(); pg2.wait_for_timeout(350)
+    pg2.goto(URL + "#impostazioni/servizio"); pg2.wait_for_selector("#script")
+    pg2.locator("#script .btn", has_text="Collega lo script").click(); pg2.wait_for_timeout(350)
     t2 = top(pg2); t2.locator("[data-k=url]").fill(link[:-10]); t2.locator("[data-act=save]").click(); pg2.wait_for_timeout(250)
     check("non è completo" in t2.locator("#ferr").inner_text(), "link tagliato: spiegato")
     t2.locator("[data-k=url]").fill(link); t2.locator("[data-act=save]").click()
-    toast(pg2, "Posta collegata: fatture.bar@gmail.com"); toast(pg2, "Sono arrivate 4 fatture dalla posta")
+    toast(pg2, "Script del bar collegato: fatture.bar@gmail.com"); toast(pg2, "Sono arrivate 4 fatture dalla posta")
     p2 = posta(pg2)
     check(p2["chiave"] == key and p2["url"] == SCRIPT_URL and len(p2["coda"]) == 5, "l'altro dispositivo usa la stessa chiave e riceve le sue fatture")
     shot(pg2, "posta_secondo")
@@ -227,25 +229,25 @@ with sync_playwright() as p:
 
     # errori: chiave cambiata, poi di nuovo a posto al riavvio dell'app
     STATE["chiave"] = "un'altra chiave qualsiasi"
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#posta"); pg.wait_for_timeout(400)
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#script"); pg.wait_for_timeout(400)
     pg.locator("#posta .btn", has_text="Controlla adesso").click(); toast(pg, "La chiave non corrisponde")
     pg.wait_for_timeout(300)
-    check("La chiave non corrisponde" in pg.locator("#posta .note.warn").inner_text(), "l'errore resta visibile in Impostazioni")
+    check("La chiave non corrisponde" in pg.locator("#script .note.warn").inner_text(), "l'errore resta visibile in Impostazioni, sullo script")
     STATE["chiave"] = key
     n0 = len(STATE["calls"])
-    pg.reload(); pg.wait_for_selector("#posta"); pg.wait_for_function(f"document.querySelector('#posta') && !document.querySelector('#posta .note.warn')", timeout=15000)
+    pg.reload(); pg.wait_for_selector("#posta"); pg.wait_for_function(f"document.querySelector('#script') && !document.querySelector('#script .note.warn')", timeout=15000)
     check(len(STATE["calls"]) > n0, "all'avvio dell'app la posta si controlla da sola")
 
-    pg.locator("#posta .btn", has_text="Scollega").click(); pg.wait_for_timeout(250)
-    pg.locator(".sheet-wrap .btn", has_text="Scollega").click(); toast(pg, "Posta scollegata")
+    pg.locator("#script .btn", has_text="Scollega").click(); pg.wait_for_timeout(250)
+    pg.locator(".sheet-wrap .btn", has_text="Scollega").click(); toast(pg, "Script del bar scollegato")
     pg.wait_for_timeout(300)
-    check(posta(pg) is None and pg.locator("#posta .btn", has_text="Collega la posta").count() == 1, "scollegata: si può ricollegare")
+    check(posta(pg) is None and pg.locator("#script .btn", has_text="Collega lo script").count() == 1 and pg.locator("#posta").count() == 0, "scollegato: si può ricollegare, e le fatture dalla posta spariscono dall'elenco")
     ctx.close()
 
     # su claude.ai la pagina non può chiamare Google: lo spiega
     ctx, pg = newpage(br, MOCK_TEMPLATE.replace("__SEEDS__", json.dumps(SEED)).replace("__CAN__", "true").replace("__DBNULL__", "false"))
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#posta")
-    check("GitHub Pages" in pg.locator("#posta").inner_text() and pg.locator("#posta .btn").count() == 0, "versione su claude.ai: spiega dove si collega")
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#script")
+    check("GitHub Pages" in pg.locator("#script").inner_text() and pg.locator("#script .btn").count() == 0 and pg.locator("#posta").count() == 0, "versione su claude.ai: spiega dove si collega")
     ctx.close()
     br.close()
 app.shutdown(); goo.shutdown()

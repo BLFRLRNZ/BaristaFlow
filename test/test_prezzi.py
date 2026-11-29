@@ -121,7 +121,7 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape")
 
     # --- soglia rincari
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni")
+    pg.goto(URL + "#impostazioni/bar"); pg.wait_for_selector("#v-impostazioni[data-sez=bar]")
     pg.fill("#cfg-sr", "9")
     pg.locator("main .btn.pri", has_text="Salva impostazioni").click(); pg.wait_for_timeout(250)
     pg.goto(URL + "#oggi"); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(200)

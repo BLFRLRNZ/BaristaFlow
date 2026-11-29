@@ -8,7 +8,7 @@ import functools, http.server, json, pathlib, re, socket, subprocess, sys, tempf
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from archivio import archivio
+from archivio import archivio, ATTIVO, ponte_attivo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "test" / "screenshot" / "sincro"; SHOTS.mkdir(parents=True, exist_ok=True)
@@ -43,7 +43,7 @@ g("/__script", (ROOT / "apps-script" / "fatture-dalla-posta.gs").read_text(encod
 
 POSTA = {"url": SCRIPT_URL, "chiave": KEY, "casella": "fatture.bar@gmail.com", "dal": at(2026, 10, 25, 10, 0), "visti": {}, "coda": [], "controllata": 0, "errore": ""}
 SEED = json.loads((ROOT / "test" / "dati-test.json").read_text(encoding="utf-8"))
-SEED["impostazioni"] = {"generale": {"nome": "Bar di prova", "registrato": 1}, "posta": POSTA}
+SEED["impostazioni"] = {"generale": {"nome": "Bar di prova", "registrato": 1}, "posta": POSTA, "claude": ATTIVO}
 N_BAR = sum(len(v) for v in SEED.values()) - 1   # tutto tranne il collegamento allo script, che resta sul dispositivo
 SEMINA = "if (!localStorage.getItem('bf-archivio') && !localStorage.getItem('barista-flow-v1')) localStorage.setItem('barista-flow-v1', %s);"
 ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
@@ -59,18 +59,25 @@ def ora(h, mi, giorno=24):   # l'orologio di Google e quello di tutti i disposit
 def dispositivo(br, seed, ua=None, w=390, h=844):
     ctx = br.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, timezone_id="Europe/Rome", locale="it-IT", has_touch=w < 700, user_agent=ua)
     ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=ORIGIN)
+    ponte_attivo(ctx)
     if seed is not None: ctx.add_init_script(SEMINA % json.dumps(json.dumps(seed)))
     pg = ctx.new_page(); pg.clock.set_fixed_time(ORA[0]); PAGINE.append(pg)
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") else None)
     return ctx, pg
 def apri(pg, hash=""):
-    pg.goto(URL + hash); pg.wait_for_selector("#v-" + (hash[1:] or "oggi")); pg.wait_for_timeout(400)
+    pg.goto(URL + hash); pg.wait_for_selector("#v-" + (hash[1:].split("/")[0] or "oggi")); pg.wait_for_timeout(400)
+def scorri(pg, sel):   # la scheda si ridisegna da sola (sincronizzazione, risposta del ponte): si riprova sull'elemento nuovo
+    for i in range(5):
+        try: pg.locator(sel).scroll_into_view_if_needed(timeout=3000); return
+        except Exception:
+            if i == 4: raise
+            pg.wait_for_timeout(200)
 def toast(pg, text, timeout=15000):
     pg.wait_for_function("t => [...document.querySelectorAll('#toast .toast')].some(x => x.textContent.includes(t))", arg=text, timeout=timeout)
 pill = lambda pg: T(pg.locator("#sync").inner_text())
 def carta(pg):
-    if not pg.locator("#sincro").count(): apri(pg, "#impostazioni")
+    if not pg.locator("#sincro").count(): apri(pg, "#impostazioni/servizio")
     return T(pg.locator("#sincro").inner_text())
 def via_toast(pg): pg.evaluate("document.querySelectorAll('#toast .toast').forEach(t => t.remove())")
 def sincronizza(pg):   # «Sincronizza adesso»
@@ -109,7 +116,7 @@ with sync_playwright() as p:
 
     # 1. il telefono: i suoi dati diventano quelli del bar
     ctxA, A = dispositivo(br, SEED, ua=ANDROID)
-    apri(A, "#impostazioni")
+    apri(A, "#impostazioni/servizio")
     c = carta(A)
     check("Sincronizza questo dispositivo" in c and "copia di tutti i dati nel tuo Google Drive" in c and pill(A) == "Sul dispositivo", "Impostazioni: «Dispositivi del bar», con la copia nel Drive; in alto «Sul dispositivo»")
     A.locator("#sincro [data-act=sinc-attiva]").click()
@@ -123,20 +130,20 @@ with sync_playwright() as p:
     check(ev("ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction())") == ["controllo"], "nello script parte il controllo ogni 15 minuti (serve alla copia di notte)")
     c = carta(A)
     check("Attiva su questo dispositivo" in c and "Telefono Android (questo)" in c and "La prima copia nel Drive arriva stanotte" in c, "la scheda: attiva, il dispositivo, la copia di stanotte")
-    A.locator("#sincro").scroll_into_view_if_needed(); A.wait_for_timeout(250); A.screenshot(path=str(SHOTS / "01-telefono-attivo.png"))
+    scorri(A, "#sincro"); A.wait_for_timeout(250); A.screenshot(path=str(SHOTS / "01-telefono-attivo.png"))
 
     # 2. il computer: si collega con il link del telefono e riceve i dati del bar
-    A.locator("#posta [data-act=collega-altro]").click(); A.wait_for_selector(".sheet-wrap .collega-modo")
+    A.locator("#script [data-act=collega-altro]").click(); A.wait_for_selector(".sheet-wrap .collega-modo")
     A.locator(".collega-modo [data-v=link]").click(); A.locator(".sheet-wrap [data-act=collega-copia]").click(); toast(A, "Link copiato")
     link = A.evaluate("navigator.clipboard.readText()")
     A.keyboard.press("Escape"); A.wait_for_timeout(200)
     ctxB, B = dispositivo(br, None, w=1280, h=900)
     apri(B)
     check(B.locator(".wl-opts").count() == 1, "il computer parte vuoto")
-    apri(B, "#impostazioni")
-    check("collegalo prima" in carta(B), "senza script: la scheda dice di collegarlo prima")
-    B.locator("#posta [data-act=posta-setup]").click(); B.wait_for_selector(".sheet [data-k=url]")
-    B.fill(".sheet [data-k=url]", link); B.locator(".sheet [data-act=save]").click(); toast(B, "Posta collegata")
+    apri(B, "#impostazioni/servizio")
+    check(B.locator("#sincro").count() == 0 and "stessi dati" in T(B.locator("#script").inner_text()), "senza script: niente scheda dei dispositivi, lo script del bar spiega che li tiene insieme")
+    B.locator("#script [data-act=posta-setup]").click(); B.wait_for_selector(".sheet [data-k=url]")
+    B.fill(".sheet [data-k=url]", link); B.locator(".sheet [data-act=save]").click(); toast(B, "Script del bar collegato")
     toast(B, f"Dispositivo sincronizzato: {N_BAR} elementi dal bar.")   # il link dice che il bar è sincronizzato: parte da solo
     apri(B)
     check(B.locator("main .lab", has_text="CRE-231126-1").count() >= 1 and T(B.locator("#bizName").inner_text()) == "Bar di prova" and not B.locator(".wl-opts").count(), "sul computer ci sono i dati del bar: lotti, nome, niente benvenuto")
@@ -209,7 +216,7 @@ with sync_playwright() as p:
     c = carta(A)
     check("Ultima copia nel Drive oggi alle 12:00" in c and A.locator("#sincro a[href^='https://drive.google.com/drive/folders/']").count() == 1, "«Fai una copia adesso»: la scheda dice quando, con il link alla cartella")
     check(all(n in c for n in ["Telefono Android (questo)", "Computer"]), "la scheda elenca i due dispositivi")
-    A.locator("#sincro").scroll_into_view_if_needed(); A.wait_for_timeout(250); A.screenshot(path=str(SHOTS / "04-scheda.png"))
+    scorri(A, "#sincro"); A.wait_for_timeout(250); A.screenshot(path=str(SHOTS / "04-scheda.png"))
     g("/__now", at(2026, 11, 25, 3, 30)); g("/__run?fn=controllo")
     copie = [f for f in g("/__drive") if f["cartella"] == "Copie" and not f["trashed"]]
     notte = next((f for f in copie if f["nome"] == "Barista Flow 2026-11-25.json"), None)
@@ -218,7 +225,7 @@ with sync_playwright() as p:
     check(cj.get("app") == "barista-flow" and any(f["nome"] == "Molino del Borgo" for f in cj["dati"]["fornitori"]) and not any(i["id"] == "posta" for i in cj["dati"]["impostazioni"]), "la copia ha i dati del bar, senza il collegamento allo script")
     ora(12, 1)
     ctxC, C = dispositivo(br, None)
-    apri(C, "#impostazioni")
+    apri(C, "#impostazioni/dati")
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f: f.write(notte["testo"]); nome_copia = f.name
     C.locator("[data-file=import]").set_input_files(nome_copia); C.locator(".sheet-wrap [data-act=ask][data-v='1']").click()
     toast(C, "Importati")
@@ -261,9 +268,9 @@ with sync_playwright() as p:
 
     # 10. un tablet con dati suoi: si uniscono a quelli del bar
     ora(12, 30)
-    SEED_T = {"impostazioni": {"generale": {"nome": "Bar di prova", "registrato": 1}, "posta": POSTA}, "fornitori": {"f-tablet": {"nome": "Fornitore del tablet"}}}
+    SEED_T = {"impostazioni": {"generale": {"nome": "Bar di prova", "registrato": 1}, "posta": POSTA, "claude": ATTIVO}, "fornitori": {"f-tablet": {"nome": "Fornitore del tablet"}}}
     ctxT, Tb = dispositivo(br, SEED_T, ua=TABLET, w=820, h=1180)
-    apri(Tb, "#impostazioni"); Tb.locator("#sincro [data-act=sinc-attiva]").click()
+    apri(Tb, "#impostazioni/servizio"); Tb.locator("#sincro [data-act=sinc-attiva]").click()
     Tb.wait_for_selector(".sheet [data-act=sinc-scelta][data-v=unisci]")
     scelta = T(Tb.locator(".sheet").last.inner_text())
     check("Unire i dati?" in scelta and "c’è già un elemento tuo" in scelta, "il tablet ha dati suoi: chiede se unirli o usare quelli del bar")

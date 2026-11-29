@@ -93,7 +93,7 @@ async function importBackup(file) {
 const guard = () => {
   if (!S.ro) return true;
   toast(ARCHIVIO.tipo === 'errore' ? 'L’archivio di questo dispositivo non si è aperto: chiudi l’app e riaprila prima di inserire dati.'
-    : S.roServizio ? 'Barista Flow è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati.' : 'Hai accesso solo in lettura.', true);
+    : S.roServizio ? (daAttivare() ? 'Per registrare dati nuovi attiva il servizio: Impostazioni → Servizio e collegamenti. Intanto puoi vedere ed esportare i dati.' : 'Barista Flow è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati.') : 'Hai accesso solo in lettura.', true);
   return false;
 };
 const sheetOf = el => { const w = el.closest('.sheet-wrap'); return w ? stack.find(x => x.el === w) : null; };
@@ -276,7 +276,6 @@ const ACT = {
   'claude-prova': () => claudeProva(),
   'serv-check': () => servRicontrolla(),
   'avviso-letto': b => avvisoLetto(b),
-  'claude-off': () => claudeOff(),
   'sinc-attiva': () => sincroAttiva(),
   'sinc-ora': async () => { if (await sincroGiro(true)) toast(SINC.attesa ? 'Sincronizzato: restano modifiche da mandare, partono tra poco.' : 'Sincronizzato con gli altri dispositivi.'); },
   'sinc-copia': () => sincroCopia(),
@@ -291,7 +290,7 @@ const ACT = {
   'posta-copia': b => postaCopia(b),
   'collega-altro': () => collegaAltro(),
   'collega-modo': b => { const o = sheetOf(b); if (o?.st) { o.st.modo = b.dataset.v; paintSheet(o); } },
-  'collega-copia': b => { const o = sheetOf(b); if (o?.link) collegaCopia(o.link, 'Link copiato: aprilo sull’altro dispositivo, o incollalo lì in «Collega la posta».'); },
+  'collega-copia': b => { const o = sheetOf(b); if (o?.link) collegaCopia(o.link, 'Link copiato: aprilo sull’altro dispositivo, o incollalo lì in «Collega lo script».'); },
   'collega-condividi': async b => { const o = sheetOf(b); if (!o?.link) return; try { await navigator.share({title: 'Barista Flow', text: 'Collega questo dispositivo al bar', url: o.link}); } catch { /* annullato */ } },
   'collega-qui': b => collegaQui(b),
   'collega-copia-qui': b => { const o = sheetOf(b); if (o?.testo) collegaCopia(o.testo, 'Link copiato: apri Barista Flow dalla schermata Home e incollalo in «Collega a un bar già avviato».'); },
@@ -400,7 +399,9 @@ async function saveCfg(f) {
   const fd = new FormData(f), prev = S.data.impostazioni.get('generale'), c = cfg();
   const txt = (k, max, cur) => fd.has(k) ? String(fd.get(k) || '').trim().slice(0, max) : cur;
   const nome = txt('nome', 80, c.nome), indirizzo = txt('indirizzo', 140, c.indirizzo), piva = txt('piva', 20, c.piva);
-  const g = Math.round(pnum(fd.get('giorniAvviso'))), iva = pnum(fd.get('iva')), sr = pnum(fd.get('sogliaRincaro'));
+  // ogni sezione delle Impostazioni salva i suoi campi: quelli che non ci sono restano come sono
+  const num = (k, cur) => fd.has(k) ? pnum(fd.get(k)) : cur;
+  const g = fd.has('giorniAvviso') ? Math.round(pnum(fd.get('giorniAvviso'))) : c.giorniAvviso, iva = num('iva', c.iva), sr = num('sogliaRincaro', c.sogliaRincaro);
   if (!(g >= 0 && g <= 60)) { toast('Avviso scadenze: scrivi un numero di giorni da 0 a 60.', true); return; }
   if (!(iva >= 0 && iva <= 50)) { toast('Percentuale IVA non valida.', true); return; }
   if (!(sr >= 0 && sr <= 100)) { toast('Soglia dei rincari: scrivi una percentuale da 0 a 100.', true); return; }

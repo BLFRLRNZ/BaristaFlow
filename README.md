@@ -18,11 +18,24 @@ Web app per gestire banco e laboratorio di un bar: schede tecniche dei prodotti,
 Al primo avvio l'app propone due strade:
 
 - **Esplora con i dati di esempio**: riempie tutte le sezioni con un bar già avviato. Ci sono 9 fornitori, 34 articoli e 10 schede tecniche, comprese crema pasticcera e pasta frolla usate come semilavorati. Poi quattro settimane di consegne, produzioni, vendite, scarti e inventari, e diciotto mesi di fatture per i grafici dei prezzi, con burro, caffè e nocciole che rincarano, e zucchero e cacao che negli ultimi mesi calano. Le date sono sempre riferite al giorno in cui si caricano: in «Oggi» ci sono un lotto scaduto da smaltire, prodotti in scadenza, due articoli da riordinare e tre rincari recenti.
-- **Registra il tuo bar**: nome, indirizzo e partita IVA, che compaiono in alto nell'app e sulle schede tecniche e sui documenti dei lotti scaricati o stampati.
+- **Registra il tuo bar**: nome, indirizzo e partita IVA, che compaiono in alto nell'app e sulle schede tecniche e sui documenti dei lotti scaricati o stampati. Nell'app pubblicata sul sito serve anche l'**attivazione del servizio**: l'indirizzo e il codice del bar che dà chi installa Barista Flow (vedi «Il servizio» più sotto). Il modulo di registrazione li chiede per primi e li prova con il ponte prima di registrare.
 
 Durante la prova si può fare tutto liberamente. Anche quello che si inserisce viene segnato come prova. Quando si registra il bar, i dati di esempio e le prove vengono cancellati e si parte da zero, con una lista di **primi passi**: fornitori, inventario iniziale, prima scheda, prima produzione. Da Impostazioni si possono anche riportare gli esempi alla data di oggi.
 
 Gli esempi si generano in `src/esempi.js` con una simulazione giorno per giorno. Gli acquisti seguono i consumi, si usano prima i lotti che scadono prima e quello che scade si smaltisce: così giacenze, lotti e fatture tornano sempre. `test/check_esempi.js` lo verifica su date diverse.
+
+## Impostazioni, divise per sezioni
+
+Impostazioni apre un indice di sei sezioni, ognuna con una riga che dice com'è messa (il nome del bar, il prossimo codice di lotto, se il servizio è attivo e lo script collegato, quanti dati ci sono sul dispositivo, il tema). Ogni sezione ha la sua pagina, con «‹ Impostazioni» per tornare, e un indirizzo suo (`#impostazioni/servizio`), così il tasto Indietro torna all'indice.
+
+- **Il tuo bar**: nome, indirizzo e partita IVA; vendite (scarico al Banco o solo scadenze); avvisi e calcoli (giorni di avviso delle scadenze, soglia dei rincari, IVA sulle vendite).
+- **Codice dei lotti**: lettere, sigla, numerazione e cifre, con l'anteprima del prossimo codice.
+- **Registro HACCP**: il registro di autocontrollo, importato o ricopiato a mano.
+- **Servizio e collegamenti**: i due soli collegamenti dell'app, l'**attivazione del servizio** (indirizzo e codice di chi gestisce il servizio: abbonamento, avvisi, lettura con Claude) e lo **script del bar**, un solo script di Google per fatture dalla posta, notifiche, dispositivi del bar e copia di ogni notte nel Drive. Sotto lo script, quando è collegato, le tre cose che fa, ognuna con le sue scelte.
+- **Dati e backup**: l'archivio del dispositivo, backup ed esportazioni, i dati di esempio.
+- **Aspetto**: il tema.
+
+Ogni sezione salva i suoi campi: «Salva impostazioni» nel codice dei lotti non tocca nome e avvisi, e viceversa.
 
 ## Fatture dei fornitori: XML e PDF
 
@@ -51,7 +64,7 @@ Il lettore di PDF è un modulo JavaScript: funziona se l'app è servita da un in
 
 Le fatture che arrivano per mail possono comparire da sole in «Importa fatture», senza scaricarle e caricarle a mano. Serve una casella Gmail, meglio se usata solo per le fatture, in cui arrivino le copie con il file allegato (XML, P7M, ZIP o PDF): dal servizio dove il bar riceve le fatture si attiva l'invio di una copia a quell'indirizzo.
 
-Fa da ponte `apps-script/fatture-dalla-posta.gs`, un piccolo script di Google Apps Script, gratuito, che gira nell'account Google della casella. Legge solo gli allegati delle mail che corrispondono alla ricerca impostata nello script (di base tutte quelle con allegati) e li passa all'app. Si installa da Impostazioni → Fatture dalla posta, che guida passo per passo e copia lo script con la chiave del collegamento già scritta:
+Fa da ponte `apps-script/fatture-dalla-posta.gs`, lo **script del bar**: un piccolo script di Google Apps Script, gratuito, che gira nell'account Google della casella. È lo stesso per tutto quello che passa da Google (fatture dalla posta, notifiche, dispositivi del bar, copia di ogni notte nel Drive), quindi si collega una volta sola. Della posta legge solo gli allegati delle mail che corrispondono alla ricerca impostata nello script (di base tutte quelle con allegati) e li passa all'app. Si installa da Impostazioni → Servizio e collegamenti → «Collega lo script», che guida passo per passo e copia lo script con la chiave del collegamento già scritta:
 
 1. con l'account della casella si crea un progetto su script.google.com e si incolla lo script;
 2. si esegue la funzione `prova`, che chiede i permessi (leggere Gmail; usare Google Drive, per i dispositivi del bar e la copia di ogni notte; mandare le notifiche; il controllo ogni 15 minuti);
@@ -61,14 +74,14 @@ L'app salva il collegamento sul dispositivo in cui lo fai. Per un secondo dispos
 
 ### Collegare un altro dispositivo: con il QR o con il link
 
-In Impostazioni → Fatture dalla posta (e in Dispositivi del bar) c'è «Collega un altro dispositivo», che fa scegliere:
+In Impostazioni → Servizio e collegamenti, nello script del bar, c'è «Collega un altro dispositivo», che fa scegliere:
 
 - **Con il QR**: l'altro dispositivo lo inquadra con la fotocamera e apre il link. Dal computer si parte dal QR, che il telefono inquadra dallo schermo.
-- **Con il link**: si copia o si condivide (WhatsApp, mail), e sull'altro dispositivo si apre, oppure si incolla in «Collega a un bar già avviato» (nel benvenuto) o in «Collega la posta». Dal telefono si parte dal link.
+- **Con il link**: si copia o si condivide (WhatsApp, mail), e sull'altro dispositivo si apre, oppure si incolla in «Collega a un bar già avviato» (nel benvenuto) o in «Collega lo script». Dal telefono si parte dal link.
 
 Il link apre Barista Flow con `#collega=` seguito dall'indirizzo dello script e dalla chiave: stanno dopo il `#`, che il browser non manda a nessun sito, e l'app li toglie subito dall'indirizzo e dalla cronologia. Aperto il link, l'app prova lo script, mostra la casella del bar e chiede «Collega»; se il dispositivo che l'ha dato sincronizza i dati, il nuovo riceve anche i dati del bar (vuoto: li prende; con dati suoi: chiede se unirli). Un dispositivo già collegato allo stesso script lo dice e basta.
 
-Su iPhone il QR e i link si aprono in Safari, che ha un archivio diverso da quello dell'app sulla schermata Home: lì Barista Flow propone «Copia il link», da incollare nell'app sulla schermata Home in «Collega a un bar già avviato» (o «Collega qui in Safari», sconsigliato). Il link contiene la chiave: apre le fatture e, con la sincronizzazione, tutti i dati del bar, quindi va mandato solo a sé stessi. Il link delle versioni di prima (l'URL dello script con `?k=`) si può ancora incollare in «Collega la posta».
+Su iPhone il QR e i link si aprono in Safari, che ha un archivio diverso da quello dell'app sulla schermata Home: lì Barista Flow propone «Copia il link», da incollare nell'app sulla schermata Home in «Collega a un bar già avviato» (o «Collega qui in Safari», sconsigliato). Il link contiene la chiave: apre le fatture e, con la sincronizzazione, tutti i dati del bar, quindi va mandato solo a sé stessi. Il link delle versioni di prima (l'URL dello script con `?k=`) si può ancora incollare in «Collega lo script».
 
 L'app controlla la casella quando si apre, quando si torna su di essa e ogni 15 minuti mentre è aperta. Le fatture arrivate compaiono in «Oggi» e in Acquisti; «Importa fatture» le scarica e le legge come i file scelti a mano, quindi quelle dei fornitori già abbinati risultano pronte. Se una mail contiene la stessa fattura in XML e in PDF vale l'XML; le fatture che non sono merce, come luce e telefono, si tolgono con «Non importare». Lo script risponde solo a chi conosce l'URL e la chiave.
 
@@ -78,7 +91,7 @@ Per aggiornare uno script già pubblicato: si sostituisce il testo con quello co
 
 ### Notifiche sul telefono
 
-Ogni giorno, all'ora scelta, il telefono riceve una notifica di Barista Flow con i lotti scaduti da smaltire, quelli che scadono oggi o nei prossimi giorni e gli articoli da riordinare, anche con l'app chiusa. Se si vuole, arriva una notifica anche per ogni fattura nella casella. Funzionano con Chrome su Android e, su iPhone e iPad (iOS 16.4 o successivo), con l'app aggiunta alla schermata Home e aperta da lì. Si attivano da Impostazioni → Notifiche sul telefono, dove si sceglie l'ora e si può mandare una notifica di prova.
+Ogni giorno, all'ora scelta, il telefono riceve una notifica di Barista Flow con i lotti scaduti da smaltire, quelli che scadono oggi o nei prossimi giorni e gli articoli da riordinare, anche con l'app chiusa. Se si vuole, arriva una notifica anche per ogni fattura nella casella. Funzionano con Chrome su Android e, su iPhone e iPad (iOS 16.4 o successivo), con l'app aggiunta alla schermata Home e aperta da lì. Si attivano da Impostazioni → Servizio e collegamenti → Notifiche sul telefono (compare con lo script del bar collegato), dove si sceglie l'ora e si può mandare una notifica di prova.
 
 Le manda lo stesso script di Google, senza servizi di terze parti:
 
@@ -94,7 +107,7 @@ Con «Solo scadenze» (vedi sotto) l'app manda i lotti di produzione a parte: lo
 
 Lo stesso script del bar tiene insieme i suoi dispositivi: quello che si registra su uno compare sugli altri, e ogni notte una copia di tutti i dati va nel Google Drive del bar. Non c'è un server di Barista Flow: tutto passa dall'account Google del bar. Serve lo script dalla versione 4, con il permesso di usare Google Drive.
 
-- **Il primo dispositivo** (quello con i dati del bar): Impostazioni → Dispositivi del bar → «Sincronizza questo dispositivo». Manda tutto allo script.
+- **Il primo dispositivo** (quello con i dati del bar): Impostazioni → Servizio e collegamenti → Dispositivi del bar → «Sincronizza questo dispositivo». Manda tutto allo script.
 - **Gli altri**: dal primo, «Collega un altro dispositivo» con il QR o con il link; aperto il link, il nuovo si collega allo script e riceve i dati del bar. Un dispositivo vuoto (o con i dati di esempio) li prende; uno che ha già dati suoi chiede se unirli a quelli del bar o usare solo quelli del bar.
 - **Come passano le modifiche.** Ogni dispositivo tiene tutti i dati nel suo archivio e lavora anche senza rete. Le modifiche fatte lì si segnano da mandare e partono un attimo dopo il salvataggio; intanto arrivano quelle degli altri. L'app sincronizza all'apertura, tornandoci, quando torna la rete, ogni minuto mentre è aperta e cambiando pagina. Per ogni elemento (un fornitore, un documento, un lotto, un movimento) vince la modifica più recente, con l'ora dello script, anche se arriva dopo perché fatta senza rete; le giacenze si calcolano dai documenti, quindi non si contano mai due volte.
 - **Restano sul dispositivo** il collegamento allo script con la sua posta e le notifiche, e i dati di esempio.
@@ -113,58 +126,24 @@ Nelle righe di un acquisto, sotto «Lotto del fornitore» e «Scadenza», c'è *
 - Le foto si rimpiccioliscono sul telefono (lato lungo 2000 pixel, JPEG) prima di partire; né l'app né il ponte le conservano.
 - Funziona dall'app pubblicata sul sito (GitHub Pages); su claude.ai la pagina non può chiamare servizi esterni.
 
-Si collega da Impostazioni → Lettura con Claude, con due dati che dà chi gestisce il servizio: l'indirizzo del ponte e il codice del bar.
+Funziona con il servizio attivo (vedi qui sotto): nessun collegamento in più.
 
-### Il ponte (per chi gestisce il servizio)
+### Il servizio: attivazione e abbonamento
 
-Le foto non vanno a Claude direttamente: passano da `apps-script/claude-ponte.gs`, uno script di Google nell'account di chi gestisce il servizio, dentro un foglio Google. Il ponte custodisce la chiave API (i bar non la vedono mai), riconosce ogni bar dal codice, gli conta le foto del mese e chiama Claude (di partenza Haiku 5.5) con una risposta strutturata (JSON Schema): prodotto, marca, codice a barre (con la cifra di controllo verificata), lotto, scadenza e tipo, data di confezionamento, contenuto netto, e per i nuovi articoli ingredienti, allergeni, tracce e conservazione. Date impossibili e codici a barre sbagliati vengono scartati e segnati fra i dubbi.
+Chi installa Barista Flow e ne gestisce il servizio ha un **ponte**, uno script di Google nel suo account, con una **console** da cui segue i bar: clienti, abbonamenti, incassi, letture con Claude, avvisi. Ponte e console stanno in un repository a parte, [Barista Flow Admin](https://github.com/BLFRLRNZ/Barista-administration-), con le istruzioni per installarli; la console c'è anche come app per telefono e iPad. Il ponte tiene la chiave API di Claude (i bar non la vedono mai), riconosce ogni bar dal codice e gli conta le foto del mese.
 
-Si installa una volta dal computer; tutto il resto si fa dalla console:
+Il bar attiva il servizio da Impostazioni → Servizio e collegamenti → «Attiva il servizio», con l'indirizzo del ponte e il codice del bar che gli dà chi gestisce il servizio; l'app li prova con il ponte prima di salvarli e mostra il nome del bar come lo conosce il ponte. Lo stesso indirizzo e lo stesso codice servono all'abbonamento, agli avvisi e alla lettura con Claude. Dopo, si cambia solo il codice («Cambia codice»): con l'attivazione obbligatoria non c'è «Scollega».
 
-1. Crea un foglio Google, per esempio «Barista Flow – Claude». Da Estensioni → Apps Script incolla il testo di `apps-script/claude-ponte.gs` al posto di quello che c'è e salva. È un file solo: la pagina della console è già dentro.
-2. Nell'editor: Esegui il deployment → Nuovo deployment → App web, Esegui come: Io, Chi ha accesso: Chiunque. La prima volta Google chiede i permessi; se avvisa che l'app non è verificata: Avanzate → Vai a … (è il tuo script). Copia l'URL dell'app web.
-3. Apri quell'URL con il tuo account Google, sul telefono o sul computer: è la console del servizio. Ti guida in tre passi: la chiave API, l'indirizzo per i bar (è lo stesso URL) e il primo bar.
-
-La chiave API si crea su platform.claude.com. Se usi i crediti mensili di un piano Max, Ultra o Team, creala nell'organizzazione collegata al piano; conviene metterla in un workspace con un tetto di spesa mensile.
-
-### La console (per chi gestisce il servizio)
-
-Lo stesso indirizzo fa due cose: ai Barista Flow dei bar risponde il ponte, e aperto nel browser con l'account Google che ha pubblicato lo script mostra la console del servizio, fatta per il telefono. Con «Esegui come: Io» Google dice allo script chi apre la pagina solo quando è il proprietario: a chiunque altro l'indirizzo risponde soltanto che il ponte c'è, senza pagina e senza azioni. Sul computer la console si apre anche dal foglio, dal menu **Barista Flow → Apri il pannello**.
-
-- **Clienti**: quanti sono, quanti da seguire e i canoni al mese, poi una riga per bar con lo stato dell'abbonamento; i filtri «Da seguire» e «In regola», e la ricerca con più di sei clienti. Il numero rosso sulla linguetta conta i clienti da seguire. La scheda del cliente ha quattro parti:
-  - *Abbonamento*: a che punto è e cosa succede dopo («Dal 12 dicembre si limita da solo»); «Registra un pagamento» con importo, metodo (bonifico, contanti, carta, altro), data e fin dove copre, già proposti per il periodo successivo; il servizio, automatico oppure attivo, limitato o sospeso a mano; piano (mensile, trimestrale, semestrale, annuale), canone, inizio e prova gratuita; i pagamenti registrati, che si possono togliere.
-  - *Interventi*: lavori da fatturare a parte (installazione, formazione, assistenza), da «da fatturare» a «fatturato» e «pagato».
-  - *Cliente*: codice e indirizzo del servizio da copiare, o il messaggio pronto per WhatsApp; quando l'app del bar si è fatta viva l'ultima volta e con quale versione; i dati per le fatture (ragione sociale, partita IVA, referente, telefono, email, indirizzo) e le note; un nuovo codice se il vecchio è finito in giro (smette subito di valere; foto del mese, letture, pagamenti e interventi passano al nuovo); l'eliminazione.
-  - *Claude*: foto del mese rispetto al tetto (la barra diventa ocra oltre l'80% e rossa al tetto), costo stimato, tetto del bar (vuoto = il predefinito) e ultime letture.
-- **Incassi**: incassato nel mese e nell'anno, canoni al mese (ogni piano riportato a un mese), margine al mese (i canoni meno il costo di Claude in euro), chi è in ritardo e di quanto, i rinnovi dei prossimi 30 giorni, gli interventi da fatturare, gli incassi mese per mese e gli ultimi pagamenti.
-- **Letture**: le ultime 30, oppure solo gli errori con il motivo, e i totali mese per mese (foto, letture, costo). Se i crediti sono finiti o Claude rifiuta la chiave, in alto compare un avviso: in quei casi la lettura si ferma per tutti i bar.
-- **Avvisi**: messaggi per l'app dei bar (manutenzione, novità, chiusure), a tutti o a un bar solo, da una data e, se serve, fino a un'altra; quelli importanti si vedono in rosso. Compaiono in cima a Oggi e il bar li chiude con la X. Divisi in corso, programmati e finiti.
-- **Impostazioni**: le regole dell'abbonamento (promemoria quanti giorni prima, limitato dopo quanti giorni di ritardo, sola lettura dopo quanti; 0 vuol dire mai) e il tuo contatto, che i bar vedono nei promemoria; l'email di riepilogo; la chiave API, che il ponte prova con Claude prima di salvarla e di cui poi mostra solo le ultime quattro cifre; l'indirizzo per i bar, ripulito da `/u/1/` e dai parametri (quello di prova `/dev` è rifiutato); modello (uno nuovo si prova prima di salvarlo), impegno, foto al mese predefinite, prezzi e cambio euro/dollaro per il costo stimato.
-
-**Email di riepilogo**: se la attivi, ogni mattina all'ora scelta il ponte ti scrive chi è in ritardo, limitato o sospeso, chi lo è diventato oggi, i rinnovi in arrivo, gli interventi da fatturare e se Claude ha smesso di leggere (crediti finiti o chiave rifiutata), con il telefono di ogni bar. Se è tutto in regola non scrive, a meno di chiederlo. Parte dall'account del ponte e arriva all'indirizzo scelto (di partenza il tuo); «Mandami una prova» la manda subito.
-
-### Come va l'abbonamento
-
-È anticipato: ogni pagamento copre fino a una data, e il bar è in regola finché quella data, o la fine della prova gratuita, non è passata. Un cliente nuovo senza pagamenti né prova paga il primo canone il giorno d'inizio. Con le regole di partenza:
-
-| Fase | Quando | Nell'app del bar |
-|---|---|---|
-| In regola | coperto per più di 7 giorni | niente |
-| In scadenza | dai 7 giorni prima fino al giorno in cui va pagato (il primo non coperto) | promemoria giallo in Oggi |
-| In ritardo | dal giorno dopo, per 10 giorni | avviso giallo con la data da cui si limita; tutto funziona |
-| Limitato | dall'11° giorno di ritardo | avviso rosso; ferme la lettura con Claude e le fatture dalla posta |
-| Sospeso | dal 31° giorno di ritardo | sola lettura, con i dati visibili ed esportabili |
-
-Le soglie si cambiano in Impostazioni. Dalla scheda del cliente si sceglie a mano attivo (vale anche in ritardo), limitato o sospeso, e la scelta resta finché non si torna ad automatico. Registrato il pagamento, il bar torna in regola alla prima risposta del ponte: l'app chiede ogni ora, o subito con «Controlla di nuovo».
+**Attivazione obbligatoria dopo la prova.** Con i dati di esempio si prova tutto liberamente. Registrare il bar chiede l'attivazione (nello stesso modulo). Un bar che ha già dati suoi, o è registrato, e non ha attivato il servizio va in **sola lettura**, come da sospeso: «Da attivare» in alto su ogni pagina, l'invito «Attiva il servizio per continuare» in cima a Oggi e alle Impostazioni, i dati visibili ed esportabili, niente di nuovo da registrare finché non si attiva. Un archivio vuoto mostra il benvenuto come sempre. Vale solo dove il ponte si raggiunge, cioè nell'app pubblicata sul sito; la copia su claude.ai non si collega a siti esterni e non lo chiede. Con i dispositivi del bar sincronizzati l'attivazione passa da sola agli altri dispositivi.
 
 ### L'abbonamento nell'app del bar
 
-All'avvio, ogni ora mentre resta aperta e quando torna in primo piano, il Barista Flow del bar chiede al ponte lo stato dell'abbonamento e gli avvisi, con lo stesso indirizzo e lo stesso codice della lettura con Claude, e manda la sua versione (la console la mostra nella scheda del cliente). Un bar senza lettura con Claude collegata non viene controllato.
+All'avvio, ogni ora mentre resta aperta e quando torna in primo piano, il Barista Flow del bar chiede al ponte lo stato dell'abbonamento e gli avvisi, con l'indirizzo e il codice dell'attivazione, e manda la sua versione (la console la mostra nella scheda del cliente).
 
-- In cima a Oggi: il promemoria o l'avviso con le date, il tuo contatto («Per rinnovare: …») e, se serve, «Controlla di nuovo»; sotto, i tuoi avvisi. In Impostazioni → Lettura con Claude c'è anche quando è stato controllato l'ultima volta.
+- In cima a Oggi: il promemoria o l'avviso con le date, il tuo contatto («Per rinnovare: …») e, se serve, «Controlla di nuovo»; sotto, i tuoi avvisi. In Impostazioni → Servizio e collegamenti → Attivazione del servizio c'è anche quando è stato controllato l'ultima volta.
 - **Limitato**: negli acquisti non c'è più «Leggi l'etichetta»; la posta non si controlla e le fatture già arrivate aspettano; il resto funziona.
-- **Sospeso**: l'app è in sola lettura, con «Sola lettura» in alto su ogni pagina. Si vede tutto e si esportano backup, giacenze e PDF; non si registra niente, nemmeno al Banco, e un modulo aperto prima non si salva. Le notifiche delle scadenze dei prodotti continuano ad arrivare. Da Impostazioni → Lettura con Claude si ricontrolla o si mette un codice nuovo.
-- L'ultima risposta resta nel browser: senza rete, o se il ponte non risponde, vale quella. Scollegare la lettura con Claude non toglie un limite. Con un codice cambiato o un bar eliminato i promemoria spariscono, ma un limite o una sospensione restano finché il bar non mette un codice valido.
+- **Sospeso**: l'app è in sola lettura, con «Sola lettura» in alto su ogni pagina. Si vede tutto e si esportano backup, giacenze e PDF; non si registra niente, nemmeno al Banco, e un modulo aperto prima non si salva. Le notifiche delle scadenze dei prodotti continuano ad arrivare. Da Impostazioni → Servizio e collegamenti si ricontrolla o si mette un codice nuovo.
+- L'ultima risposta resta nel browser: senza rete, o se il ponte non risponde, vale quella. Con un codice cambiato o un bar eliminato i promemoria spariscono, ma un limite o una sospensione restano finché il bar non mette un codice valido.
 
 È un blocco di cortesia: l'app è una pagina statica e chi sa mettere le mani nel browser può aggirarlo. La lettura con Claude invece la rifiuta il ponte, ai bar limitati e sospesi.
 
@@ -301,24 +280,24 @@ Il backup JSON contiene tutto e si reimporta da Impostazioni. È anche il format
 
 ```
 index.html            l'app completa in un solo file (generato da build.py)
-build.py              unisce src/ e il carattere in index.html, e mette la pagina della console dentro claude-ponte.gs
+build.py              unisce src/ e il carattere in index.html, con dentro lo script del bar da copiare
 registro_pronto.py    mette nell'app il registro HACCP preparato per un bar, cifrato con il nome del bar
 src/
   shell.html          struttura della pagina
   style.css           stile (tema chiaro e scuro)
   core.js             dati e archivio sul dispositivo (IndexedDB), calcolo di lotti, giacenze, costi, allergeni, prezzi
-  views.js            pagine: Oggi, Produzione, Schede, Magazzino, Acquisti, Prezzi, Impostazioni
+  views.js            pagine: Oggi, Produzione, Schede, Magazzino, Acquisti, Prezzi, Impostazioni (indice e sezioni)
   details.js          dettagli: lotto, lotto del fornitore, articolo, scheda, documento, storico prezzi con grafico
   forms.js            moduli: articolo, fornitore, documento d'acquisto, scheda tecnica, produzione, scarichi
   quick.js            pulsante +, scarico rapido, ricerca unica della lente (tipi, filtri, periodo), installazione sul telefono
   banco.js            Banco: tasti dei prodotti in vendita, scontrino interno, Invio, scontrini di oggi
   fatture.js          lettura delle fatture XML (anche .p7m e .zip) e PDF, abbinamento agli articoli
-  posta.js            fatture dalla posta: collegamento allo script di Google, controllo della casella, fatture arrivate
+  posta.js            script del bar: collegamento allo script di Google, fatture dalla posta, altri dispositivi
   qr.js               codice QR in SVG (per «Collega un altro dispositivo»)
   notifiche.js        notifiche sul telefono: iscrizione, ora e temi, riepilogo di scadenze e scorte per lo script
   sincro.js           dispositivi del bar: modifiche mandate e ricevute attraverso lo script, primo collegamento, codici di lotto doppi
-  claude.js           lettura con Claude: collegamento al ponte, foto rimpicciolite, lotto e scadenza nelle righe d'acquisto
-  servizio.js         abbonamento: stato chiesto al ponte, promemoria e avvisi in Oggi, limiti e sola lettura
+  claude.js           attivazione del servizio e lettura con Claude: foto rimpicciolite, lotto e scadenza nelle righe d'acquisto
+  servizio.js         attivazione obbligatoria dopo la prova e abbonamento: stato chiesto al ponte, promemoria e avvisi, limiti e sola lettura
   haccp.js            registro HACCP: temperature e pulizie di ogni giorno, registro del mese, PDF come le schede di carta
   registri-pronti.json  i registri HACCP preparati per i bar, cifrati (li scrive registro_pronto.py)
   pdf.js              PDF senza librerie (A4, Helvetica, tabelle su più pagine) e scheda di produzione del lotto
@@ -329,12 +308,12 @@ sw.js                 funzionamento senza rete e notifiche
 icone/                icona dell'app (SVG e PNG)
 fonts/                Instrument Sans (WOFF2, solo caratteri latini) e la sua licenza OFL
 vendor/pdfjs/         pdf.js di Mozilla, per estrarre il testo dai PDF (licenza Apache 2.0)
-apps-script/          script di Google Apps Script: allegati delle mail con le fatture, notifiche sul telefono,
-                      dispositivi del bar e copia di ogni notte nel Drive (fatture-dalla-posta.gs), ponte per la lettura con Claude e gli abbonamenti, con la sua console
-                      (claude-ponte.gs); pannello.html è la pagina della console, che build.py incorpora nel ponte
+apps-script/          lo script del bar (fatture-dalla-posta.gs): allegati delle mail con le fatture, notifiche sul telefono,
+                      dispositivi del bar e copia di ogni notte nel Drive. Il ponte del servizio e la sua console stanno in
+                      Barista Flow Admin (repository Barista-administration-)
 test/                 prove automatiche nel browser
   dati-test.json      dati fissi su cui girano le prove (creati da genera_dati_test.py)
-  archivio.py         legge e scrive l'archivio dell'app (IndexedDB) per le prove fuori da claude.ai
+  archivio.py         legge e scrive l'archivio dell'app (IndexedDB) per le prove fuori da claude.ai, e semina il servizio attivo con un ponte finto
   test_archivio.py    prova l'archivio sul dispositivo: passaggio dal localStorage, schede, spazio finito, protezione, iPhone
   check_sincro_gs.js  prova la sincronizzazione nello script: registro a pezzi, l'ultima modifica che vince, notte, copie, Drive
   test_sincro.py      prova i dispositivi del bar nel browser: telefono, computer e tablet sullo script vero
@@ -342,15 +321,11 @@ test/                 prove automatiche nel browser
   test_collega.py     prova «Collega un altro dispositivo»: QR letto davvero, link, telefono, iPhone, link sbagliati
   check_esempi.js     controlla la coerenza dei dati di esempio
   check_posta_gs.js   prova lo script di Google: casella Gmail finta, crittografia contro Node e le RFC
-  check_claude_gs.js  prova il ponte di Claude: foglio e API di Claude finti, codici, tetto, pulizia dei dati, errori, console
-  check_abbonamenti_gs.js  prova gli abbonamenti nel ponte: fasi nel tempo, pagamenti, interventi, avvisi, riepilogo per email
-  test_pannello.py    prova la console del ponte nel browser, a misura di telefono
-  test_servizio.py    prova l'abbonamento nell'app del bar: promemoria, avvisi, limitato, sola lettura, senza rete
+  test_servizio.py    prova attivazione e abbonamento nell'app del bar: da attivare, promemoria, avvisi, limitato, sola lettura, senza rete
   test_haccp.py       prova il registro HACCP: registro preparato, import e sostituzione, a mano, sezione nella barra, conferme, NC, correzioni, PDF con copertina
   registro-haccp-prova.json  un registro di prova con la struttura di quello vero di un bar (5 schede pulizie, 10 temperature)
   gs_sandbox.js       ambiente Google finto in cui gira lo script
   fake_google.js      Google finto per le prove nel browser: esegue lo script vero e fa da servizio push
-  fake_pannello.js    Google finto per il pannello: esegue il ponte vero e serve la pagina con google.script.run
 ```
 
 ## Modello dei dati
@@ -411,15 +386,12 @@ node test/check_sincro_gs.js
 python3 test/test_sincro.py
 python3 test/check_qr.py
 python3 test/test_collega.py
-node test/check_claude_gs.js
-node test/check_abbonamenti_gs.js
-python3 test/test_pannello.py
 python3 test/test_claude.py
 python3 test/test_servizio.py
 python3 test/test_haccp.py
 ```
 
-La pagina della console si modifica in `apps-script/pannello.html`; `build.py` la incorpora in `apps-script/claude-ponte.gs`, così su Google si incolla un file solo (`check_claude_gs.js` controlla che sia aggiornata).
+Fuori da claude.ai un bar registrato senza attivazione va in sola lettura: le prove che non parlano del servizio lo seminano già attivo (`ATTIVO` in `test/archivio.py`) e rispondono al posto del ponte con `ponte_attivo()`, che dice «attivo» (o quello che la prova sceglie, come la sospensione in `test_haccp.py`).
 
 `check_sincro_gs.js` prova la sincronizzazione nello script, con un Drive in memoria: il registro delle modifiche a pezzi contigui, le proprie modifiche che non tornano indietro, le risposte a blocchi, l'ultima modifica che vince anche se arriva prima, archivio.json rifatto alle 3 con la copia del giorno nel formato del backup, il registro vecchio e le copie vecchie nel cestino, un dispositivo fermo da troppo, i cancellati tenuti più di un anno, i file spariti dal Drive (epoca nuova) e il Drive pieno.
 
@@ -431,7 +403,7 @@ La pagina della console si modifica in `apps-script/pannello.html`; `build.py` l
 
 `test_archivio.py` prova l'archivio sul dispositivo: il passaggio dal localStorage a IndexedDB (copia ricontrollata, localStorage liberato, un vecchio archivio ricomparso che non si rilegge), due schede aperte insieme, il localStorage quando IndexedDB manca, l'archivio che non si apre (avviso, niente inserimenti, «Riprova»), lo spazio finito (la modifica non salvata non resta a video), la protezione chiesta al browser, gli avvisi per iPhone e per Safari sul Mac.
 
-`test_cerca.py` prova la ricerca unica nella lente: nessuna ricerca rimasta nelle pagine (tranne il Banco), il foglio a tutta altezza con il campo in cima e già attivo, i gruppi di «Tutto» con i conteggi e «Vedi tutti», più parole insieme, accenti, date e mesi, un tipo solo senza scrivere, il periodo dal 10 al 25 agosto con gli estremi compresi, lo stato dei lotti, il tipo di documento con il totale, le categorie degli articoli, schede e fornitori, le scelte rapide, una data sola, le date invertite, il ritorno dal dettaglio, le scelte che restano con il testo selezionato, Invio che chiude la tastiera e il tasto `/` sul computer. `test_pdf.py` prova la scheda di produzione in PDF: si crea solo quando la si chiede e non entra nei dati, è un PDF valido (con `qpdf` e `pypdf`) con intestazione, date, quantità, operatore, allergeni e ingredienti con i lotti anche dei semilavorati; una produzione lunga va su più pagine con l'intestazione ripetuta; parentesi, virgolette, accenti e barre rovesciate escono giusti; funziona in sola lettura; fuori da claude.ai si scarica sul computer e su iPhone passa dal foglio di condivisione. `test_lotti.py` prova il codice dei lotti: di partenza quello di sempre, l'anteprima che segue le scelte prima di salvare, lettere fisse e progressivo con «Parti da», separatori e cifre, la numerazione per prodotto con la sigla e per tutti senza, l'anno nuovo che riparte da 1, la data giuliana e la sola lettura. `test_scadenze.py` prova «Solo scadenze»: Banco spento, lotti di produzione in vetrina e poi in archivio, semilavorati e materie prime da smaltire come sempre, rivendita solo negli acquisti, e il ritorno allo scarico al Banco. `test_tema.py` prova il tema in Impostazioni: automatico, chiaro e scuro, la barra del browser e il ritorno senza lampi. `test_anno.py` carica un anno di lavoro (più di 500 documenti) e controlla che Acquisti e Produzione restino leggere, che la ricerca trovi anche i documenti più vecchi e che il passaggio tra le pagine fotografi solo lo schermo. `test_banco.py` prova il Banco: tasti, quantità, Invio per lotti (prima quelli che scadono prima), annullare, scontrini di oggi, tastiera, prezzo della rivendita, sola lettura e riapertura sul Banco. `test_uso.py` prova «Oggi» per urgenza con i filtri, Smaltisci tutti con un solo Annulla, il tasto Indietro sui fogli e sui moduli modificati, «Produci di nuovo», Oggi e Ieri, le abitudini dei fornitori, la memoria dello scorrimento e il movimento ridotto. `test_incrocio.py` segue la farina dai DDT alle fatture: un DDT registrato a mano con lotto e scadenza, la fattura differita che lo cita (sacchi convertiti in kg, prezzi completati, niente doppio carico, abbinamento ricordato), la fattura successiva già pronta, la fattura nel dettaglio del lotto, nella produzione e nel PDF; poi le fatture con un DDT mancante: merce di un altro articolo, stesso articolo diviso fra due DDT con la riga che si aggiorna mentre si scrive, e la scelta di lasciare la merce solo nello storico prezzi. `test_fatture_pdf.py` crea fatture PDF di prova con impaginazioni diverse (foglio di stile dell'Agenzia, gestionali dei fornitori, testo a larghezza fissa, due pagine, tabelle fitte, scansioni, PDF protetti) e serve l'app da un piccolo server locale. Servono anche `reportlab` e `pypdf`. `test_posta.py` sostituisce lo script di Google con un piccolo server che dà le stesse risposte, da un indirizzo diverso da quello dell'app. `test_notifiche.py` fa girare lo script vero in `fake_google.js`: il browser si iscrive, lo script firma e cifra le notifiche, il «telefono» le decifra e il service worker dell'app le mostra. `check_claude_gs.js` fa girare il ponte vero con un foglio e un'API di Claude finti: codici e bar sospesi, tetto del mese che riparte, richiesta (modello, impegno, schema chiuso, foto prima del testo), pulizia di lotto, date e codici a barre, errori dell'API che non consumano foto, registro delle letture; poi il pannello: pagina e azioni solo per il proprietario, stato senza date (google.script.run non le passa) e senza la chiave, chiave provata prima di salvarla, impostazioni usate dalle letture, indirizzo ripulito, bar aggiunti, modificati, sospesi, con un nuovo codice (le letture di prima restano sue) ed eliminati, riga ritrovata dal codice se nel frattempo un bar sparisce, nomi che non diventano formule né rompono la pagina, menu del foglio. `check_abbonamenti_gs.js` fa girare il ponte con foglio, email e attivatori finti e sposta la data: le fasi dell'abbonamento giorno per giorno, le scelte a mano, la prova gratuita, il piano annuale e i fine mese, pagamenti e interventi controllati, avvisi per tutti o per un bar con le date, la risposta all'app (stato, avvisi, contatto) e l'ultimo contatto con la versione, il nuovo codice che si porta dietro pagamenti e avvisi, le regole, il riepilogo per email con il suo attivatore e il foglio «Bar» dei primi ponti che si aggiorna da solo. `test_pannello.py` fa girare il ponte vero in `fake_pannello.js` e prova la console a misura di telefono: primo avvio guidato, abbonamento (primo canone, pagamento proposto e registrato, modifica e rimozione), servizio scelto a mano, piano, interventi da fatturare, anagrafica, nuovo codice, Claude con il tetto e le letture, testo che resta mentre il ponte risponde, clienti da seguire, incassi e margini, avvisi ai bar, regole, riepilogo per email, impostazioni di Claude, avviso dei crediti finiti, ricerca fra molti clienti, eliminazione, tema scuro, computer e pagina chiusa a chi non è il proprietario. `test_servizio.py` sostituisce il ponte con un piccolo server e prova l'abbonamento nell'app del bar: la domanda all'avvio con la versione, gli avvisi chiusi con la X che non tornano, promemoria e prova gratuita, ritardo con le date, una lettura che risponde «limitato» e l'app che si aggiorna, limitato (niente lettura né posta, il resto sì), scollegare e ricollegare, «Controlla di nuovo», un modulo aperto prima della sospensione, sola lettura con backup, Banco e notifiche che continuano, ponte che non risponde, scelte a mano, codice cambiato e bar eliminato. `test_haccp.py` importa il registro di prova e prova, a misura di telefono, le temperature con i valori soliti e le attrezzature spente, le 49 voci delle pulizie tutte C con una NC, il nome di chi conferma che diventa la firma, le note obbligatorie fuori limite, la correzione che tiene la prima conferma, il giorno dimenticato confermato il giorno dopo, il giorno chiuso, il registro del mese, il PDF (pagine, intestazione, titoli, C e NC, temperature, firme, non conformità, colonne nuove), voci, intestazione e persone, e la sola lettura con l'abbonamento sospeso. `test_claude.py` sostituisce il ponte con un piccolo server che risponde e rinvia come script.google.com: collegamento in Impostazioni con gli errori, foto da 4000×3000 mandata a 2000×1500 in JPEG, lotto e scadenza nella riga con la nota, prodotto diverso, dubbi, foto illeggibile, tetto, due foto, righe della fattura importata, scollegamento e pagina su claude.ai senza lettura.
+`test_cerca.py` prova la ricerca unica nella lente: nessuna ricerca rimasta nelle pagine (tranne il Banco), il foglio a tutta altezza con il campo in cima e già attivo, i gruppi di «Tutto» con i conteggi e «Vedi tutti», più parole insieme, accenti, date e mesi, un tipo solo senza scrivere, il periodo dal 10 al 25 agosto con gli estremi compresi, lo stato dei lotti, il tipo di documento con il totale, le categorie degli articoli, schede e fornitori, le scelte rapide, una data sola, le date invertite, il ritorno dal dettaglio, le scelte che restano con il testo selezionato, Invio che chiude la tastiera e il tasto `/` sul computer. `test_pdf.py` prova la scheda di produzione in PDF: si crea solo quando la si chiede e non entra nei dati, è un PDF valido (con `qpdf` e `pypdf`) con intestazione, date, quantità, operatore, allergeni e ingredienti con i lotti anche dei semilavorati; una produzione lunga va su più pagine con l'intestazione ripetuta; parentesi, virgolette, accenti e barre rovesciate escono giusti; funziona in sola lettura; fuori da claude.ai si scarica sul computer e su iPhone passa dal foglio di condivisione. `test_lotti.py` prova il codice dei lotti: di partenza quello di sempre, l'anteprima che segue le scelte prima di salvare, lettere fisse e progressivo con «Parti da», separatori e cifre, la numerazione per prodotto con la sigla e per tutti senza, l'anno nuovo che riparte da 1, la data giuliana e la sola lettura. `test_scadenze.py` prova «Solo scadenze»: Banco spento, lotti di produzione in vetrina e poi in archivio, semilavorati e materie prime da smaltire come sempre, rivendita solo negli acquisti, e il ritorno allo scarico al Banco. `test_tema.py` prova il tema in Impostazioni: automatico, chiaro e scuro, la barra del browser e il ritorno senza lampi. `test_anno.py` carica un anno di lavoro (più di 500 documenti) e controlla che Acquisti e Produzione restino leggere, che la ricerca trovi anche i documenti più vecchi e che il passaggio tra le pagine fotografi solo lo schermo. `test_banco.py` prova il Banco: tasti, quantità, Invio per lotti (prima quelli che scadono prima), annullare, scontrini di oggi, tastiera, prezzo della rivendita, sola lettura e riapertura sul Banco. `test_uso.py` prova «Oggi» per urgenza con i filtri, Smaltisci tutti con un solo Annulla, il tasto Indietro sui fogli e sui moduli modificati, «Produci di nuovo», Oggi e Ieri, le abitudini dei fornitori, la memoria dello scorrimento e il movimento ridotto. `test_incrocio.py` segue la farina dai DDT alle fatture: un DDT registrato a mano con lotto e scadenza, la fattura differita che lo cita (sacchi convertiti in kg, prezzi completati, niente doppio carico, abbinamento ricordato), la fattura successiva già pronta, la fattura nel dettaglio del lotto, nella produzione e nel PDF; poi le fatture con un DDT mancante: merce di un altro articolo, stesso articolo diviso fra due DDT con la riga che si aggiorna mentre si scrive, e la scelta di lasciare la merce solo nello storico prezzi. `test_fatture_pdf.py` crea fatture PDF di prova con impaginazioni diverse (foglio di stile dell'Agenzia, gestionali dei fornitori, testo a larghezza fissa, due pagine, tabelle fitte, scansioni, PDF protetti) e serve l'app da un piccolo server locale. Servono anche `reportlab` e `pypdf`. `test_posta.py` sostituisce lo script di Google con un piccolo server che dà le stesse risposte, da un indirizzo diverso da quello dell'app. `test_notifiche.py` fa girare lo script vero in `fake_google.js`: il browser si iscrive, lo script firma e cifra le notifiche, il «telefono» le decifra e il service worker dell'app le mostra. `test_servizio.py` sostituisce il ponte con un piccolo server e prova l'abbonamento nell'app del bar: la domanda all'avvio con la versione, gli avvisi chiusi con la X che non tornano, promemoria e prova gratuita, ritardo con le date, una lettura che risponde «limitato» e l'app che si aggiorna, limitato (niente lettura né posta, il resto sì), niente «Scollega» e il codice rimesso che non toglie il limite, «Controlla di nuovo», un modulo aperto prima della sospensione, sola lettura con backup, Banco e notifiche che continuano, ponte che non risponde, scelte a mano, codice cambiato e bar eliminato. `test_haccp.py` importa il registro di prova e prova, a misura di telefono, le temperature con i valori soliti e le attrezzature spente, le 49 voci delle pulizie tutte C con una NC, il nome di chi conferma che diventa la firma, le note obbligatorie fuori limite, la correzione che tiene la prima conferma, il giorno dimenticato confermato il giorno dopo, il giorno chiuso, il registro del mese, il PDF (pagine, intestazione, titoli, C e NC, temperature, firme, non conformità, colonne nuove), voci, intestazione e persone, e la sola lettura con l'abbonamento sospeso. `test_claude.py` sostituisce il ponte con un piccolo server che risponde e rinvia come script.google.com: il bar registrato e non attivo in sola lettura («Da attivare», l'invito in Oggi, niente + e il messaggio che dice dove attivare, il servizio in rosso nell'indice delle Impostazioni), l'attivazione in Servizio e collegamenti con gli errori e la sola lettura che finisce subito, foto da 4000×3000 mandata a 2000×1500 in JPEG, lotto e scadenza nella riga con la nota, prodotto diverso, dubbi, foto illeggibile, tetto, due foto, righe della fattura importata, «Cambia codice» senza «Scollega» e pagina su claude.ai senza lettura né attivazione.
 
 ## Nota sulle etichette
 

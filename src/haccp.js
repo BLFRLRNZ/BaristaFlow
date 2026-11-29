@@ -228,7 +228,7 @@ async function hcChiuso(on, iso = today()) {
 function vHaccp() {
   const c = hcfg();
   const head = `<section id="v-haccp"><div class="ph"><div><h1>Registro HACCP</h1><p>Temperature e pulizie di ogni giorno, con le stesse schede del registro di carta. A fine mese si scarica il PDF, si stampa e lo firma il responsabile.</p></div></div>`;
-  if (!c) return head + empty('Il registro non è ancora impostato: si imposta in Impostazioni → Registro HACCP.', IC.reg) + `<p style="margin-top:16px"><a class="btn" href="#impostazioni">Vai alle impostazioni</a></p></section>`;
+  if (!c) return head + empty('Il registro non è ancora impostato: si imposta in Impostazioni → Registro HACCP.', IC.reg) + `<p style="margin-top:16px"><a class="btn" href="#impostazioni/haccp">Vai alle impostazioni</a></p></section>`;
   const t = today(), mese = hcMeseCorrente(), dal = c.dal || '0000';
   const giorni = hcGiorni(mese).filter(d => d <= t && d >= dal).reverse();
   let fattiT = 0, fattiP = 0, chiusi = 0, nnc = 0;

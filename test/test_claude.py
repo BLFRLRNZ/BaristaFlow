@@ -1,8 +1,10 @@
-"""Lettura con Claude: Impostazioni (indirizzo e codice del bar), il pulsante «Leggi l'etichetta» nelle righe degli acquisti
-e delle fatture importate, la foto rimpicciolita in JPEG, lotto e scadenza compilati con la nota da controllare, dubbi,
-etichetta di un altro prodotto, foto illeggibile, tetto del mese, scollegamento e pagina su claude.ai (senza lettura).
-Il ponte vero è uno script di Google (apps-script/claude-ponte.gs, provato da check_claude_gs.js); qui lo sostituisce
-un piccolo server con le stesse risposte e lo stesso rinvio di script.google.com, da un indirizzo diverso da quello dell'app."""
+"""Attivazione del servizio e lettura con Claude: il bar registrato e non attivo in sola lettura, l'attivazione in
+Impostazioni → Servizio e collegamenti (indirizzo e codice del bar, con gli errori), il pulsante «Leggi l'etichetta» nelle
+righe degli acquisti e delle fatture importate, la foto rimpicciolita in JPEG, lotto e scadenza compilati con la nota da
+controllare, dubbi, etichetta di un altro prodotto, foto illeggibile, tetto del mese, «Cambia codice» senza «Scollega» e
+pagina su claude.ai (senza lettura e senza attivazione). Il ponte vero è uno script di Google (repository
+Barista-administration-); qui lo sostituisce un piccolo server con le stesse risposte e lo stesso rinvio di
+script.google.com, da un indirizzo diverso da quello dell'app."""
 import base64, functools, http.server, io, json, pathlib, re, socket, sys, threading, time, uuid
 from urllib.parse import urlparse, parse_qs
 from xml.sax.saxutils import escape
@@ -119,13 +121,16 @@ with sync_playwright() as p:
     ctx, pg = newpage(br, INIT)
     pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(300)
 
-    # 1. Impostazioni: collegare la lettura
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#claude")
-    check("Collega la lettura" in T(pg.locator("#claude").inner_text()), "Impostazioni: «Lettura con Claude» da collegare")
-    sh = acquisto(pg)
-    check(sh.locator("input[data-file=etichetta]").count() == 0, "senza collegamento, nelle righe nessun «Leggi l’etichetta»")
-    close_all(pg); pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#claude")
-    pg.locator("#claude [data-act=claude-setup]").click(); pg.wait_for_timeout(300); t = top(pg)
+    # 1. il bar registrato senza attivazione: sola lettura finché non attiva il servizio
+    check(T(pg.locator("#sync").inner_text()) == "Da attivare" and "Attiva il servizio per continuare" in T(pg.locator("#v-oggi .note.attiva").inner_text()), "registrato e non attivo: «Da attivare» in alto e l'invito in cima a Oggi")
+    check(pg.locator(".fab").is_hidden() and pg.evaluate("document.body.classList.contains('ro')"), "in sola lettura: niente + per registrare")
+    act(pg, "new-doc"); pg.wait_for_timeout(300)
+    check(pg.locator(".sheet-wrap").count() == 0 and "attiva il servizio" in toast(pg), f"un acquisto non si apre, e il messaggio dice dove attivare: {toast(pg)}")
+    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni .setidx")
+    check("Servizio da attivare" in T(pg.locator(".setidx .row[data-sez=servizio]").inner_text()) and pg.locator(".setidx .row[data-sez=servizio] .av.red").count() == 1, "nell'indice delle Impostazioni il servizio è da attivare, in rosso")
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#attivazione")
+    check("La prova è finita" in T(pg.locator("#attivazione").inner_text()) and pg.locator("#attivazione [data-act=claude-setup]").inner_text().strip() == "Attiva il servizio", "Attivazione del servizio: «Attiva il servizio»")
+    pg.locator("#attivazione [data-act=claude-setup]").click(); pg.wait_for_timeout(300); t = top(pg)
     t.locator("[data-k=url]").fill("ftp://ponte"); t.locator("[data-act=save]").click(); pg.wait_for_timeout(200)
     check("Scrivi l’indirizzo del servizio" in t.locator("#ferr").inner_text(), "indirizzo non valido: spiegato")
     t.locator("[data-k=url]").fill(PONTE); t.locator("[data-k=codice]").fill("ab"); t.locator("[data-act=save]").click(); pg.wait_for_timeout(200)
@@ -135,11 +140,15 @@ with sync_playwright() as p:
     t.locator("[data-k=codice]").fill("BF-AAAA-BBBB"); t.locator("[data-act=save]").click(); pg.wait_for_timeout(600)
     check("sospesa" in T(t.locator("#ferr").inner_text()), "bar sospeso: spiegato")
     t.locator("[data-k=codice]").fill(" bf-7kq3-m9xt "); t.locator("[data-act=save]").click(); pg.wait_for_timeout(700)
-    check(toast(pg) == "Lettura con Claude collegata: Bar di prova, 200 foto disponibili questo mese", f"collegata: {toast(pg)}")
+    check(toast(pg) == "Servizio attivo: Bar di prova, 200 foto disponibili questo mese", f"attivato: {toast(pg)}")
+    pg.wait_for_timeout(300)
+    check(T(pg.locator("#sync").inner_text()) == "Sul dispositivo" and not pg.evaluate("document.body.classList.contains('ro')"), "attivato: la sola lettura finisce subito")
     c = store(pg)["impostazioni"].get("claude", {})
     check(c.get("url") == PONTE and c.get("codice") == "BF-7KQ3-M9XT" and c.get("bar") == "Bar di prova" and c.get("rimaste") == 200, f"salvati indirizzo e codice in maiuscolo: {c}")
-    check("Collegata come Bar di prova. Foto disponibili questo mese: 200 su 200" in T(pg.locator("#claude").inner_text()), "la scheda dice bar e foto disponibili")
-    pg.locator("#claude [data-act=claude-prova]").click(); pg.wait_for_timeout(600)
+    card = T(pg.locator("#attivazione").inner_text())
+    check("Attivo per Bar di prova." in card and "Lettura con Claude: 200 foto disponibili questo mese su 200" in card, "la scheda dice bar e foto disponibili")
+    check(pg.locator("#attivazione .btn", has_text="Scollega").count() == 0 and pg.locator("#attivazione .btn", has_text="Cambia codice").count() == 1, "dopo l'attivazione si cambia il codice, non si scollega")
+    pg.locator("#attivazione [data-act=claude-prova]").click(); pg.wait_for_timeout(600)
     check(toast(pg) == "Collegamento a posto (Bar di prova): 200 foto disponibili questo mese.", f"prova del collegamento: {toast(pg)}")
 
     # 2. una riga d'acquisto: foto grande, rimpicciolita, lotto e scadenza compilati
@@ -208,20 +217,21 @@ with sync_playwright() as p:
     check(len(d) == 1 and d[0]["righe"][0]["lotto"] == "MR-2611A" and d[0]["righe"][0]["scadenza"] == "2027-05-31" and d[0]["righe"][0]["qta"] == 50, "fattura importata con lotto e scadenza letti")
     close_all(pg)
 
-    # 5. scollegare
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#claude")
-    pg.locator("#claude .btn", has_text="Scollega").click(); pg.wait_for_timeout(250)
-    pg.locator(".sheet-wrap .btn", has_text="Scollega").click(); pg.wait_for_timeout(500)
-    check(toast(pg) == "Lettura con Claude scollegata." and "claude" not in store(pg)["impostazioni"], "scollegata")
-    sh = acquisto(pg)
-    check(sh.locator("input[data-file=etichetta]").count() == 0, "scollegata: il pulsante sparisce")
-    close_all(pg); ctx.close()
+    # 5. «Cambia codice»: un codice sbagliato non tocca quello che c'è
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#attivazione")
+    pg.locator("#attivazione .btn", has_text="Cambia codice").click(); pg.wait_for_timeout(300); t = top(pg)
+    check(t.locator("[data-k=codice]").input_value() == "BF-7KQ3-M9XT" and t.locator("[data-act=save]").inner_text() == "Prova e salva", "«Cambia codice» parte da indirizzo e codice attuali")
+    t.locator("[data-k=codice]").fill("BF-ZZZZ-ZZZZ"); t.locator("[data-act=save]").click(); pg.wait_for_timeout(600)
+    check("non è riconosciuto" in T(t.locator("#ferr").inner_text()), "codice sbagliato: il ponte lo dice")
+    close_all(pg)
+    check(store(pg)["impostazioni"]["claude"]["codice"] == "BF-7KQ3-M9XT" and T(pg.locator("#sync").inner_text()) == "Sul dispositivo", "chiuso senza salvare: resta il codice giusto, e il servizio attivo")
+    ctx.close()
 
     # 6. su claude.ai la pagina non può chiamare siti esterni: niente lettura, e la scheda lo spiega
     mock = MOCK_TEMPLATE.replace("__SEEDS__", json.dumps({**SEED, "impostazioni": {"generale": {"nome": "Bar di prova", "registrato": 1}, "claude": {"url": PONTE, "codice": "BF-7KQ3-M9XT"}}})).replace("__CAN__", "true").replace("__DBNULL__", "false")
     ctx, pg = newpage(br, mock)
-    pg.goto((ROOT / "index.html").as_uri() + "#impostazioni"); pg.wait_for_selector("#claude")
-    check("Si collega dall’app pubblicata sul tuo sito" in T(pg.locator("#claude").inner_text()), "su claude.ai la scheda spiega dove si collega")
+    pg.goto((ROOT / "index.html").as_uri() + "#impostazioni/servizio"); pg.wait_for_selector("#attivazione")
+    check("Si attiva dall’app pubblicata sul tuo sito" in T(pg.locator("#attivazione").inner_text()), "su claude.ai la scheda spiega dove si attiva")
     sh = acquisto(pg)
     check(sh.locator("input[data-file=etichetta]").count() == 0, "su claude.ai nessun pulsante nelle righe")
     close_all(pg); ctx.close()

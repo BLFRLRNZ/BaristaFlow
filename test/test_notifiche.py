@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from mock import MOCK_TEMPLATE
+from archivio import ATTIVO, ponte_attivo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "test" / "screenshot"
@@ -42,7 +43,7 @@ SCRIPT_URL = G + "/macros/s/PROVA/exec"
 SUB = g("/__sub")
 g("/__now", at(2026, 11, 24, 10, 0))   # l'orologio di Google come quello della pagina
 SEED = json.loads((ROOT / "test" / "dati-test.json").read_text(encoding="utf-8"))
-SEED["impostazioni"] = {"generale": {"nome": "Bar di prova", "registrato": 1}}
+SEED["impostazioni"] = {"generale": {"nome": "Bar di prova", "registrato": 1}, "claude": ATTIVO}
 INIT = """
 if (!localStorage.getItem('barista-flow-v1')) localStorage.setItem('barista-flow-v1', %s);
 // iscrizione alle notifiche con le chiavi del telefono finto (il servizio push vero non è raggiungibile da qui)
@@ -59,6 +60,7 @@ if (!localStorage.getItem('barista-flow-v1')) localStorage.setItem('barista-flow
 def newpage(br, init, ua=None):
     ctx = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, timezone_id="Europe/Rome", locale="it-IT", has_touch=True, **({"user_agent": ua} if ua else {}))
     ctx.grant_permissions(["notifications", "clipboard-read", "clipboard-write"], origin=ORIGIN)
+    ponte_attivo(ctx)
     pg = ctx.new_page(); pg.clock.set_fixed_time("2026-11-24T10:00:00+01:00")
     pg.add_init_script(init)
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
@@ -82,16 +84,16 @@ with sync_playwright() as p:
     oggi = tiles(pg)
     sotto = sorted(T(r.locator("b").inner_text()) for r in pg.locator("#v-oggi .row", has_text="Sotto scorta").all())
 
-    # prima serve lo script di Google: lo si collega dalla card delle notifiche
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#notifiche")
-    check("collegalo prima" in card(pg), "senza script: la card spiega che serve collegarlo")
-    pg.locator("#notifiche .btn", has_text="Collega lo script di Google").click(); pg.wait_for_timeout(350)
+    # prima serve lo script del bar: le notifiche compaiono sotto di lui quando è collegato
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#script")
+    check(pg.locator("#notifiche").count() == 0 and "notifiche delle scadenze" in T(pg.locator("#script").inner_text()), "senza script: niente card delle notifiche, le spiega lo script del bar")
+    pg.locator("#script .btn", has_text="Collega lo script").click(); pg.wait_for_timeout(350)
     t = top(pg); t.locator("[data-act=posta-copia]").click(); toast(pg, "Script copiato")
     copiato = pg.evaluate("navigator.clipboard.readText()")
     check("var VERSIONE = 4;" in copiato and "__CHIAVE__" not in copiato, "lo script copiato dall'app è quello con le notifiche, con la chiave")
     g("/__script", copiato)   # incollato e pubblicato su Google
     t.locator("[data-k=url]").fill(SCRIPT_URL); t.locator("[data-act=save]").click()
-    toast(pg, "Posta collegata: fatture.bar@gmail.com"); pg.wait_for_timeout(400)
+    toast(pg, "Script del bar collegato: fatture.bar@gmail.com"); pg.wait_for_timeout(400)
     check(pg.locator("#notifiche .btn", has_text="Attiva le notifiche").count() == 1 and "dalle 08:00" in T(pg.locator("#notifiche select").evaluate("s => 'dalle ' + s.value")), "script collegato: si possono attivare, alle 08:00 di base")
     check(pg.locator("#notifiche input[type=checkbox]:checked").count() == 3, "scadenze, scorte e fatture scelte di base")
     shot(pg, "notifiche_attiva")
@@ -155,11 +157,12 @@ with sync_playwright() as p:
     check(pg.evaluate("location.hash") == "#acquisti", "il tocco sulla notifica porta alla pagina giusta")
 
     # preferenze e riepilogo aggiornati da soli
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#notifiche"); pg.wait_for_timeout(300)
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#notifiche"); pg.wait_for_timeout(300)
     pg.locator("#notifiche select").select_option("07:00"); toast(pg, "Salvato"); pg.wait_for_timeout(600)
     check(gs("notifiche")["ora"] == "07:00", "ora cambiata: lo script la usa dalla prossima notifica")
     pg.locator("#notifiche .chk", has_text="Articoli da riordinare").locator("input").uncheck(); pg.wait_for_timeout(800)
     check(gs("notifiche")["temi"]["scorte"] is False, "scorte tolte dalle notifiche")
+    pg.goto(URL + "#impostazioni/bar"); pg.wait_for_selector("#cfg-gg")   # i giorni di avviso sono in «Il tuo bar»
     pg.locator("#cfg-gg").fill("2"); pg.locator("#cfgForm button[type=submit]").click(); toast(pg, "Impostazioni salvate")
     pg.wait_for_timeout(5500)
     check(gs("stato")["giorni"] == 2, "cambiano i dati dell'app: dopo pochi secondi lo script ha il riepilogo nuovo")
@@ -169,6 +172,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(5500)
     stato = gs("stato"); nomi = lambda xs: sorted({x["n"] for x in xs})
     check({"Biscotti al burro", "Tartellette crema e nocciole"} <= set(nomi(stato.get("vetrina", []))) and not {"Biscotti al burro", "Tartellette crema e nocciole"} & set(nomi(stato["lotti"])), f"i lotti in vetrina vanno allo script a parte {nomi(stato.get('vetrina', []))}")
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#notifiche")
     check("Acqua naturale 0,5 l" not in nomi(stato["scorte"]) and "aggiorna lo script" not in card(pg), "la rivendita esce dalle scorte; lo script è aggiornato, nessun avviso")
     g("/__now", at(2026, 11, 26, 7, 5)); g("/__run?fn=controllo")
     note = g("/__state")["pushes"][-1]["note"]
@@ -195,19 +199,19 @@ with sync_playwright() as p:
     SEED2 = dict(SEED, impostazioni={**SEED["impostazioni"], "posta": {"url": SCRIPT_URL, "chiave": chiave, "casella": "fatture.bar@gmail.com"}})
     init2 = INIT.replace(json.dumps(json.dumps(SEED)), json.dumps(json.dumps(SEED2)))
     ctx, pg = newpage(br, init2, IPHONE)
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#notifiche"); pg.wait_for_timeout(400)
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#notifiche"); pg.wait_for_timeout(400)
     check("Aggiungi alla schermata Home" in card(pg) and pg.locator("#notifiche .btn").count() == 0, "iPhone in Safari: spiega di aggiungerla alla schermata Home")
     pg.locator("#notifiche").scroll_into_view_if_needed(); shot(pg, "notifiche_iphone")
     ctx.close()
     ctx, pg = newpage(br, init2 + "Object.defineProperty(navigator, 'standalone', {get: () => true});", IPHONE)
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#notifiche"); pg.wait_for_timeout(400)
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#notifiche"); pg.wait_for_timeout(400)
     check(pg.locator("#notifiche .btn", has_text="Attiva le notifiche").count() == 1, "iPhone dalla schermata Home: si possono attivare")
     ctx.close()
 
     # su claude.ai non c'è lo script: lo dice
     ctx, pg = newpage(br, MOCK_TEMPLATE.replace("__SEEDS__", json.dumps(SEED)).replace("__CAN__", "true").replace("__DBNULL__", "false"))
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#notifiche")
-    check("GitHub Pages" in card(pg) and pg.locator("#notifiche .btn").count() == 0, "versione su claude.ai: spiega da dove funzionano")
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#script")
+    check("GitHub Pages" in T(pg.locator("#script").inner_text()) and pg.locator("#notifiche").count() == 0, "versione su claude.ai: lo script del bar spiega da dove funziona, senza la card delle notifiche")
     ctx.close()
     br.close()
 app.shutdown(); fake.terminate()

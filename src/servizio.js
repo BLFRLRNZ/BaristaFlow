@@ -5,6 +5,12 @@
    promemoria in Oggi; limitato si fermano la lettura con Claude e le fatture dalla posta; sospeso l'app va in sola
    lettura, con i dati sempre visibili ed esportabili. Gli avvisi delle scadenze dei prodotti non si fermano mai. */
 const SERV = {busy: false, last: 0, timer: 0};
+/* L'attivazione: finita la prova con i dati di esempio, Barista Flow chiede l'indirizzo del servizio e il codice del bar
+   (Impostazioni → Servizio e collegamenti → Attivazione del servizio, o direttamente registrando il bar). Senza, l'app
+   resta in sola lettura come da sospesa: si vede tutto e si esporta, non si registra niente di nuovo. Vale solo dove il
+   ponte si raggiunge (l'app pubblicata sul sito): su claude.ai no. */
+const attivato = () => { const c = claudeCfg(); return !!(c && c.url && c.codice); };
+const daAttivare = () => claudeOk() && !attivato() && allLoaded() && !countSample() && (registered() || ownCount() > 0);
 const servCache = () => { try { const x = JSON.parse(lsGet('bf-servizio') || 'null'); return x && typeof x === 'object' && x.servizio ? x : null; } catch { return null; } };
 const servStato = () => (S.mode === 'local' && servCache()?.servizio.stato) || 'attivo';
 const servLimitato = () => servStato() !== 'attivo';   // limitato o sospeso
@@ -43,12 +49,12 @@ async function servCheck(force) {
     return 'rete';
   } finally { SERV.busy = false; bump(); }
 }
-function servApplica() {   // sospeso: sola lettura, come per chi non ha il permesso di scrivere
-  const sosp = servStato() === 'sospeso';
-  if (sosp && !S.ro) { S.ro = true; S.roServizio = true; }
-  else if (!sosp && S.roServizio) { S.ro = false; S.roServizio = false; }
+function servApplica(quieto) {   // sospeso o da attivare: sola lettura, come per chi non ha il permesso di scrivere
+  const blocca = servStato() === 'sospeso' || daAttivare();
+  if (blocca && !S.ro) { S.ro = true; S.roServizio = true; }
+  else if (!blocca && S.roServizio) { S.ro = false; S.roServizio = false; }
   document.body.classList.toggle('ro', S.ro);
-  bump();
+  if (!quieto) bump();   // da paint() si controlla soltanto: si sta già ridisegnando
 }
 function servBoot() {   // all'avvio vale subito l'ultima risposta; appena l'archivio è caricato si chiede al ponte
   servApplica();
@@ -84,15 +90,22 @@ function servMessaggio() {
       : s.giorni === 0 ? 'Il rinnovo va pagato oggi.' : `L’abbonamento è pagato fino al ${d(s.coperto)}.`} ${chi}`};
   return null;
 }
+// l'invito ad attivare il servizio: in cima a Oggi e alle Impostazioni
+function attivaBox() {
+  if (!daAttivare()) return '';
+  return `<div class="note serv bad attiva" role="status">${IC.alert}<span><b>Attiva il servizio per continuare</b> La prova è finita: per registrare acquisti, produzioni e lotti serve l’attivazione, con l’indirizzo e il codice che ti dà chi ti ha installato Barista Flow. Intanto puoi vedere ed esportare i tuoi dati.
+    <button type="button" class="btn sm pri" data-act="claude-setup">Attiva il servizio</button></span></div>`;
+}
 // in cima a Oggi: lo stato dell'abbonamento e gli avvisi di chi gestisce il servizio
 function servNote() {
+  if (daAttivare()) return attivaBox();
   const m = servMessaggio(), c = servCache(), letti = avvisiLetti();
   const av = (c && S.mode === 'local' ? c.avvisi : []).filter(a => !letti.includes(a.id));
   return (m ? `<div class="note serv ${m.tono}" role="status">${m.tono === 'bad' ? IC.alert : IC.clock}<span><b>${esc(m.t)}</b> ${esc(m.d)}${m.ancora
       ? ` <button type="button" class="lnk" data-act="serv-check" ${SERV.busy ? 'disabled' : ''}>${SERV.busy ? 'Controllo…' : 'Controlla di nuovo'}</button>` : ''}</span></div>` : '') +
     av.map(a => `<div class="note avviso${a.importante ? ' bad' : ''}">${a.importante ? IC.alert : IC.info}<span>${esc(a.testo)}</span><button type="button" class="iconbtn x" data-act="avviso-letto" data-id="${esc(a.id)}" aria-label="Ho letto, togli l’avviso">${IC.x}</button></div>`).join('');
 }
-// in Impostazioni → Lettura con Claude: una riga sull'abbonamento
+// in Impostazioni → Servizio e collegamenti → Attivazione del servizio: una riga sull'abbonamento
 function servRiga() {
   const c = servCache(); if (!c || S.mode !== 'local') return '';
   const s = c.servizio, m = servMessaggio(), quando = c.t ? ` Controllato ${fmtWhen(c.t)}.` : '';

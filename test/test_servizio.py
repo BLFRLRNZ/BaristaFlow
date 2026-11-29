@@ -1,9 +1,9 @@
 """Abbonamento nell'app del bar: all'avvio l'app chiede al ponte (con la sua versione) lo stato dell'abbonamento e gli avvisi
 di chi gestisce il servizio. In regola nessun avviso; in scadenza un promemoria; in ritardo un avviso con le date dei passi
-successivi; limitato si fermano la lettura con Claude e le fatture dalla posta (e scollegare non toglie il limite);
+successivi; limitato si fermano la lettura con Claude e le fatture dalla posta (e rimettere il codice non toglie il limite);
 sospeso l'app è in sola lettura, con i dati sempre esportabili e gli avvisi delle scadenze che continuano. Senza risposta
 dal ponte vale l'ultima; scelte a mano di chi gestisce; bar tolto dal ponte. Il ponte vero è provato da
-check_abbonamenti_gs.js: qui lo sostituisce un piccolo server con le stesse risposte."""
+check_abbonamenti_gs.js (repository Barista-administration-): qui lo sostituisce un piccolo server con le stesse risposte."""
 import functools, http.server, json, pathlib, re, socket, sys, threading, uuid
 from urllib.parse import urlparse, parse_qs
 from PIL import Image
@@ -143,8 +143,8 @@ with sync_playwright() as p:
     c = cache(pg)
     check(c and c["servizio"]["stato"] == "attivo" and c["servizio"]["coperto"] == "2026-12-31" and c["contatto"] == CONTATTO and c["t"] == ORA, "la risposta resta in questo browser")
     check(nota(pg) == "" and not pg.locator("#v-oggi .note.avviso").count(), "in regola: in Oggi nessun avviso")
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#claude")
-    check("Abbonamento in regola fino al 31 dicembre. Controllato oggi alle 10:00." in T(pg.locator("#claude").inner_text()), "Impostazioni → Lettura con Claude: in regola fino al 31 dicembre")
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#attivazione")
+    check("Abbonamento in regola fino al 31 dicembre. Controllato oggi alle 10:00." in T(pg.locator("#attivazione").inner_text()), "Impostazioni → Servizio e collegamenti → Attivazione: in regola fino al 31 dicembre")
     check(any("get" in x for x in STATE["posta"]), "in regola la posta si controlla")
 
     # 2. gli avvisi di chi gestisce il servizio
@@ -203,28 +203,26 @@ with sync_playwright() as p:
     pg.screenshot(path=str(DIR / "03-limitato.png"), style=SENZA_TOAST)
     sh = acquisto(pg)
     check(sh.locator("input[data-file=etichetta]").count() == 0 and sh.locator("[data-act=save]").count() == 1, "negli acquisti niente «Leggi l’etichetta», ma si registrano")
-    close_all(pg); pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#posta")
+    close_all(pg); pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#posta")
     check("Ferma finché il servizio di Barista Flow non torna attivo" in T(pg.locator("#posta").inner_text()) and pg.locator("#posta [data-act=posta-sync]").is_disabled()
           and not pg.locator("#posta [data-act=fe-import]").count(), "Fatture dalla posta: ferma, «Controlla adesso» spento, la fattura in coda aspetta")
-    check("Abbonamento scaduto" in T(pg.locator("#claude").inner_text()), "Lettura con Claude: lo stato dell’abbonamento")
-    via_toast(pg); pg.locator("#claude [data-act=claude-prova]").click(); pg.wait_for_timeout(700)
+    check("Abbonamento scaduto" in T(pg.locator("#attivazione").inner_text()), "Attivazione del servizio: lo stato dell’abbonamento")
+    via_toast(pg); pg.locator("#attivazione [data-act=claude-prova]").click(); pg.wait_for_timeout(700)
     check(toast(pg) == "La lettura con Claude è ferma per questo bar: trovi i dettagli in Oggi.", f"«Prova il collegamento» non dice «a posto» ({toast(pg)})")
 
-    # 7. scollegare la lettura non toglie il limite; ricollegandola l'app lo ridice
-    pg.locator("#claude [data-act=claude-off]").click(); pg.wait_for_timeout(300); pg.locator('.sheet-wrap [data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(500)
-    check(not store(pg)["impostazioni"].get("claude") and stato(pg) == "limitato", "scollegata la lettura, l’abbonamento resta limitato")
+    # 7. niente «Scollega»; rimettendo il codice il limite resta, e l'app lo ridice
+    check(pg.locator("#attivazione .btn", has_text="Scollega").count() == 0, "con l'attivazione obbligatoria non si scollega")
+    pg.locator("#attivazione [data-act=claude-setup]").click(); pg.wait_for_timeout(300); t = top(pg)
+    t.locator("[data-k=url]").fill(PONTE); t.locator("[data-k=codice]").fill(CODICE); t.locator("[data-act=save]").click(); pg.wait_for_timeout(800)
+    check(toast(pg) == "Attivato, ma per questo bar il servizio è fermo: trovi i dettagli in Oggi." and stato(pg) == "limitato", f"rimesso il codice: dice che il servizio è fermo ({toast(pg)})")
     pg.goto(URL + "#oggi"); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(200)
     check(nota(pg).startswith("Abbonamento scaduto"), "e in Oggi l’avviso resta")
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#claude"); via_toast(pg)
-    pg.locator("#claude [data-act=claude-setup]").click(); pg.wait_for_timeout(300); t = top(pg)
-    t.locator("[data-k=url]").fill(PONTE); t.locator("[data-k=codice]").fill(CODICE); t.locator("[data-act=save]").click(); pg.wait_for_timeout(800)
-    check(toast(pg) == "Collegata, ma la lettura con Claude è ferma per questo bar: trovi i dettagli in Oggi.", f"ricollegata: dice che la lettura è ferma ({toast(pg)})")
 
     # 8. il bar paga, chi gestisce registra il pagamento: «Controlla di nuovo»
     pg.goto(URL + "#oggi"); pg.wait_for_selector("#v-oggi .note.serv")
     STATE["servizio"] = REGOLA
     check(ricontrolla(pg) == "Abbonamento in regola." and nota(pg) == "", "«Controlla di nuovo»: in regola, l’avviso sparisce")
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#posta")
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#posta")
     check(pg.locator("#posta [data-act=fe-import]").count() == 1 and not pg.locator("#posta [data-act=posta-sync]").is_disabled(), "e la posta riparte, con la fattura che aspettava")
 
     # 8b. un modulo aperto prima della sospensione non salva dopo
@@ -249,14 +247,15 @@ with sync_playwright() as p:
     via_toast(pg); act(pg, "new-doc")
     check(toast(pg) == "Barista Flow è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati." and not pg.locator(".sheet-wrap").count(), f"un pulsante per scrivere spiega perché non si può ({toast(pg)})")
     prima = len(store(pg)["fornitori"])
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni")
+    pg.goto(URL + "#impostazioni/dati"); pg.wait_for_selector("#v-impostazioni[data-sez=dati]")
     with pg.expect_download() as dl: pg.locator("[data-act=dl-backup]").first.click()
     d = dl.value; dati = json.loads(pathlib.Path(d.path()).read_text(encoding="utf-8"))
     check(d.suggested_filename == "Backup Barista Flow 2026-11-24.json" and len(dati["dati"]["fornitori"]) == prima, "il backup si scarica con tutti i dati")
-    cl = T(pg.locator("#claude").inner_text())
-    check("Barista Flow è in sola lettura" in cl and "Controllato oggi alle 10:00." in cl and pg.locator("#claude [data-act=serv-check]").count() == 1 and not pg.locator("#claude [data-act=claude-off]").count(),
-          "Lettura con Claude: lo stato, «Controlla l’abbonamento» e niente «Scollega»")
-    pg.locator("#claude").scroll_into_view_if_needed(); pg.screenshot(path=str(DIR / "05-sospeso-impostazioni.png"), style=SENZA_TOAST)
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#attivazione")
+    cl = T(pg.locator("#attivazione").inner_text())
+    check("Barista Flow è in sola lettura" in cl and "Controllato oggi alle 10:00." in cl and pg.locator("#attivazione [data-act=serv-check]").count() == 1 and pg.locator("#attivazione [data-act=claude-setup]").count() == 1,
+          "Attivazione del servizio: lo stato, «Controlla l’abbonamento» e «Cambia codice»")
+    pg.locator("#attivazione").scroll_into_view_if_needed(); pg.screenshot(path=str(DIR / "05-sospeso-impostazioni.png"), style=SENZA_TOAST)
     pg.goto(URL + "#banco"); pg.wait_for_selector("#v-banco")
     check("L’abbonamento è sospeso: puoi guardare i prodotti, ma non registrare vendite." in T(pg.locator("#v-banco").inner_text()) and not pg.locator("#v-banco .bk-side").count(), "al Banco: si guardano i prodotti, non si vende")
     # gli avvisi delle scadenze: con lo stato da mandare cambiato (qui: tolta l'impronta dell'ultimo invio), l'app lo manda anche da sospesa
@@ -283,13 +282,13 @@ with sync_playwright() as p:
     # 12. chi gestisce cambia il codice del bar sospeso: la sospensione resta finché il bar non mette il codice nuovo
     STATE["servizio"] = SOSPESO; ricarica(pg); check(ro(pg), "di nuovo sospeso")
     STATE["codici"] = {CODICE2}
-    check(ricontrolla(pg) == "Il codice del bar non è riconosciuto: controllalo in Impostazioni → Lettura con Claude." and ro(pg) and nota(pg).startswith("Barista Flow è in sola lettura"),
+    check(ricontrolla(pg) == "Il codice del bar non è riconosciuto: controllalo in Impostazioni → Servizio e collegamenti." and ro(pg) and nota(pg).startswith("Barista Flow è in sola lettura"),
           "codice vecchio non più valido: la sospensione non si toglie")
     STATE["servizio"] = REGOLA
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#claude"); via_toast(pg)
-    pg.locator("#claude [data-act=claude-setup]").click(); pg.wait_for_timeout(300); t = top(pg)
+    pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#attivazione"); via_toast(pg)
+    pg.locator("#attivazione [data-act=claude-setup]").click(); pg.wait_for_timeout(300); t = top(pg)
     t.locator("[data-k=codice]").fill(CODICE2); t.locator("[data-act=save]").click(); pg.wait_for_timeout(800)
-    check(toast(pg) == "Lettura con Claude collegata: Bar di prova, 197 foto disponibili questo mese" and not ro(pg) and store(pg)["impostazioni"]["claude"]["codice"] == CODICE2,
+    check(toast(pg) == "Servizio attivo: Bar di prova, 197 foto disponibili questo mese" and not ro(pg) and store(pg)["impostazioni"]["claude"]["codice"] == CODICE2,
           f"da sospeso si mette il codice nuovo: in regola, l’app torna libera ({toast(pg)})")
     # chi gestisce toglie il bar: i promemoria spariscono
     STATE["servizio"] = RITARDO; ricarica(pg); check(nota(pg).startswith("Abbonamento da rinnovare"), "in ritardo con il codice nuovo")

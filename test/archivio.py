@@ -42,3 +42,21 @@ def archivio_js(expr):
 def scrivi(pg, raccolta, id, doc):
     """cambia (o con None cancella) un documento direttamente nell'archivio: l'app lo vede quando si ricarica"""
     return pg.evaluate(SCRIVI, [raccolta, id, doc])
+
+
+# Il servizio attivo, come lo lascia l'attivazione (Impostazioni → Servizio e collegamenti): fuori da claude.ai, un bar
+# registrato senza attivazione va in sola lettura. Le prove che non parlano del servizio lo seminano attivo, e
+# ponte_attivo() risponde al posto del ponte vero: servizio attivo, senza abbonamento.
+import json as _json, re as _re
+PONTE_PROVA = "https://script.google.com/macros/s/AKfycbATTIVOprova0123456789/exec"
+ATTIVO = {"url": PONTE_PROVA, "codice": "BF-PROV-A000", "bar": "Bar di prova", "tetto": 200, "rimaste": 200}
+
+
+def ponte_attivo(ctx, bar="Bar di prova", servizio=None):
+    """servizio: un dizionario che la prova può cambiare a metà (per esempio {"stato": "sospeso", "fase": "sospeso"})"""
+    serv = servizio if servizio is not None else {"stato": "attivo", "fase": "libero"}
+    def rispondi(r):
+        risposta = {"ok": True, "bar": bar, "tetto": 200, "usate": 0, "rimaste": 200, "versione": 4, "lettura": serv.get("stato") == "attivo",
+                    "servizio": dict(serv), "avvisi": [], "contatto": ""}
+        r.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=_json.dumps(risposta))
+    ctx.route(_re.compile(r"^" + _re.escape(PONTE_PROVA)), rispondi)

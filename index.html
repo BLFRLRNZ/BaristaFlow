@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="73bb840ac9f8">
+<meta name="barista-versione" content="147f0b355894">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -251,6 +251,8 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .note.bad{background:var(--redbg);color:var(--red);box-shadow:none}
 .note.ok{background:var(--goodbg);color:var(--good);box-shadow:none}.note.ok b{color:inherit;font-weight:650}
 .note .btn.sm{display:inline-flex;margin:8px 0 0;color:var(--ink);vertical-align:middle}
+.note .btn.sm.pri{color:var(--onpri)}
+.note.attiva .btn{display:flex;width:max-content;margin-top:12px}
 .collega-modo{margin:2px 0 6px}
 .qr{margin:12px auto;padding:10px;max-width:300px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--edge)}
 .qr svg{display:block;width:100%;height:auto}
@@ -508,6 +510,19 @@ i.k.c1{background:var(--s2)}i.k.c2{background:var(--s3)}
 
 /* impostazioni */
 .setgrp{margin:0 0 24px}
+/* Impostazioni: l'indice delle sezioni e le pagine con «‹ Impostazioni» per tornare */
+.setidx{margin:0 0 28px}
+a.row{text-decoration:none}
+a.row::after{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 0;border-top:1.5px solid var(--ink3);border-right:1.5px solid var(--ink3);transform:rotate(45deg)}
+a.row:hover{background:color-mix(in srgb,var(--ink) 2.5%,transparent)}
+.av.tint{background:var(--pritint);color:var(--pri)}
+.indietro{display:inline-flex;align-items:center;gap:2px;margin:0 0 10px -6px;padding:4px 8px 4px 2px;border-radius:10px;color:var(--ink2);font-size:15px;font-weight:550;text-decoration:none}
+.indietro:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.indietro svg.i{width:20px;height:20px}
+.setlead{margin:-8px 4px 20px;max-width:62ch;font-size:15px;line-height:1.5}
+.setsub{margin:30px 4px 12px;font:600 17px/1.3 var(--f);letter-spacing:-.01em;color:var(--ink)}
+.setabout{margin-top:8px}
+@media(min-width:960px){#v-impostazioni{max-width:760px}}
 .setgrp>h2{margin:0 4px 10px;font:550 13.5px/1.3 var(--f);color:var(--ink2)}
 .setgrp .card{padding:16px}
 .about{display:flex;align-items:center;gap:12px;color:var(--ink2);font-size:14px}
@@ -793,6 +808,9 @@ const IC = {
   banco: svg('<path d="M3.5 12.5h17M5 12.5V20h14v-7.5M5 16.2h14"/><path d="M8.6 5.8h5.6v1.7a2.8 2.8 0 0 1-5.6 0z"/><path d="M14.2 6.4h.9a1.2 1.2 0 0 1 0 2.4h-1.1"/>'),
   thermo: svg('<path d="M10 13.8V5.5a2 2 0 1 1 4 0v8.3a4 4 0 1 1-4 0z"/><path d="M12 9.5v7"/>'),
   clean: svg('<path d="M11 3.5l1.7 4.3 4.3 1.7-4.3 1.7L11 15.5l-1.7-4.3L5 9.5l4.3-1.7z"/><path d="M17.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'),
+  link: svg('<path d="M10.2 13.8a4 4 0 0 0 5.66 0l3.3-3.3a4 4 0 0 0-5.66-5.66l-1.2 1.2"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-3.3 3.3a4 4 0 0 0 5.66 5.66l1.2-1.2"/>'),
+  db: svg('<ellipse cx="12" cy="6" rx="7" ry="2.7"/><path d="M5 6v12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7V6M5 12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7"/>'),
+  tema: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>'),
   reg: svg('<path d="M9 5H7.2a1.7 1.7 0 0 0-1.7 1.7v12.6A1.7 1.7 0 0 0 7.2 21h9.6a1.7 1.7 0 0 0 1.7-1.7V6.7A1.7 1.7 0 0 0 16.8 5H15"/><rect x="9" y="3.2" width="6" height="3.6" rx="1"/><path d="m9 13.8 2.1 2.1 4-4.3"/>')
 };
 const LOGO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0"/><path d="M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="#d4b47c"/></svg>`;
@@ -1478,11 +1496,16 @@ const perU = u => u === 'pz' ? 'al pezzo' : u === 'l' ? 'al litro' : 'al kg';
 let raf = 0;
 function bump() { S.ver++; schedule(); notifSoon(); }
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
-function paint() { renderChrome(); renderMain(); refreshSheets(); }
+function paint() { servApplica(true); renderChrome(); renderMain(); refreshSheets(); }   // prima, se l'attivazione serve o non serve più
 const VIEWS = {oggi: vOggi, banco: vBanco, produzione: vProduzione, schede: vSchede, magazzino: vMagazzino, acquisti: vAcquisti, prezzi: vPrezzi, fornitori: vFornitori, impostazioni: vImpostazioni, haccp: vHaccp};
 const TITOLI = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: "Prezzi d'acquisto", fornitori: 'Fornitori', impostazioni: 'Impostazioni', haccp: 'Registro HACCP'};
 const TAB = {schede: 'produzione', prezzi: 'acquisti', fornitori: 'acquisti'};
-const route = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'oggi'; };
+const route = () => { const h = location.hash.slice(1).split('/')[0]; return VIEWS[h] ? h : 'oggi'; };
+/* le sezioni delle Impostazioni: #impostazioni è l'indice, #impostazioni/servizio una sezione */
+const SEZ_SET = {
+  bar: ['Il tuo bar', IC.shop], lotti: ['Codice dei lotti', IC.tag], haccp: ['Registro HACCP', IC.reg],
+  servizio: ['Servizio e collegamenti', IC.link], dati: ['Dati e backup', IC.db], aspetto: ['Aspetto', IC.tema]};
+const setSez = () => { const m = /^#impostazioni\/([a-z]+)$/.exec(location.hash); return m && SEZ_SET[m[1]] ? m[1] : ''; };
 
 function renderChrome() {
   // il registro HACCP ha la sua sezione quando è attivo; spento, si apre da Impostazioni
@@ -1493,11 +1516,11 @@ function renderChrome() {
   const cl = $('#cfgLink'); if (tab === 'impostazioni') cl.setAttribute('aria-current', 'page'); else cl.removeAttribute('aria-current');
   const sub = cfg().nome || 'Banco e laboratorio';
   $('#bizName').textContent = sub; $('#bizName2').textContent = sub;
-  $('#tbTitle').textContent = TITOLI[r];
+  $('#tbTitle').textContent = r === 'impostazioni' && setSez() ? SEZ_SET[setSez()][0] : TITOLI[r];
   const sy = $('#sync'); let t = '', w = false;
   if (S.mode === 'local') {
     if (ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato') { t = 'Non salva'; w = true; }
-    else if (S.roServizio) { t = 'Sola lettura'; w = true; }   // abbonamento sospeso: si vede da ogni pagina
+    else if (S.roServizio) { t = daAttivare() ? 'Da attivare' : 'Sola lettura'; w = true; }   // abbonamento sospeso o servizio da attivare: si vede da ogni pagina
     else if (ARCHIVIO.pieno) { t = 'Spazio finito'; w = true; }
     else if (sincroOn()) { if (SINC.busy) t = 'Sincronizzo…'; else if (sincCfg().errore) { t = 'Non sincronizzato'; w = true; } else t = sincCfg().ultima ? 'Sincronizzato' : 'Da sincronizzare'; }
     else t = 'Sul dispositivo';
@@ -1644,7 +1667,7 @@ function vBenvenuto() {
     ${modeNote()}
     <div class="wl-opts">
       <button type="button" class="qa main" data-act="load-sample"><span class="ti">${IC.chef}</span><span><b>Esplora con i dati di esempio</b><br><span>Un bar già avviato: quattro settimane di produzioni, acquisti e vendite, diciotto mesi di prezzi. Prova tutto liberamente.</span></span></button>
-      <button type="button" class="qa" data-act="register"><span class="ti">${IC.shop}</span><span><b>Registra il tuo bar</b><br><span>Parti subito con i tuoi dati: fornitori, merce in magazzino, schede tecniche.</span></span></button>
+      <button type="button" class="qa" data-act="register"><span class="ti">${IC.shop}</span><span><b>Registra il tuo bar</b><br><span>Parti subito con i tuoi dati: fornitori, merce in magazzino, schede tecniche.${claudeOk() ? ' Serve il codice di attivazione che ti dà chi ti installa Barista Flow.' : ''}</span></span></button>
       ${postaOk() ? `<button type="button" class="qa" data-act="collega-incolla"><span class="ti">${IC.mail}</span><span><b>Collega a un bar già avviato</b><br><span>Barista Flow c’è già su un altro dispositivo del bar: inquadra il suo QR o incolla il suo link.</span></span></button>` : ''}
     </div>
     <p class="hint wl-hint">Quando registri il bar, i dati di esempio e le prove che hai fatto vengono cancellati.</p></section>`;
@@ -1945,7 +1968,7 @@ const archivioBloccato = () => `<p class="note warn" id="archivio-bloccato">${IC
 const archivioPieno = () => `<p class="note warn" id="archivio-pieno">${IC.alert}<span>${ARCHIVIO.tipo === 'idb' ? 'Lo spazio su questo dispositivo è finito: le ultime modifiche non sono state salvate. Libera spazio (foto, video, app che non usi) e rifalle.' : 'L’archivio del browser è pieno (tiene al massimo 5 MB): le ultime modifiche non sono state salvate. Esporta un backup ed elimina dati vecchi.'}</span></p>`;
 function safariNota() {
   const r = rischioSafari();
-  if (r === 'ios') return `Su iPhone e iPad usa l’app dalla schermata Home: nel browser, se non la apri per 7 giorni, i dati si possono cancellare. Tocca Condividi, poi «Aggiungi alla schermata Home».${!ownCount() ? '' : sincroOn() ? ' L’app sulla schermata Home parte vuota: lì incolla in Impostazioni → Fatture dalla posta → Collega la posta il link di «Collega un altro dispositivo», e i dati arrivano da soli.' : ' L’app sulla schermata Home parte vuota: esporta un backup qui e importalo lì, da Impostazioni.'}`;
+  if (r === 'ios') return `Su iPhone e iPad usa l’app dalla schermata Home: nel browser, se non la apri per 7 giorni, i dati si possono cancellare. Tocca Condividi, poi «Aggiungi alla schermata Home».${!ownCount() ? '' : sincroOn() ? ' L’app sulla schermata Home parte vuota: lì incolla in Impostazioni → Servizio e collegamenti → Collega lo script il link di «Collega un altro dispositivo», e i dati arrivano da soli.' : ' L’app sulla schermata Home parte vuota: esporta un backup qui e importalo lì, da Impostazioni.'}`;
   if (r === 'mac') return 'In Safari, se non apri l’app per 7 giorni, i dati si possono cancellare: sul computer usala con Chrome o Edge (i dati li porti con un backup), oppure aprila almeno una volta alla settimana.';
   return '';
 }
@@ -1968,52 +1991,90 @@ function archivioCard() {
       : p === false ? `<p class="muted" id="archivio-protetto">Non ancora protetto: se lo spazio sul dispositivo finisce, il browser potrebbe cancellarlo.</p><div class="acts"><button type="button" class="btn w" data-act="archivio-proteggi">Proteggi l’archivio</button></div>` : ''}
     <p class="hint" style="margin-top:10px">${sincroOn() ? 'Ogni dispositivo ha il suo archivio: le modifiche arrivano agli altri con «Dispositivi del bar».' : 'Ogni dispositivo ha il suo archivio: per avere gli stessi dati su un altro telefono o computer attiva «Dispositivi del bar», oppure usa il backup qui sotto.'}</p>${end}`;
 }
-function vImpostazioni() {
-  const c = cfg(), n = countSample(), reg = registered();
-  const where = S.mode === 'cloud' ? 'I dati sono salvati nell’archivio di questa pagina su claude.ai e si vedono da ogni dispositivo con cui la apri.'
+function impDove() {
+  return S.mode === 'cloud' ? 'I dati sono salvati nell’archivio di questa pagina su claude.ai e si vedono da ogni dispositivo con cui la apri.'
     : S.mode === 'local' ? (ARCHIVIO.tipo === 'errore' ? 'L’archivio di questo dispositivo non si è aperto: quello che inserisci ora non viene salvato.'
       : ARCHIVIO.tipo === 'bloccato' ? 'Questo browser non lascia salvare dati: quello che inserisci si perde quando chiudi l’app.' : 'I dati sono salvati su questo dispositivo: esporta ogni tanto un backup.')
     : 'In questa vista i dati non vengono salvati.';
-  const dis = S.ro ? 'disabled' : '';
-  const prova = n ? `<div class="setgrp"><h2>Prova con i dati di esempio</h2><div class="card"><p>Stai usando ${n} elementi di esempio: un bar con quattro settimane di produzioni, acquisti e vendite e diciotto mesi di prezzi. ${reg ? 'Quando vuoi, cancellali per lavorare solo con i tuoi dati.' : 'Quando registri il tuo bar vengono cancellati, insieme a quello che hai inserito durante la prova.'}</p>
-      <div class="acts">${reg ? '<button type="button" class="btn dan w" data-act="register">Cancella gli esempi</button>' : ''}<button type="button" class="btn w" data-act="reset-sample">Riporta gli esempi a oggi</button></div>
-      <p class="hint" style="margin-top:10px">«Riporta gli esempi a oggi» rimette tutto come all'inizio, con scadenze e consegne aggiornate alla data di oggi.</p></div></div>` : '';
+}
+// una riga per sezione, sotto il titolo nell'indice: com'è messa adesso
+function impRiassunto(k) {
+  const c = cfg();
+  if (k === 'bar') return registered() ? [c.nome, c.vendite ? 'scarico al Banco' : 'solo scadenze'].filter(Boolean).join(' · ') : countSample() ? 'In prova con i dati di esempio: da registrare' : 'Da registrare';
+  if (k === 'lotti') { const x = lotRicEsempio(); return `Prossimo lotto: ${lotCode(x.r, today(), c.lotti)}`; }
+  if (k === 'haccp') { const h = hcfg(); return !h ? 'Non impostato' : `${hcOn() ? 'Attivo' : 'Spento'}${h.ditta ? ' · ' + h.ditta : ''}`; }
+  if (k === 'servizio') {
+    if (!claudeOk()) return 'Si collegano dall’app pubblicata sul tuo sito';
+    const a = claudeCfg(), st = servStato();
+    const serv = !attivato() ? 'Servizio da attivare' : st === 'sospeso' ? 'Servizio sospeso' : st === 'limitato' ? 'Servizio limitato' : `Servizio attivo${a.bar ? ' per ' + a.bar : ''}`;
+    return `${serv} · ${postaOn() ? 'script del bar collegato' : 'script del bar da collegare'}`;
+  }
+  if (k === 'dati') {
+    if (S.mode !== 'local') return S.mode === 'cloud' ? 'Archivio su claude.ai · backup ed esportazioni' : 'Backup ed esportazioni';
+    const n = COLS.reduce((t, x) => t + S.data[x].size, 0);
+    return `${n ? `${NF.format(n)} ${n === 1 ? 'elemento' : 'elementi'} su questo dispositivo` : 'Archivio vuoto'}${sincroOn() ? ' · dispositivi del bar sincronizzati' : ''}`;
+  }
+  if (k === 'aspetto') return `Tema ${(TEMI.find(t => t[0] === temaScelto()) || TEMI[0])[1].toLowerCase()}`;
+  return '';
+}
+const SEZ_VISTE = {bar: impBar, lotti: impLotti, haccp: () => haccpSetCard(), servizio: impServizio, dati: impDati, aspetto: () => temaCard()};
+function vImpostazioni() {
+  const z = setSez();
+  if (z) return `<section id="v-impostazioni" data-sez="${z}"><div class="ph"><div><a class="indietro" href="#impostazioni">${IC.left}<span>Impostazioni</span></a><h1>${SEZ_SET[z][0]}</h1></div></div>
+    ${SEZ_VISTE[z]()}</section>`;
+  const righe = Object.entries(SEZ_SET).map(([k, [t, ic]]) => `<a class="row" href="#impostazioni/${k}" data-sez="${k}">${av(ic, k === 'servizio' && daAttivare() ? 'red' : 'tint')}<span class="m"><b>${t}</b><span>${esc(impRiassunto(k))}</span></span></a>`).join('');
+  return `<section id="v-impostazioni"><div class="ph"><div><h1>Impostazioni</h1><p>${esc(impDove())}</p></div></div>
+    ${attivaBox()}
+    <nav class="list setidx" aria-label="Sezioni delle impostazioni">${righe}</nav>
+    <div class="setgrp setabout"><div class="about"><span class="logo">${LOGO}</span><span><b>Barista Flow</b><br>Schede tecniche, lotti, scadenze, giacenze e prezzi.</span></div></div></section>`;
+}
+// Il tuo bar: nome, indirizzo e partita IVA, vendite, avvisi e calcoli; si salvano insieme
+function impBar() {
+  const c = cfg(), n = countSample(), reg = registered(), dis = S.ro ? 'disabled' : '';
   const bar = n && !reg
-    ? `<div class="setgrp"><h2>Il tuo bar</h2><div class="card regbox"><p>Non hai ancora registrato il bar. Con la registrazione nome, indirizzo e partita IVA compaiono nell'app e sulle schede che stampi, e i dati di esempio vengono cancellati.</p><button type="button" class="btn pri w" data-act="register">Registra il tuo bar</button></div></div>`
-    : `<div class="setgrp"><h2>Il tuo bar</h2><div class="card">
+    ? `<div class="setgrp"><h2>Il bar</h2><div class="card regbox"><p>Non hai ancora registrato il bar. Con la registrazione nome, indirizzo e partita IVA compaiono nell'app e sulle schede che stampi, e i dati di esempio vengono cancellati.${claudeOk() && !attivato() ? ' Per registrarlo serve il codice di attivazione che ti dà chi ti ha installato Barista Flow.' : ''}</p><button type="button" class="btn pri w" data-act="register">Registra il tuo bar</button></div></div>`
+    : `<div class="setgrp"><h2>Il bar</h2><div class="card">
       <label class="fld"><span>Nome del bar</span><input type="text" id="cfg-nome" name="nome" value="${esc(c.nome)}" placeholder="Es. Bar Centrale" ${dis}></label>
       <label class="fld"><span>Indirizzo</span><input type="text" id="cfg-ind" name="indirizzo" value="${esc(c.indirizzo)}" placeholder="Es. Via Roma 1, Cittanova" ${dis}></label>
       <label class="fld"><span>Partita IVA</span><input type="text" id="cfg-piva" name="piva" value="${esc(c.piva)}" inputmode="numeric" ${dis}></label>
       <p class="hint" style="margin:-4px 0 0">Compaiono in alto nell'app e sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.</p></div></div>`;
-  return `<section id="v-impostazioni"><div class="ph"><div><h1>Impostazioni</h1><p>${esc(where)}</p></div></div>
-    ${prova}
-    <form id="cfgForm">${bar}
+  return `<form id="cfgForm">${bar}
     <div class="setgrp"><h2>Vendite</h2><div class="card">
       <div class="opts" role="radiogroup" aria-label="Scarico delle vendite">
         <label class="opt"><input type="radio" name="vendite" value="banco" ${c.vendite ? 'checked' : ''} ${dis}><span><b>Scarico al Banco</b><small>Dopo lo scontrino fiscale si batte lo scontrino interno al Banco e i prodotti venduti escono dal magazzino.</small></span></label>
         <label class="opt"><input type="radio" name="vendite" value="scadenze" ${c.vendite ? '' : 'checked'} ${dis}><span><b>Solo scadenze</b><small>Il Banco si spegne. Dei lotti di produzione si seguono solo le scadenze: l’avviso prima, poi vanno in archivio. La rivendita resta negli acquisti e nei prezzi, senza giacenza. Le materie prime si scaricano sempre con le produzioni.</small></span></label>
       </div>
       <p class="hint" id="cfg-ven-nota" hidden>Premi «Salva impostazioni» qui sotto per applicare la scelta.</p></div></div>
-    ${lotCard(c, dis)}
     <div class="setgrp"><h2>Avvisi e calcoli</h2><div class="card">
       <div class="g2"><label class="fld"><span>Avviso scadenze (giorni prima)</span><input type="text" id="cfg-gg" name="giorniAvviso" inputmode="numeric" value="${esc(c.giorniAvviso)}" ${dis}></label>
       <label class="fld"><span>Segnala rincari oltre (%)</span><input type="text" id="cfg-sr" name="sogliaRincaro" inputmode="decimal" value="${esc(fmtIn(c.sogliaRincaro))}" ${dis}></label></div>
       <div class="g2"><label class="fld"><span>IVA sulle vendite (%)</span><input type="text" id="cfg-iva" name="iva" inputmode="decimal" value="${esc(fmtIn(c.iva))}" ${dis}></label></div>
-      <p class="hint" style="margin:-4px 0 14px">L'IVA serve solo a calcolare il food cost sul prezzo di vendita. In «Oggi» compare un avviso quando un prodotto comprato negli ultimi 30 giorni costa più della soglia rispetto all'acquisto precedente.</p>
-      <button type="submit" class="btn pri w">Salva impostazioni</button>
-    </div></div></form>
-    ${haccpSetCard()}
-    ${temaCard()}
-    ${postaCard()}
-    ${claudeCard()}
-    ${notifCard()}
-    ${sincroCard()}
+      <p class="hint" style="margin:-4px 0 0">L'IVA serve solo a calcolare il food cost sul prezzo di vendita. In «Oggi» compare un avviso quando un prodotto comprato negli ultimi 30 giorni costa più della soglia rispetto all'acquisto precedente.</p>
+    </div></div>
+    ${S.ro ? '' : '<button type="submit" class="btn pri w">Salva impostazioni</button>'}</form>`;
+}
+function impLotti() {
+  const c = cfg(), dis = S.ro ? 'disabled' : '';
+  return `<form id="cfgForm">${lotCard(c, dis)}${S.ro ? '' : '<button type="submit" class="btn pri w">Salva impostazioni</button>'}</form>`;
+}
+// Servizio e collegamenti: l'attivazione (il ponte di chi gestisce il servizio) e lo script di Google del bar, con quello che fa
+function impServizio() {
+  const fa = postaOn() ? `${postaCard()}${notifCard()}${sincroCard()}` : '';
+  return `<p class="muted setlead">Due collegamenti soltanto: l’attivazione, con l’indirizzo e il codice che ti dà chi ti ha installato Barista Flow, e lo script di Google del bar, che porta le fatture dalla posta, manda le notifiche e tiene insieme i dispositivi.</p>
+    ${claudeCard()}${scriptCard()}${fa ? `<h2 class="setsub">Cosa fa lo script</h2>${fa}` : ''}`;
+}
+function impDati() {
+  const n = countSample(), reg = registered();
+  const prova = n ? `<div class="setgrp"><h2>Prova con i dati di esempio</h2><div class="card"><p>Stai usando ${n} elementi di esempio: un bar con quattro settimane di produzioni, acquisti e vendite e diciotto mesi di prezzi. ${reg ? 'Quando vuoi, cancellali per lavorare solo con i tuoi dati.' : 'Quando registri il tuo bar vengono cancellati, insieme a quello che hai inserito durante la prova.'}</p>
+      ${S.ro ? '' : `<div class="acts">${reg ? '<button type="button" class="btn dan w" data-act="register">Cancella gli esempi</button>' : ''}<button type="button" class="btn w" data-act="reset-sample">Riporta gli esempi a oggi</button></div>
+      <p class="hint" style="margin-top:10px">«Riporta gli esempi a oggi» rimette tutto come all'inizio, con scadenze e consegne aggiornate alla data di oggi.</p>`}</div></div>` : '';
+  return `<p class="muted setlead">${esc(impDove())}</p>
+    ${prova}
     ${archivioCard()}
     <div class="setgrp"><h2>Backup ed esportazioni</h2><div class="card"><p class="muted">Il backup contiene tutto: schede, acquisti, lotti, movimenti. Serve anche per spostare i dati su un altro dispositivo o sistema.</p>
       <div class="acts"><button type="button" class="btn dl" data-act="dl-backup">${IC.down}Esporta backup</button><label class="btn w">Importa backup<input type="file" accept="application/json,.json" data-file="import"></label><button type="button" class="btn dl" data-act="dl-csv">${IC.down}Giacenze in CSV</button></div>
       ${S.mode !== 'local' && !S.downloads ? '<p class="hint" style="margin-top:10px">Il download dei file non è disponibile in questa vista.</p>' : ''}</div></div>
-    ${!n && !ownCount() && !S.ro ? `<div class="setgrp"><h2>Dati di esempio</h2><div class="card"><p>L'archivio è vuoto: puoi riempirlo con un bar di esempio per provare tutte le funzioni. ${reg ? 'Lo cancelli quando vuoi.' : 'Si cancella quando registri il tuo bar.'}</p><button type="button" class="btn w" data-act="load-sample">Carica i dati di esempio</button></div></div>` : ''}
-    <div class="setgrp"><div class="about"><span class="logo">${LOGO}</span><span><b>Barista Flow</b><br>Schede tecniche, lotti, scadenze, giacenze e prezzi.</span></div></div></section>`;
+    ${!n && !ownCount() && !S.ro ? `<div class="setgrp"><h2>Dati di esempio</h2><div class="card"><p>L'archivio è vuoto: puoi riempirlo con un bar di esempio per provare tutte le funzioni. ${reg ? 'Lo cancelli quando vuoi.' : 'Si cancella quando registri il tuo bar.'}</p><button type="button" class="btn w" data-act="load-sample">Carica i dati di esempio</button></div></div>` : ''}`;
 }
 
 /* ---------- fogli (dettagli e moduli) ---------- */
@@ -3331,7 +3392,7 @@ const bancoDesc = s => [...s.righe.values()].map(r => bancoRiga(r.nome, r.q, r.u
 /* ---------- la pagina ---------- */
 function vBanco() {
   if (!vendite()) return `<section id="v-banco"><div class="ph"><div><h1>Banco</h1></div></div>${empty('Il Banco è spento: in Impostazioni lo scarico delle vendite è disattivato, quindi i prodotti venduti non escono dal magazzino uno per uno. Dei lotti di produzione si seguono solo le scadenze.', IC.banco)}
-    <div class="acts bk-new"><a class="btn" href="#oggi">Vai a Oggi</a><a class="btn w" href="#impostazioni">Impostazioni</a></div></section>`;
+    <div class="acts bk-new"><a class="btn" href="#oggi">Vai a Oggi</a><a class="btn w" href="#impostazioni/bar">Impostazioni</a></div></section>`;
   const all = bancoItems(), idx = new Map(all.map(x => [x.k, x])), rs = bancoRighe(idx), c = bancoConto(rs), sc = bancoScontrini();
   const head = `<div class="ph"><div><h1>Banco</h1><p>Tocca i prodotti venduti e premi Invio: il magazzino si aggiorna da solo.</p></div></div>`;
   if (!all.length) return `<section id="v-banco">${head}${empty('Non c’è ancora niente da vendere. Al Banco compaiono le schede tecniche dei prodotti (non i semilavorati) e gli articoli di rivendita, come le bibite.', IC.banco)}
@@ -3349,7 +3410,7 @@ function vBanco() {
   return `<section id="v-banco"${bar ? ' class="has-bar"' : ''}>${head}
     <div class="bk"><div class="bk-main">
       <div class="bar">${search('banco', 'Cerca un prodotto')}${cats.length > 1 ? seg('bancoCat', [['', 'Tutti'], ...cats.map(x => [x, x])]) : ''}</div>
-      ${S.ro ? `<p class="note">${IC.info}<span>${S.roServizio ? 'L’abbonamento è sospeso' : 'Hai accesso solo in lettura'}: puoi guardare i prodotti, ma non registrare vendite.</span></p>` : ''}
+      ${S.ro ? `<p class="note">${IC.info}<span>${S.roServizio ? (daAttivare() ? 'Il servizio non è ancora attivo' : 'L’abbonamento è sospeso') : 'Hai accesso solo in lettura'}: puoi guardare i prodotti, ma non registrare vendite.</span></p>` : ''}
       ${grid}${bancoOggi(sc)}</div>
       ${S.ro ? '' : bancoSide(rs, c, sc[0])}</div>${bar}</section>`;
 }
@@ -4278,10 +4339,10 @@ async function postaRiparti() {   // finita la prova, le fatture importate con g
   postaSync();
 }
 async function postaOff() {
-  if (!(await ask('Scollego la posta? Le fatture già importate restano; quelle arrivate e non ancora importate escono dall’elenco.', 'Scollega', true))) return;
+  if (!(await ask(`Scollego lo script del bar da questo dispositivo? Qui si fermano le fatture dalla posta, le notifiche${sincroOn() ? ' e la sincronizzazione con gli altri dispositivi' : ''}. Le fatture già importate restano; quelle arrivate e non ancora importate escono dall’elenco.`, 'Scollega', true))) return;
   clearInterval(POSTA.timer); POSTA.timer = 0;
   if (notifCfg().attive) await notifSpegni();
-  if (await del('impostazioni', 'posta')) toast('Posta scollegata. Lo script resta nel tuo account Google: puoi eliminarlo da script.google.com.');
+  if (await del('impostazioni', 'posta')) toast('Script del bar scollegato. Lo script resta nel tuo account Google: puoi eliminarlo da script.google.com.');
 }
 
 /* --- nell'elenco di «Importa fatture» --- */
@@ -4316,7 +4377,7 @@ async function fePostaClose(extra = []) {
 function postaBar() {
   if (!postaOk() || S.ro) return '';
   const p = postaCfg();
-  if (!postaOn()) return `<p class="note posta-bar">${IC.mail}<span>Vuoi che le fatture arrivino da sole dalla posta? <button type="button" class="lnk" data-act="posta-setup">Collega la posta</button></span></p>`;
+  if (!postaOn()) return `<p class="note posta-bar">${IC.mail}<span>Vuoi che le fatture arrivino da sole dalla posta? <button type="button" class="lnk" data-act="posta-setup">Collega lo script del bar</button></span></p>`;
   const what = p.errore ? esc(p.errore) : `Posta collegata${p.casella ? ` (${esc(p.casella)})` : ''}: ${p.controllata ? 'controllata ' + esc(fmtWhen(p.controllata)) : 'non ancora controllata'}.`;
   return `<p class="note posta-bar${p.errore ? ' warn' : ''}">${p.errore ? IC.alert : IC.mail}<span>${what} <button type="button" class="lnk" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>${POSTA.busy ? 'Controllo…' : 'Controlla adesso'}</button></span></p>`;
 }
@@ -4325,36 +4386,44 @@ function postaRow() {
   return n ? `<button type="button" class="row" data-act="fe-import">${av(IC.mail, 'amb')}<span class="m"><b>${n === 1 ? 'Una fattura arrivata' : n + ' fatture arrivate'} dalla posta</b><span>Controllale e importale negli acquisti</span></span></button>` : '';
 }
 
-/* --- Impostazioni --- */
-function postaCard() {
-  if (S.ro) return '';
-  const head = '<div class="setgrp" id="posta"><h2>Fatture dalla posta</h2><div class="card">';
-  if (!postaOk()) return `${head}<p class="muted">Le fatture che arrivano per mail possono comparire da sole in «Importa fatture». Si collega dall’app pubblicata sul tuo sito (GitHub Pages): da qui la pagina non può collegarsi a Google.</p></div></div>`;
+/* --- Impostazioni → Servizio e collegamenti: lo script di Google del bar, un collegamento solo per tutto quello che fa --- */
+const SCRIPT_FA = 'le fatture che arrivano per mail compaiono da sole in «Importa fatture»; le notifiche delle scadenze arrivano sul telefono anche ad app chiusa; telefono, computer e tablet del bar hanno gli stessi dati; ogni notte una copia di tutto finisce nel tuo Google Drive';
+function scriptCard() {
+  const head = '<div class="setgrp" id="script"><h2>Script del bar</h2><div class="card">', end = '</div></div>';
+  if (!postaOk()) return `${head}<p class="muted">Un piccolo script di Google, gratuito, nell’account Gmail del bar: ${SCRIPT_FA}. Si collega dall’app pubblicata sul tuo sito (GitHub Pages): da qui la pagina non può collegarsi a Google.</p>${end}`;
+  if (!postaOn()) return S.ro ? '' : `${head}<p>Un piccolo script di Google, gratuito, che prepari una volta sola nell’account Gmail del bar. Collegato, fa quattro cose: ${SCRIPT_FA}.</p>
+    <button type="button" class="btn pri w" data-act="posta-setup">${IC.mail}Collega lo script</button>
+    <p class="hint" style="margin-top:10px">Lo script c’è già su un altro dispositivo del bar? Lì premi «Collega un altro dispositivo» e qui incolli il link, o inquadri il QR.</p>${end}`;
   const p = postaCfg();
-  if (!postaOn()) return `${head}<p>Le fatture che arrivano come allegato in una casella Gmail, XML o PDF, compaiono da sole in «Importa fatture». Fa da ponte un piccolo script di Google, gratuito, che prepari una volta sola.</p><button type="button" class="btn pri w" data-act="posta-setup">${IC.mail}Collega la posta</button></div></div>`;
-  const n = postaMail(postaCoda());
-  return `${head}<p>Collegata a <b>${esc(p.casella || 'Gmail')}</b>. La posta si controlla quando apri l’app e ogni 15 minuti mentre è aperta${p.controllata ? `; ultimo controllo ${esc(fmtWhen(p.controllata))}` : ''}.</p>
-    ${servLimitato() ? `<p class="note bad">${IC.alert}<span>Ferma finché il servizio di Barista Flow non torna attivo: trovi i dettagli in Oggi.</span></p>` : p.errore ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}
+  return `${head}<p><b>Collegato</b> alla casella ${esc(p.casella || 'Gmail')}. Fa da solo le quattro cose qui sotto: fatture dalla posta, notifiche, dispositivi del bar e copia di ogni notte nel Drive.</p>
+    ${p.errore && !servLimitato() ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}
+    <div class="acts"><button type="button" class="btn" data-act="collega-altro">Collega un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
+    <p class="hint" style="margin-top:10px">«Collega un altro dispositivo» porta il collegamento, con il QR o con il link, su un altro telefono o computer del bar.</p>${end}`;
+}
+function postaCard() {   // con lo script collegato: le fatture dalla posta
+  if (S.ro || !postaOk() || !postaOn()) return '';
+  const p = postaCfg(), n = postaMail(postaCoda());
+  return `<div class="setgrp" id="posta"><h2>Fatture dalla posta</h2><div class="card"><p>Le fatture che arrivano come allegato nella casella, XML o PDF, compaiono da sole in «Importa fatture». La posta si controlla quando apri l’app e ogni 15 minuti mentre è aperta${p.controllata ? `; ultimo controllo ${esc(fmtWhen(p.controllata))}` : ''}.</p>
+    ${servLimitato() ? `<p class="note bad">${IC.alert}<span>Ferma finché il servizio di Barista Flow non torna attivo: trovi i dettagli in Oggi.</span></p>` : ''}
     ${n ? `<p><button type="button" class="lnk" data-act="fe-import">${n === 1 ? 'Una fattura da importare' : n + ' fatture da importare'}</button></p>` : ''}
-    <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button><button type="button" class="btn" data-act="collega-altro">Collega un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
-    <p class="hint" style="margin-top:10px">Per ricevere le fatture anche su un altro dispositivo, copia il link e incollalo lì in «Collega la posta». Per avere lì anche gli stessi dati, attiva «Dispositivi del bar».</p></div></div>`;
+    <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button></div></div></div>`;
 }
 function formPosta() {
   if (!guard() || !postaOk()) return;
   let p = postaCfg() || {};
   if (!p.chiave) { p = {...p, chiave: postaChiave()}; put('impostazioni', 'posta', strip(p), true); }   // la chiave resta la stessa anche se chiudi e riapri
   const st = {url: p.url || ''}, key = p.chiave;
-  openSheet({form: true, st, title: p.url ? 'Collegamento della posta' : 'Collega la posta',
-    body: () => `<p class="muted">Le fatture che arrivano come allegato (XML, P7M, ZIP o PDF) in una casella Gmail compaiono da sole in «Importa fatture». Fa da ponte un piccolo script di Google, gratuito, che crei una volta sola con l’account di quella casella.</p>
+  openSheet({form: true, st, title: p.url ? 'Script del bar' : 'Collega lo script del bar',
+    body: () => `<p class="muted">Un piccolo script di Google, gratuito, che crei una volta sola con l’account Gmail del bar. Fa quattro cose: le fatture che arrivano come allegato (XML, P7M, ZIP o PDF) compaiono da sole in «Importa fatture»; le notifiche delle scadenze arrivano sul telefono; i dispositivi del bar hanno gli stessi dati; ogni notte una copia di tutto va nel Google Drive.</p>
       <ol class="steps">
-        <li><b>La casella.</b> Meglio una casella Gmail solo per le fatture, per esempio fatture.nomedelbar@gmail.com. Nel servizio dove arrivano le fatture attiva l’invio di una copia via mail a quell’indirizzo, con il file allegato.</li>
+        <li><b>La casella.</b> Meglio una casella Gmail solo per il bar, per esempio fatture.nomedelbar@gmail.com. Nel servizio dove arrivano le fatture attiva l’invio di una copia via mail a quell’indirizzo, con il file allegato.</li>
         <li><b>Lo script.</b> Con l’account di quella casella apri <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>: si apre un progetto nuovo. Cancella il testo che c’è e incolla lo script.<span class="acts"><button type="button" class="btn sm" data-act="posta-copia">${IC.copy}Copia lo script</button></span></li>
         <li><b>I permessi.</b> Premi Esegui con la funzione «prova». Google avvisa che l’app non è verificata: è il tuo script, quindi scegli Avanzate, poi Vai al progetto, e consenti tutto: lettura di Gmail, Google Drive (per i dispositivi del bar e la copia di ogni notte), invio delle notifiche ed esecuzione ogni 15 minuti.</li>
         <li><b>La pubblicazione.</b> In alto a destra: Esegui il deployment, Nuovo deployment. Accanto a «Seleziona tipo» tocca l’ingranaggio e scegli App web. Esegui come: Io; Chi ha accesso: Chiunque (non «Chiunque abbia un Account Google»). Poi Esegui il deployment, copia l’URL dell’app web e incollalo qui sotto.</li>
       </ol>
       <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar), premi Esegui con «prova» e consenti.</p></details>
       <label class="fld"><span>URL dell’app web, o il link di un altro dispositivo</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
-      <p class="hint" style="margin-top:-6px">Se la posta è già collegata su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Fatture dalla posta): lo script non va rifatto.</p>
+      <p class="hint" style="margin-top:-6px">Se lo script è già collegato su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Servizio e collegamenti → Collega un altro dispositivo): lo script non va rifatto.</p>
       <details class="fe-raw posta-gs"><summary>Vedi lo script</summary><pre>${esc(postaScript(key))}</pre></details>
       <p class="hint">Lo script copiato da qui contiene la chiave di questo collegamento. Chi ha l’URL e la chiave può leggere gli allegati delle fatture e, con i dispositivi del bar sincronizzati, tutti i dati del bar: non condividerli.</p>
       <p class="err" id="ferr" role="alert"></p>`,
@@ -4375,7 +4444,7 @@ function formPosta() {
       try { rec = await postaCollega(url, k); } catch (e) { return ferr(o, postaErr(e)); }
       if (!rec) return;
       o.dirty = false; closeSheet();
-      toast(rec.casella ? `Posta collegata: ${rec.casella}` : 'Posta collegata');
+      toast(rec.casella ? `Script del bar collegato: ${rec.casella}` : 'Script del bar collegato');
       if (cl?.sincro && sincroOk() && !sincroOn()) sincroAttiva();   // il bar ha i dispositivi sincronizzati: arrivano i suoi dati
     }});
 }
@@ -4429,7 +4498,7 @@ function collegaAltro() {
       ${st.modo === 'qr' ? `<div class="qr">${qrSvg(link, 'Codice QR per collegare un altro dispositivo')}</div>
         <p>Inquadra il QR con la fotocamera dell’altro dispositivo e apri il link: Barista Flow ${cosa}.</p>
         <p class="hint">Su iPhone il link si apre in Safari: se lì usi l’app dalla schermata Home, Barista Flow ti dice come portarci il collegamento.</p>`
-      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Barista Flow ${cosa}. Oppure incollalo lì in Impostazioni → Fatture dalla posta → Collega la posta.</p>
+      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Barista Flow ${cosa}. Oppure incollalo lì in Impostazioni → Servizio e collegamenti → Collega lo script.</p>
         <pre class="posta-link">${esc(link)}</pre>
         <div class="acts"><button type="button" class="btn pri" data-act="collega-copia">${IC.copy}Copia il link</button>${navigator.share ? '<button type="button" class="btn" data-act="collega-condividi">Condividi…</button>' : ''}</div>`}
       <p class="hint">${sincroOn() ? 'Il link apre tutti i dati del bar' : 'Il link apre le fatture della casella'}: mandalo solo a te stesso e non mostrarlo ad altri.</p>`});
@@ -4454,7 +4523,7 @@ async function collegaArrivo(testo) {
     : o.fase === 'errore' ? `<p class="note warn">${IC.alert}<span>${esc(o.errore)}</span></p><p class="muted">Chiedi di nuovo il QR o il link all’altro dispositivo.</p>`
     : `<p>Lo script del bar risponde${o.casella ? ` (casella <b>${esc(o.casella)}</b>)` : ''}. Collegando questo dispositivo, qui arrivano le fatture dalla posta${c.sincro ? ' e i dati del bar, che da ora restano sincronizzati con gli altri dispositivi' : ''}.</p>
       ${cur?.url ? `<p class="note warn">${IC.alert}<span>Questo dispositivo è collegato a un’altra casella${cur.casella ? ` (${esc(cur.casella)})` : ''}: lo collego a questa al suo posto.</span></p>` : ''}
-      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Barista Flow dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Fatture dalla posta → Collega la posta) e incollalo.</span></p>` : ''}`;
+      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Barista Flow dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Servizio e collegamenti → Collega lo script) e incollalo.</span></p>` : ''}`;
   o.foot = () => o.fase !== 'pronto' ? '' : ios
     ? `<button type="button" class="btn" data-act="collega-qui">Collega qui in Safari</button><button type="button" class="btn pri" data-act="collega-copia-qui">${IC.copy}Copia il link</button>`
     : `<button type="button" class="btn" data-act="close">Annulla</button><button type="button" class="btn pri" data-act="collega-qui">Collega</button>`;
@@ -4468,7 +4537,7 @@ function collegaIncolla() {
   if (!postaOk()) return;
   const st = {link: ''};
   openSheet({form: true, st, small: true, title: 'Collega a un bar già avviato',
-    body: () => `<p>Sull’altro dispositivo del bar apri Impostazioni → Fatture dalla posta → «Collega un altro dispositivo». Inquadra il QR con la fotocamera di questo dispositivo, oppure incolla qui il link.</p>
+    body: () => `<p>Sull’altro dispositivo del bar apri Impostazioni → Servizio e collegamenti → «Collega un altro dispositivo». Inquadra il QR con la fotocamera di questo dispositivo, oppure incolla qui il link.</p>
       <label class="fld"><span>Link dell’altro dispositivo</span><input type="url" data-k="link" value="${esc(st.link)}" placeholder="https://…#collega=…" autocomplete="off" spellcheck="false"></label>
       <p class="err" id="ferr" role="alert"></p>`,
     foot: () => foot('Collega'),
@@ -4689,7 +4758,7 @@ async function notifAttiva() {
     // il permesso va chiesto subito, dentro il tocco sul pulsante (iPhone)
     if ((await Notification.requestPermission()) !== 'granted') throw nErr('Senza il permesso il telefono non mostra le notifiche: quando te lo chiede, tocca «Consenti».');
     const p = postaCfg(), j = await postaFetch(p, {op: 'vapid'});
-    if (!j.pub) throw nErr('Lo script di Google è di una versione precedente: copia di nuovo lo script da «Fatture dalla posta», incollalo e pubblica una nuova versione.');
+    if (!j.pub) throw nErr('Lo script di Google è di una versione precedente: copia di nuovo lo script da «Script del bar» (Modifica), incollalo e pubblica una nuova versione.');
     const reg = await swPronto(), key = b64uBytes(j.pub);
     let sub = await reg.pushManager.getSubscription();
     const old = sub?.options?.applicationServerKey;
@@ -4736,8 +4805,7 @@ function notifCard() {
   if (S.ro) return '';
   const head = '<div class="setgrp" id="notifiche"><h2>Notifiche sul telefono</h2><div class="card">', end = '</div></div>';
   const cosa = 'Ogni giorno, all’ora che scegli, una notifica con i lotti scaduti o in scadenza e gli articoli da riordinare, anche quando l’app è chiusa. Se vuoi, anche quando arriva una fattura dalla posta.';
-  if (!postaOk()) return `${head}<p class="muted">${cosa} Funziona dall’app pubblicata sul tuo sito (GitHub Pages) e installata sulla schermata Home.</p>${end}`;
-  if (!postaOn()) return `${head}<p>${cosa}</p><p class="muted">Le notifiche partono dallo stesso script di Google delle fatture dalla posta: collegalo prima.</p><button type="button" class="btn w" data-act="posta-setup">${IC.mail}Collega lo script di Google</button>${end}`;
+  if (!postaOk() || !postaOn()) return '';   // le spiega e le collega «Script del bar», qui sopra
   const n = notifCfg(), sup = notifSupporto(), on = !!n.attive && sup.ok, t = notifTemi();
   if (!sup.ok) return `${head}<p>${cosa}</p><p class="note warn">${IC.info}<span>${esc(sup.msg)}</span></p>${end}`;
   const scelte = `<div class="g2"><label class="fld"><span>Ogni giorno dalle</span><select data-notif="ora">${NOTIF_ORE.map(o => `<option ${o === (n.ora || '08:00') ? 'selected' : ''}>${o}</option>`).join('')}</select></label></div>
@@ -4748,7 +4816,7 @@ function notifCard() {
   const vecchio = !vendite() && n.inviato && (+n.versione || 0) < 3;
   return `${head}<p><b>Attive su questo dispositivo.</b> ${cosa}</p>${scelte}
     ${n.errore ? `<p class="note warn">${IC.alert}<span>${esc(n.errore)}</span></p>` : ''}
-    ${vecchio ? `<p class="note warn">${IC.info}<span>Per avere nelle notifiche anche le scadenze dei lotti di produzione, aggiorna lo script di Google: copialo di nuovo da «Fatture dalla posta» (Lo script c’è già? Come aggiornarlo).</span></p>` : ''}
+    ${vecchio ? `<p class="note warn">${IC.info}<span>Per avere nelle notifiche anche le scadenze dei lotti di produzione, aggiorna lo script di Google: copialo di nuovo da «Script del bar» (Modifica → «Lo script c’è già? Come aggiornarlo»).</span></p>` : ''}
     <div class="acts"><button type="button" class="btn" data-act="notif-prova" ${NOTIF.busy ? 'disabled' : ''}>Manda una notifica di prova</button><button type="button" class="btn dan" data-act="notif-off">Disattiva</button></div>
     <p class="hint" style="margin-top:10px">${n.inviato ? `Scadenze e scorte aggiornate nello script ${esc(fmtWhen(n.inviato))}: l’app le aggiorna da sola quando la usi.` : 'L’app aggiorna scadenze e scorte nello script da sola quando la usi.'}</p>${end}`;
 }
@@ -4788,7 +4856,7 @@ async function sincReq(body) {
 }
 function sincErr(e) {
   if (e?.message === 'istantanea') return 'I dati del bar nello script si stanno ricostruendo (per esempio dopo che la cartella nel Drive è stata cancellata): riprova tra qualche minuto.';
-  if (e?.code === 'versione') return 'Lo script di Google è di una versione precedente: aggiornalo da Impostazioni → Fatture dalla posta → Modifica («Lo script c’è già? Come aggiornarlo»).';
+  if (e?.code === 'versione') return 'Lo script di Google è di una versione precedente: aggiornalo da Impostazioni → Servizio e collegamenti → Script del bar → Modifica («Lo script c’è già? Come aggiornarlo»).';
   if (/spazio di archiviazione|storage/i.test(String(e?.code || ''))) return 'Il tuo Google Drive è pieno: libera spazio (anche il cestino conta), poi la sincronizzazione riparte da sola.';
   if (e?.code === 'risposta' && navigator.onLine) return 'Lo script non risponde. Se l’hai appena aggiornato, su script.google.com premi Esegui con la funzione «prova» e consenti i permessi nuovi (Google Drive).';
   return postaErr(e);
@@ -5005,11 +5073,11 @@ function sincroCard() {
   const head = '<div class="setgrp" id="sincro"><h2>Dispositivi del bar</h2><div class="card">', end = '</div></div>';
   const cosa = 'Telefono, computer e tablet del bar con gli stessi dati: quello che registri su uno compare sugli altri. Le modifiche passano dal tuo script di Google, che ogni notte fa anche una copia di tutti i dati nel tuo Google Drive.';
   if (!sincroOk()) return ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato' ? '' : `${head}<p class="muted">${cosa}</p><p class="note warn">${IC.info}<span>Questo browser non ha l’archivio che serve (IndexedDB): aggiornalo, o usa Chrome, Edge o Safari recenti.</span></p>${end}`;
-  if (!postaOn()) return `${head}<p>${cosa}</p><p class="muted">Passa dallo stesso script di Google delle fatture dalla posta: collegalo prima.</p>${S.ro ? '' : `<button type="button" class="btn w" data-act="posta-setup">${IC.mail}Collega lo script di Google</button>`}${end}`;
+  if (!postaOn()) return '';   // lo spiega e lo collega «Script del bar», qui sopra
   const c = sincCfg();
   if (!c.attiva) return `${head}<p>${cosa}</p>${c.errore ? `<p class="note warn">${IC.alert}<span>${esc(c.errore)}</span></p>` : ''}
     ${S.ro ? '' : `<button type="button" class="btn pri w" data-act="sinc-attiva" ${SINC.busy ? 'disabled' : ''}>${SINC.busy ? 'Controllo lo script…' : 'Sincronizza questo dispositivo'}</button>`}
-    <p class="hint" style="margin-top:10px">Serve lo script aggiornato: se è di prima, copialo di nuovo da «Fatture dalla posta» (Modifica → «Lo script c’è già? Come aggiornarlo») e consenti a Google l’accesso al Drive.</p>${end}`;
+    <p class="hint" style="margin-top:10px">Serve lo script aggiornato: se è di prima, copialo di nuovo da «Script del bar» (Modifica → «Lo script c’è già? Come aggiornarlo») e consenti a Google l’accesso al Drive.</p>${end}`;
   const stato = SINC.busy ? 'Sincronizzo…' : !c.ultima ? 'Non ancora sincronizzato.' : c.errore ? `Ultima sincronizzazione riuscita ${fmtWhen(c.ultima)}.` : `Sincronizzato ${fmtWhen(c.ultima)}.`;
   const attesa = SINC.attesa ? ` ${SINC.attesa === 1 ? 'Una modifica da mandare' : NF.format(SINC.attesa) + ' modifiche da mandare'}.` : '';
   const disp = Object.entries(c.dispositivi || {}).sort((a, b) => (b[1].visto || 0) - (a[1].visto || 0))
@@ -5020,13 +5088,13 @@ function sincroCard() {
     ${disp ? `<ul class="sinc-disp">${disp}</ul>` : ''}
     <p class="muted">${copia}${c.cartella ? ` <a class="lnk" href="${esc(c.cartella)}" target="_blank" rel="noopener">Apri la cartella Barista Flow</a>` : ''}</p>
     <div class="acts"><button type="button" class="btn" data-act="sinc-ora" ${SINC.busy ? 'disabled' : ''}>Sincronizza adesso</button><button type="button" class="btn" data-act="sinc-copia" ${SINC.busy ? 'disabled' : ''}>Fai una copia adesso</button><button type="button" class="btn dan" data-act="sinc-stop">Smetti su questo dispositivo</button></div>
-    <p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: «Collega un altro dispositivo», con il QR o con il link. Lì Barista Flow si collega allo script e riceve i dati del bar.</p>
-    <button type="button" class="btn w" data-act="collega-altro" style="margin-top:10px">Collega un altro dispositivo</button>${end}`;
+    <p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: «Collega un altro dispositivo», nello script del bar qui sopra, con il QR o con il link. Lì Barista Flow si collega allo script e riceve i dati del bar.</p>${end}`;
 }
 
-/* ---------- lettura con Claude: lotto e scadenza da una foto dell'etichetta ----------
-   Le foto non vanno a Claude direttamente: passano da un «ponte» (apps-script/claude-ponte.gs), uno script di Google
-   nell'account di chi gestisce il servizio. Il ponte tiene la chiave API, riconosce il bar dal codice e conta le foto. */
+/* ---------- il servizio: attivazione e lettura con Claude (lotto e scadenza da una foto dell'etichetta) ----------
+   Le foto non vanno a Claude direttamente: passano da un «ponte», uno script di Google nell'account di chi gestisce il
+   servizio (repository Barista-administration-). Il ponte tiene la chiave API, riconosce il bar dal codice e conta le
+   foto. Lo stesso indirizzo e lo stesso codice attivano il servizio (abbonamento, avvisi): vedi servizio.js. */
 const CLAUDE = {note: new WeakMap(), busy: new WeakSet()};   // per riga del modulo: esito dell'ultima lettura, lettura in corso
 const claudeCfg = () => S.data.impostazioni.get('claude') || null;
 const claudeOk = () => S.mode === 'local';   // su claude.ai la pagina non può chiamare siti esterni
@@ -5050,7 +5118,7 @@ async function claudeReq(c, body) {
 }
 function claudeErr(e) {
   const c = e?.code, j = e?.j || {};
-  if (c === 'codice') return 'Il codice del bar non è riconosciuto: controllalo in Impostazioni → Lettura con Claude.';
+  if (c === 'codice') return 'Il codice del bar non è riconosciuto: controllalo in Impostazioni → Servizio e collegamenti.';
   if (c === 'sospeso') return 'La lettura con Claude è sospesa per questo bar: senti chi ti ha installato Barista Flow.';
   if (c === 'limitato') return 'La lettura con Claude è ferma per questo bar: trovi i dettagli in Oggi.';
   if (c === 'tetto') return `Le foto di questo mese sono finite${j.tetto ? ` (${j.tetto})` : ''}: ripartono il primo del mese. Lotto e scadenza si scrivono a mano.`;
@@ -5060,7 +5128,7 @@ function claudeErr(e) {
   if (c === 'rifiuto') return 'Claude non ha letto questa foto: prova con una foto solo dell’etichetta.';
   if (e?.name === 'AbortError') return 'La lettura ci ha messo troppo: riprova.';
   if (!navigator.onLine) return 'Sei senza connessione: per leggere l’etichetta serve la rete.';
-  if (!c || c === 'risposta') return 'Il servizio di lettura non risponde: controlla l’indirizzo in Impostazioni → Lettura con Claude.';
+  if (!c || c === 'risposta') return 'Il servizio non risponde: controlla l’indirizzo in Impostazioni → Servizio e collegamenti.';
   return 'La lettura non è riuscita: riprova.';
 }
 
@@ -5140,41 +5208,51 @@ function claudeConta(j) {   // quante foto restano: si vede in Impostazioni
   put('impostazioni', 'claude', {...strip(c), rimaste: +j.rimaste, tetto: +j.tetto || c.tetto || null, aggiornato: Date.now()}, true);
 }
 
-/* --- Impostazioni → Lettura con Claude --- */
+/* --- Impostazioni → Servizio e collegamenti → Attivazione del servizio --- */
 function claudeCard() {
-  const head = '<div class="setgrp" id="claude"><h2>Lettura con Claude</h2><div class="card">';
-  if (S.roServizio && claudeCfg()?.url) return `${head}${servRiga()}<div class="acts"><button type="button" class="btn" data-act="serv-check" ${SERV.busy ? 'disabled' : ''}>${SERV.busy ? 'Controllo…' : 'Controlla l’abbonamento'}</button><button type="button" class="btn" data-act="claude-setup">Cambia codice</button></div></div></div>`;   // sospeso: si ricontrolla, o si mette il codice nuovo
-  if (S.ro) return '';
-  if (!claudeOk()) return `${head}<p class="muted">Con una foto dell’etichetta Claude scrive lotto e scadenza nelle righe degli acquisti. Si collega dall’app pubblicata sul tuo sito (GitHub Pages): da qui la pagina non può collegarsi.</p></div></div>`;
+  const head = '<div class="setgrp" id="attivazione"><h2>Attivazione del servizio</h2><div class="card">', end = '</div></div>';
+  const cosa = 'Il servizio di Barista Flow si attiva con l’indirizzo e il codice che ti dà chi ti ha installato l’app: porta la lettura delle etichette con Claude e gli avvisi di chi gestisce il servizio.';
+  if (!claudeOk()) return `${head}<p class="muted">${cosa} Si attiva dall’app pubblicata sul tuo sito (GitHub Pages): da qui la pagina non può collegarsi.</p>${end}`;
   const c = claudeCfg();
-  if (!c?.url) return `${head}<p>Fotografi l’etichetta e Claude scrive lotto e scadenza nelle righe degli acquisti; tu controlli e salvi. Serve il collegamento che ti dà chi ti ha installato Barista Flow: l’indirizzo del servizio e il codice del tuo bar.</p><button type="button" class="btn pri w" data-act="claude-setup">${IC.cam}Collega la lettura</button></div></div>`;
-  return `${head}<p>Collegata${c.bar ? ` come <b>${esc(c.bar)}</b>` : ''}. ${c.rimaste != null ? `Foto disponibili questo mese: <b>${esc(c.rimaste)}</b>${c.tetto ? ` su ${esc(c.tetto)}` : ''}${c.aggiornato ? `, al ${esc(fmtWhen(c.aggiornato))}` : ''}.` : ''}</p>
-    ${servRiga()}<p class="hint">Negli acquisti, sotto lotto e scadenza di ogni riga, c’è «Leggi l’etichetta».</p>
-    <div class="acts"><button type="button" class="btn" data-act="claude-prova">Prova il collegamento</button><button type="button" class="btn" data-act="claude-setup">Modifica</button><button type="button" class="btn dan" data-act="claude-off">Scollega</button></div></div></div>`;
+  if (!c?.url) return `${head}<p>${cosa}</p>
+    ${daAttivare() ? `<p class="note bad">${IC.alert}<span>La prova è finita: senza attivazione Barista Flow resta in sola lettura.</span></p>` : countSample() ? '<p class="hint">Durante la prova con i dati di esempio non serve: si attiva quando registri il bar.</p>' : ''}
+    <button type="button" class="btn pri" data-act="claude-setup">${IC.check}Attiva il servizio</button>${end}`;
+  if (S.ro && !S.roServizio) return `${head}<p>Attivo${c.bar ? ` per <b>${esc(c.bar)}</b>` : ''}.</p>${end}`;
+  if (S.roServizio) return `${head}${servRiga()}<div class="acts"><button type="button" class="btn" data-act="serv-check" ${SERV.busy ? 'disabled' : ''}>${SERV.busy ? 'Controllo…' : 'Controlla l’abbonamento'}</button><button type="button" class="btn" data-act="claude-setup">Cambia codice</button></div>${end}`;   // sospeso: si ricontrolla, o si mette il codice nuovo
+  return `${head}<p><b>Attivo</b>${c.bar ? ` per <b>${esc(c.bar)}</b>` : ''}.</p>
+    ${servRiga()}
+    ${c.rimaste != null ? `<p>Lettura con Claude: <b>${esc(c.rimaste)}</b> foto disponibili questo mese${c.tetto ? ` su ${esc(c.tetto)}` : ''}${c.aggiornato ? `, al ${esc(fmtWhen(c.aggiornato))}` : ''}.</p>` : ''}
+    <p class="hint">Negli acquisti, sotto lotto e scadenza di ogni riga, c’è «Leggi l’etichetta».</p>
+    <div class="acts"><button type="button" class="btn" data-act="claude-prova">Controlla adesso</button><button type="button" class="btn" data-act="claude-setup">Cambia codice</button></div>${end}`;
 }
-function formClaude() {
-  if (!(S.roServizio || guard()) || !claudeOk()) return;   // sospeso: il codice si può ancora cambiare
-  const c = claudeCfg() || {}, st = {url: c.url || '', codice: c.codice || ''};
-  openSheet({form: true, st, title: c.url ? 'Lettura con Claude' : 'Collega la lettura con Claude',
-    body: () => `<p class="muted">Fotografi l’etichetta di una confezione e Claude legge lotto e scadenza; tu controlli e salvi. Le foto passano da un servizio di chi ti ha installato Barista Flow, che le manda a Claude: né l’app né il servizio le conservano.</p>
-      <label class="fld"><span>Indirizzo del servizio</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
+// indirizzo e codice scritti dal bar: controllati, poi provati con il ponte. Torna {rec, j} oppure {errore}
+async function claudeAttiva(url0, codice0) {
+  const url = String(url0 || '').trim(), codice = String(codice0 || '').trim().toUpperCase();
+  if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S*$/i.test(url)) return {errore: 'Scrivi l’indirizzo del servizio: comincia con https:// e di solito finisce con /exec.'};
+  try { new URL(url); } catch { return {errore: 'Questo indirizzo non è valido.'}; }
+  if (!/^[A-Z0-9-]{6,40}$/.test(codice)) return {errore: 'Scrivi il codice del bar, per esempio BF-7KQ3-M9XT.'};
+  let j;
+  try { j = await claudeReq({url, codice}); } catch (e) { return {errore: claudeErr(e)}; }
+  return {j, rec: {url, codice, bar: String(j.bar || '').slice(0, 80), tetto: +j.tetto || null, rimaste: j.rimaste != null ? +j.rimaste : null, aggiornato: Date.now()}};
+}
+const campiAttivazione = st => `<label class="fld"><span>Indirizzo del servizio</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
       <label class="fld"><span>Codice del bar</span><input type="text" data-k="codice" value="${esc(st.codice)}" placeholder="Es. BF-7KQ3-M9XT" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-      <p class="hint" style="margin-top:-6px">Indirizzo e codice te li dà chi ti ha installato Barista Flow. Il codice vale solo per il tuo bar: non condividerlo.</p>
+      <p class="hint" style="margin-top:-6px">Indirizzo e codice te li dà chi ti ha installato Barista Flow. Il codice vale solo per il tuo bar: non condividerlo.</p>`;
+function formClaude() {
+  if (!(S.roServizio || guard()) || !claudeOk()) return;   // sospeso o da attivare: il codice si può sempre mettere
+  const c = claudeCfg() || {}, st = {url: c.url || '', codice: c.codice || ''};
+  openSheet({form: true, st, title: c.url ? 'Attivazione del servizio' : 'Attiva il servizio',
+    body: () => `<p class="muted">Con il servizio attivo fotografi l’etichetta di una confezione e Claude legge lotto e scadenza, e in Oggi arrivano gli avvisi di chi gestisce il servizio. Le foto passano da un servizio di chi ti ha installato Barista Flow, che le manda a Claude: né l’app né il servizio le conservano.</p>
+      ${campiAttivazione(st)}
       <p class="err" id="ferr" role="alert"></p>`,
-    foot: () => foot(c.url ? 'Prova e salva' : 'Prova e collega'),
+    foot: () => foot(c.url ? 'Prova e salva' : 'Attiva'),
     onSave: async o => {
-      const url = st.url.trim(), codice = st.codice.trim().toUpperCase();
-      if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S*$/i.test(url)) return ferr(o, 'Scrivi l’indirizzo del servizio: comincia con https:// e di solito finisce con /exec.');
-      try { new URL(url); } catch { return ferr(o, 'Questo indirizzo non è valido.'); }
-      if (!/^[A-Z0-9-]{6,40}$/.test(codice)) return ferr(o, 'Scrivi il codice del bar, per esempio BF-7KQ3-M9XT.');
-      let j;
-      try { j = await claudeReq({url, codice}); }
-      catch (e) { return ferr(o, claudeErr(e)); }
-      const rec = {url, codice, bar: String(j.bar || '').slice(0, 80), tetto: +j.tetto || null, rimaste: j.rimaste != null ? +j.rimaste : null, aggiornato: Date.now()};
-      if (!(await put('impostazioni', 'claude', rec))) return;
-      o.dirty = false; closeSheet(); servSalva(j);
-      if (servLimitato()) toast('Collegata, ma la lettura con Claude è ferma per questo bar: trovi i dettagli in Oggi.', true);
-      else toast(`Lettura con Claude collegata${rec.bar ? ': ' + rec.bar : ''}${rec.rimaste != null ? `, ${rec.rimaste} foto disponibili questo mese` : ''}`);
+      const a = await claudeAttiva(st.url, st.codice);
+      if (a.errore) return ferr(o, a.errore);
+      if (!(await put('impostazioni', 'claude', a.rec))) return;
+      o.dirty = false; closeSheet(); servSalva(a.j);
+      if (servLimitato()) toast('Attivato, ma per questo bar il servizio è fermo: trovi i dettagli in Oggi.', true);
+      else toast(`Servizio attivo${a.rec.bar ? ': ' + a.rec.bar : ''}${a.rec.rimaste != null ? `, ${a.rec.rimaste} foto disponibili questo mese` : ''}`);
     }});
 }
 async function claudeProva() {
@@ -5185,10 +5263,6 @@ async function claudeProva() {
     else toast(`Collegamento a posto${j.bar ? ' (' + j.bar + ')' : ''}: ${j.rimaste} foto disponibili questo mese.`);
   } catch (e) { if (e?.code === 'codice') servSalva(null); toast(claudeErr(e), true); }
 }
-async function claudeOff() {
-  if (!(await ask('Scollego la lettura con Claude? Lotti e scadenze già salvati restano; poi si scrivono a mano.', 'Scollega', true))) return;
-  if (await del('impostazioni', 'claude')) toast('Lettura con Claude scollegata.');
-}
 
 /* ---------- abbonamento: il Barista Flow del bar chiede al ponte come sta il suo abbonamento ----------
    Con l'indirizzo del servizio e il codice del bar (gli stessi della lettura con Claude) l'app chiede al ponte, all'avvio
@@ -5197,6 +5271,12 @@ async function claudeOff() {
    promemoria in Oggi; limitato si fermano la lettura con Claude e le fatture dalla posta; sospeso l'app va in sola
    lettura, con i dati sempre visibili ed esportabili. Gli avvisi delle scadenze dei prodotti non si fermano mai. */
 const SERV = {busy: false, last: 0, timer: 0};
+/* L'attivazione: finita la prova con i dati di esempio, Barista Flow chiede l'indirizzo del servizio e il codice del bar
+   (Impostazioni → Servizio e collegamenti → Attivazione del servizio, o direttamente registrando il bar). Senza, l'app
+   resta in sola lettura come da sospesa: si vede tutto e si esporta, non si registra niente di nuovo. Vale solo dove il
+   ponte si raggiunge (l'app pubblicata sul sito): su claude.ai no. */
+const attivato = () => { const c = claudeCfg(); return !!(c && c.url && c.codice); };
+const daAttivare = () => claudeOk() && !attivato() && allLoaded() && !countSample() && (registered() || ownCount() > 0);
 const servCache = () => { try { const x = JSON.parse(lsGet('bf-servizio') || 'null'); return x && typeof x === 'object' && x.servizio ? x : null; } catch { return null; } };
 const servStato = () => (S.mode === 'local' && servCache()?.servizio.stato) || 'attivo';
 const servLimitato = () => servStato() !== 'attivo';   // limitato o sospeso
@@ -5235,12 +5315,12 @@ async function servCheck(force) {
     return 'rete';
   } finally { SERV.busy = false; bump(); }
 }
-function servApplica() {   // sospeso: sola lettura, come per chi non ha il permesso di scrivere
-  const sosp = servStato() === 'sospeso';
-  if (sosp && !S.ro) { S.ro = true; S.roServizio = true; }
-  else if (!sosp && S.roServizio) { S.ro = false; S.roServizio = false; }
+function servApplica(quieto) {   // sospeso o da attivare: sola lettura, come per chi non ha il permesso di scrivere
+  const blocca = servStato() === 'sospeso' || daAttivare();
+  if (blocca && !S.ro) { S.ro = true; S.roServizio = true; }
+  else if (!blocca && S.roServizio) { S.ro = false; S.roServizio = false; }
   document.body.classList.toggle('ro', S.ro);
-  bump();
+  if (!quieto) bump();   // da paint() si controlla soltanto: si sta già ridisegnando
 }
 function servBoot() {   // all'avvio vale subito l'ultima risposta; appena l'archivio è caricato si chiede al ponte
   servApplica();
@@ -5276,15 +5356,22 @@ function servMessaggio() {
       : s.giorni === 0 ? 'Il rinnovo va pagato oggi.' : `L’abbonamento è pagato fino al ${d(s.coperto)}.`} ${chi}`};
   return null;
 }
+// l'invito ad attivare il servizio: in cima a Oggi e alle Impostazioni
+function attivaBox() {
+  if (!daAttivare()) return '';
+  return `<div class="note serv bad attiva" role="status">${IC.alert}<span><b>Attiva il servizio per continuare</b> La prova è finita: per registrare acquisti, produzioni e lotti serve l’attivazione, con l’indirizzo e il codice che ti dà chi ti ha installato Barista Flow. Intanto puoi vedere ed esportare i tuoi dati.
+    <button type="button" class="btn sm pri" data-act="claude-setup">Attiva il servizio</button></span></div>`;
+}
 // in cima a Oggi: lo stato dell'abbonamento e gli avvisi di chi gestisce il servizio
 function servNote() {
+  if (daAttivare()) return attivaBox();
   const m = servMessaggio(), c = servCache(), letti = avvisiLetti();
   const av = (c && S.mode === 'local' ? c.avvisi : []).filter(a => !letti.includes(a.id));
   return (m ? `<div class="note serv ${m.tono}" role="status">${m.tono === 'bad' ? IC.alert : IC.clock}<span><b>${esc(m.t)}</b> ${esc(m.d)}${m.ancora
       ? ` <button type="button" class="lnk" data-act="serv-check" ${SERV.busy ? 'disabled' : ''}>${SERV.busy ? 'Controllo…' : 'Controlla di nuovo'}</button>` : ''}</span></div>` : '') +
     av.map(a => `<div class="note avviso${a.importante ? ' bad' : ''}">${a.importante ? IC.alert : IC.info}<span>${esc(a.testo)}</span><button type="button" class="iconbtn x" data-act="avviso-letto" data-id="${esc(a.id)}" aria-label="Ho letto, togli l’avviso">${IC.x}</button></div>`).join('');
 }
-// in Impostazioni → Lettura con Claude: una riga sull'abbonamento
+// in Impostazioni → Servizio e collegamenti → Attivazione del servizio: una riga sull'abbonamento
 function servRiga() {
   const c = servCache(); if (!c || S.mode !== 'local') return '';
   const s = c.servizio, m = servMessaggio(), quando = c.t ? ` Controllato ${fmtWhen(c.t)}.` : '';
@@ -5528,7 +5615,7 @@ async function hcChiuso(on, iso = today()) {
 function vHaccp() {
   const c = hcfg();
   const head = `<section id="v-haccp"><div class="ph"><div><h1>Registro HACCP</h1><p>Temperature e pulizie di ogni giorno, con le stesse schede del registro di carta. A fine mese si scarica il PDF, si stampa e lo firma il responsabile.</p></div></div>`;
-  if (!c) return head + empty('Il registro non è ancora impostato: si imposta in Impostazioni → Registro HACCP.', IC.reg) + `<p style="margin-top:16px"><a class="btn" href="#impostazioni">Vai alle impostazioni</a></p></section>`;
+  if (!c) return head + empty('Il registro non è ancora impostato: si imposta in Impostazioni → Registro HACCP.', IC.reg) + `<p style="margin-top:16px"><a class="btn" href="#impostazioni/haccp">Vai alle impostazioni</a></p></section>`;
   const t = today(), mese = hcMeseCorrente(), dal = c.dal || '0000';
   const giorni = hcGiorni(mese).filter(d => d <= t && d >= dal).reverse();
   let fattiT = 0, fattiP = 0, chiusi = 0, nnc = 0;
@@ -6470,18 +6557,28 @@ async function clearSample() {
   await postaRiparti();
 }
 function formRegistra() {
-  const c = cfg(), st = {nome: c.nome, indirizzo: c.indirizzo, piva: c.piva};
+  // dopo la prova serve l'attivazione del servizio: chi registra il bar la fa qui, insieme (vedi servizio.js)
+  const c = cfg(), serve = claudeOk() && !attivato(), cl = claudeCfg() || {};
+  const st = {nome: c.nome, indirizzo: c.indirizzo, piva: c.piva, url: cl.url || '', codice: cl.codice || ''};
   openSheet({form: true, st, title: 'Registra il tuo bar',
-    body: () => { const n = countSample(); return `<p class="muted">Il nome compare in alto nell'app. Nome, indirizzo e partita IVA vanno anche sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.</p>
+    body: () => { const n = countSample(); return `${serve ? `<h3>Attiva il servizio</h3>
+      <p class="muted">Per registrare il bar serve l’attivazione del servizio: indirizzo e codice te li dà chi ti ha installato Barista Flow.</p>
+      ${campiAttivazione(st)}<h3>Il tuo bar</h3>` : ''}<p class="muted">Il nome compare in alto nell'app. Nome, indirizzo e partita IVA vanno anche sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.</p>
       <label class="fld"><span>Nome del bar</span><input type="text" data-k="nome" value="${esc(st.nome)}" placeholder="Es. Bar Centrale" autocomplete="organization"></label>
       <label class="fld"><span>Indirizzo (facoltativo)</span><input type="text" data-k="indirizzo" value="${esc(st.indirizzo)}" placeholder="Es. Via Roma 1, Cittanova" autocomplete="street-address"></label>
       <label class="fld"><span>Partita IVA (facoltativa)</span><input type="text" data-k="piva" value="${esc(st.piva)}" inputmode="numeric" autocomplete="off"></label>
       ${n ? `<p class="note warn">${IC.alert}<span>Registrando il bar cancello i dati di esempio e tutto quello che hai inserito durante la prova (${n} elementi): si parte da zero con i tuoi dati.</span></p>` : ''}
       <p class="err" id="ferr" role="alert"></p>`; },
-    foot: () => foot('Registra e inizia'),
+    foot: () => foot(serve ? 'Attiva e registra' : 'Registra e inizia'),
     onSave: async o => {
       const nome = st.nome.trim().slice(0, 80);
       if (!nome) return ferr(o, 'Scrivi il nome del bar.');
+      if (serve && !attivato()) {   // prima il servizio: se il ponte non lo riconosce, non si registra niente
+        const a = await claudeAttiva(st.url, st.codice);
+        if (a.errore) return ferr(o, a.errore);
+        if (!(await put('impostazioni', 'claude', a.rec))) return;
+        servSalva(a.j);
+      }
       const prev = S.data.impostazioni.get('generale');
       if (!(await put('impostazioni', 'generale', {...(prev ? strip(prev) : {}), nome, indirizzo: st.indirizzo.trim().slice(0, 140), piva: st.piva.trim().slice(0, 20), registrato: Date.now()}))) return;
       archivioProtetto(true);   // ora i dati sono del bar: si chiede al browser di non cancellarli per fare spazio
@@ -6594,7 +6691,7 @@ async function importBackup(file) {
 const guard = () => {
   if (!S.ro) return true;
   toast(ARCHIVIO.tipo === 'errore' ? 'L’archivio di questo dispositivo non si è aperto: chiudi l’app e riaprila prima di inserire dati.'
-    : S.roServizio ? 'Barista Flow è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati.' : 'Hai accesso solo in lettura.', true);
+    : S.roServizio ? (daAttivare() ? 'Per registrare dati nuovi attiva il servizio: Impostazioni → Servizio e collegamenti. Intanto puoi vedere ed esportare i dati.' : 'Barista Flow è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati.') : 'Hai accesso solo in lettura.', true);
   return false;
 };
 const sheetOf = el => { const w = el.closest('.sheet-wrap'); return w ? stack.find(x => x.el === w) : null; };
@@ -6777,7 +6874,6 @@ const ACT = {
   'claude-prova': () => claudeProva(),
   'serv-check': () => servRicontrolla(),
   'avviso-letto': b => avvisoLetto(b),
-  'claude-off': () => claudeOff(),
   'sinc-attiva': () => sincroAttiva(),
   'sinc-ora': async () => { if (await sincroGiro(true)) toast(SINC.attesa ? 'Sincronizzato: restano modifiche da mandare, partono tra poco.' : 'Sincronizzato con gli altri dispositivi.'); },
   'sinc-copia': () => sincroCopia(),
@@ -6792,7 +6888,7 @@ const ACT = {
   'posta-copia': b => postaCopia(b),
   'collega-altro': () => collegaAltro(),
   'collega-modo': b => { const o = sheetOf(b); if (o?.st) { o.st.modo = b.dataset.v; paintSheet(o); } },
-  'collega-copia': b => { const o = sheetOf(b); if (o?.link) collegaCopia(o.link, 'Link copiato: aprilo sull’altro dispositivo, o incollalo lì in «Collega la posta».'); },
+  'collega-copia': b => { const o = sheetOf(b); if (o?.link) collegaCopia(o.link, 'Link copiato: aprilo sull’altro dispositivo, o incollalo lì in «Collega lo script».'); },
   'collega-condividi': async b => { const o = sheetOf(b); if (!o?.link) return; try { await navigator.share({title: 'Barista Flow', text: 'Collega questo dispositivo al bar', url: o.link}); } catch { /* annullato */ } },
   'collega-qui': b => collegaQui(b),
   'collega-copia-qui': b => { const o = sheetOf(b); if (o?.testo) collegaCopia(o.testo, 'Link copiato: apri Barista Flow dalla schermata Home e incollalo in «Collega a un bar già avviato».'); },
@@ -6901,7 +6997,9 @@ async function saveCfg(f) {
   const fd = new FormData(f), prev = S.data.impostazioni.get('generale'), c = cfg();
   const txt = (k, max, cur) => fd.has(k) ? String(fd.get(k) || '').trim().slice(0, max) : cur;
   const nome = txt('nome', 80, c.nome), indirizzo = txt('indirizzo', 140, c.indirizzo), piva = txt('piva', 20, c.piva);
-  const g = Math.round(pnum(fd.get('giorniAvviso'))), iva = pnum(fd.get('iva')), sr = pnum(fd.get('sogliaRincaro'));
+  // ogni sezione delle Impostazioni salva i suoi campi: quelli che non ci sono restano come sono
+  const num = (k, cur) => fd.has(k) ? pnum(fd.get(k)) : cur;
+  const g = fd.has('giorniAvviso') ? Math.round(pnum(fd.get('giorniAvviso'))) : c.giorniAvviso, iva = num('iva', c.iva), sr = num('sogliaRincaro', c.sogliaRincaro);
   if (!(g >= 0 && g <= 60)) { toast('Avviso scadenze: scrivi un numero di giorni da 0 a 60.', true); return; }
   if (!(iva >= 0 && iva <= 50)) { toast('Percentuale IVA non valida.', true); return; }
   if (!(sr >= 0 && sr <= 100)) { toast('Soglia dei rincari: scrivi una percentuale da 0 a 100.', true); return; }

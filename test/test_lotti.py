@@ -18,7 +18,7 @@ def check(c, m):
 T = lambda s: s.replace(" ", " ").replace(" ", " ")
 
 def imp(pg):
-    pg.evaluate("location.hash = 'impostazioni'"); pg.wait_for_selector("#v-impostazioni #cfg-lprev"); pg.wait_for_timeout(250)
+    pg.evaluate("location.hash = 'impostazioni/lotti'"); pg.wait_for_selector("#v-impostazioni #cfg-lprev"); pg.wait_for_timeout(250)
 def prev(pg): return T(pg.locator("#cfg-lprev b").inner_text())
 def lex(pg): return {v: T(pg.locator(f"[data-lex={v}]").inner_text()) for v in ["data", "giuliana", "anno", "progressivo"]}
 def salva(pg):
@@ -150,7 +150,7 @@ with sync_playwright() as p:
     ro = br.new_context(viewport={"width": 390, "height": 844}, timezone_id="Europe/Rome", locale="it-IT")
     pr = ro.new_page(); pr.clock.set_fixed_time("2026-11-24T10:00:00+01:00")
     pr.add_init_script(MOCK_TEMPLATE.replace("__SEEDS__", json.dumps(SEEDS)).replace("__CAN__", "false").replace("__DBNULL__", "false"))
-    pr.goto(URL + "#impostazioni"); pr.wait_for_selector("#cfg-lprev"); pr.wait_for_timeout(300)
+    pr.goto(URL + "#impostazioni/lotti"); pr.wait_for_selector("#cfg-lprev"); pr.wait_for_timeout(300)
     check(pr.locator("#cfg-llet").is_disabled() and pr.locator("input[name=lotNumero]").first.is_disabled(), "in sola lettura le scelte sono bloccate")
     ro.close()
 

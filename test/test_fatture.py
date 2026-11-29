@@ -3,7 +3,7 @@ import base64, io, json, pathlib, sys, zipfile
 from xml.sax.saxutils import escape
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from archivio import archivio, archivio_js, scrivi
+from archivio import archivio, archivio_js, scrivi, PONTE_PROVA, ponte_attivo
 from mock import MOCK_TEMPLATE
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -93,6 +93,7 @@ with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
 
 def newpage(br, mock, w=390, h=844):
     ctx = br.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, timezone_id="Europe/Rome", locale="it-IT", has_touch=w < 900)
+    ponte_attivo(ctx)   # fuori da claude.ai la registrazione chiede l'attivazione: risponde il ponte finto
     pg = ctx.new_page()
     pg.clock.set_fixed_time("2026-11-24T10:00:00+01:00")
     if mock: pg.add_init_script(mock)
@@ -230,6 +231,7 @@ with sync_playwright() as p:
     ctx, pg = newpage(br, None)
     pg.goto(URL); pg.wait_for_selector("#v-oggi .welcome")
     pg.locator(".wl-opts .qa", has_text="Registra").click(); pg.wait_for_timeout(300)
+    pg.fill(".sheet [data-k=url]", PONTE_PROVA); pg.fill(".sheet [data-k=codice]", "BF-PROV-A000")
     pg.fill(".sheet [data-k=nome]", "Bar Prova"); pg.locator(".sheet .btn.pri").click(); pg.wait_for_selector("#v-oggi .steps")
     pg.locator(".fab").click(); pg.wait_for_timeout(300)
     pg.locator(".sheet .qa", has_text="Importa fatture").click(); pg.wait_for_timeout(300)

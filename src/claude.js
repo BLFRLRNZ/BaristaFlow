@@ -1,6 +1,7 @@
-/* ---------- lettura con Claude: lotto e scadenza da una foto dell'etichetta ----------
-   Le foto non vanno a Claude direttamente: passano da un «ponte» (apps-script/claude-ponte.gs), uno script di Google
-   nell'account di chi gestisce il servizio. Il ponte tiene la chiave API, riconosce il bar dal codice e conta le foto. */
+/* ---------- il servizio: attivazione e lettura con Claude (lotto e scadenza da una foto dell'etichetta) ----------
+   Le foto non vanno a Claude direttamente: passano da un «ponte», uno script di Google nell'account di chi gestisce il
+   servizio (repository Barista-administration-). Il ponte tiene la chiave API, riconosce il bar dal codice e conta le
+   foto. Lo stesso indirizzo e lo stesso codice attivano il servizio (abbonamento, avvisi): vedi servizio.js. */
 const CLAUDE = {note: new WeakMap(), busy: new WeakSet()};   // per riga del modulo: esito dell'ultima lettura, lettura in corso
 const claudeCfg = () => S.data.impostazioni.get('claude') || null;
 const claudeOk = () => S.mode === 'local';   // su claude.ai la pagina non può chiamare siti esterni
@@ -24,7 +25,7 @@ async function claudeReq(c, body) {
 }
 function claudeErr(e) {
   const c = e?.code, j = e?.j || {};
-  if (c === 'codice') return 'Il codice del bar non è riconosciuto: controllalo in Impostazioni → Lettura con Claude.';
+  if (c === 'codice') return 'Il codice del bar non è riconosciuto: controllalo in Impostazioni → Servizio e collegamenti.';
   if (c === 'sospeso') return 'La lettura con Claude è sospesa per questo bar: senti chi ti ha installato Barista Flow.';
   if (c === 'limitato') return 'La lettura con Claude è ferma per questo bar: trovi i dettagli in Oggi.';
   if (c === 'tetto') return `Le foto di questo mese sono finite${j.tetto ? ` (${j.tetto})` : ''}: ripartono il primo del mese. Lotto e scadenza si scrivono a mano.`;
@@ -34,7 +35,7 @@ function claudeErr(e) {
   if (c === 'rifiuto') return 'Claude non ha letto questa foto: prova con una foto solo dell’etichetta.';
   if (e?.name === 'AbortError') return 'La lettura ci ha messo troppo: riprova.';
   if (!navigator.onLine) return 'Sei senza connessione: per leggere l’etichetta serve la rete.';
-  if (!c || c === 'risposta') return 'Il servizio di lettura non risponde: controlla l’indirizzo in Impostazioni → Lettura con Claude.';
+  if (!c || c === 'risposta') return 'Il servizio non risponde: controlla l’indirizzo in Impostazioni → Servizio e collegamenti.';
   return 'La lettura non è riuscita: riprova.';
 }
 
@@ -114,41 +115,51 @@ function claudeConta(j) {   // quante foto restano: si vede in Impostazioni
   put('impostazioni', 'claude', {...strip(c), rimaste: +j.rimaste, tetto: +j.tetto || c.tetto || null, aggiornato: Date.now()}, true);
 }
 
-/* --- Impostazioni → Lettura con Claude --- */
+/* --- Impostazioni → Servizio e collegamenti → Attivazione del servizio --- */
 function claudeCard() {
-  const head = '<div class="setgrp" id="claude"><h2>Lettura con Claude</h2><div class="card">';
-  if (S.roServizio && claudeCfg()?.url) return `${head}${servRiga()}<div class="acts"><button type="button" class="btn" data-act="serv-check" ${SERV.busy ? 'disabled' : ''}>${SERV.busy ? 'Controllo…' : 'Controlla l’abbonamento'}</button><button type="button" class="btn" data-act="claude-setup">Cambia codice</button></div></div></div>`;   // sospeso: si ricontrolla, o si mette il codice nuovo
-  if (S.ro) return '';
-  if (!claudeOk()) return `${head}<p class="muted">Con una foto dell’etichetta Claude scrive lotto e scadenza nelle righe degli acquisti. Si collega dall’app pubblicata sul tuo sito (GitHub Pages): da qui la pagina non può collegarsi.</p></div></div>`;
+  const head = '<div class="setgrp" id="attivazione"><h2>Attivazione del servizio</h2><div class="card">', end = '</div></div>';
+  const cosa = 'Il servizio di Barista Flow si attiva con l’indirizzo e il codice che ti dà chi ti ha installato l’app: porta la lettura delle etichette con Claude e gli avvisi di chi gestisce il servizio.';
+  if (!claudeOk()) return `${head}<p class="muted">${cosa} Si attiva dall’app pubblicata sul tuo sito (GitHub Pages): da qui la pagina non può collegarsi.</p>${end}`;
   const c = claudeCfg();
-  if (!c?.url) return `${head}<p>Fotografi l’etichetta e Claude scrive lotto e scadenza nelle righe degli acquisti; tu controlli e salvi. Serve il collegamento che ti dà chi ti ha installato Barista Flow: l’indirizzo del servizio e il codice del tuo bar.</p><button type="button" class="btn pri w" data-act="claude-setup">${IC.cam}Collega la lettura</button></div></div>`;
-  return `${head}<p>Collegata${c.bar ? ` come <b>${esc(c.bar)}</b>` : ''}. ${c.rimaste != null ? `Foto disponibili questo mese: <b>${esc(c.rimaste)}</b>${c.tetto ? ` su ${esc(c.tetto)}` : ''}${c.aggiornato ? `, al ${esc(fmtWhen(c.aggiornato))}` : ''}.` : ''}</p>
-    ${servRiga()}<p class="hint">Negli acquisti, sotto lotto e scadenza di ogni riga, c’è «Leggi l’etichetta».</p>
-    <div class="acts"><button type="button" class="btn" data-act="claude-prova">Prova il collegamento</button><button type="button" class="btn" data-act="claude-setup">Modifica</button><button type="button" class="btn dan" data-act="claude-off">Scollega</button></div></div></div>`;
+  if (!c?.url) return `${head}<p>${cosa}</p>
+    ${daAttivare() ? `<p class="note bad">${IC.alert}<span>La prova è finita: senza attivazione Barista Flow resta in sola lettura.</span></p>` : countSample() ? '<p class="hint">Durante la prova con i dati di esempio non serve: si attiva quando registri il bar.</p>' : ''}
+    <button type="button" class="btn pri" data-act="claude-setup">${IC.check}Attiva il servizio</button>${end}`;
+  if (S.ro && !S.roServizio) return `${head}<p>Attivo${c.bar ? ` per <b>${esc(c.bar)}</b>` : ''}.</p>${end}`;
+  if (S.roServizio) return `${head}${servRiga()}<div class="acts"><button type="button" class="btn" data-act="serv-check" ${SERV.busy ? 'disabled' : ''}>${SERV.busy ? 'Controllo…' : 'Controlla l’abbonamento'}</button><button type="button" class="btn" data-act="claude-setup">Cambia codice</button></div>${end}`;   // sospeso: si ricontrolla, o si mette il codice nuovo
+  return `${head}<p><b>Attivo</b>${c.bar ? ` per <b>${esc(c.bar)}</b>` : ''}.</p>
+    ${servRiga()}
+    ${c.rimaste != null ? `<p>Lettura con Claude: <b>${esc(c.rimaste)}</b> foto disponibili questo mese${c.tetto ? ` su ${esc(c.tetto)}` : ''}${c.aggiornato ? `, al ${esc(fmtWhen(c.aggiornato))}` : ''}.</p>` : ''}
+    <p class="hint">Negli acquisti, sotto lotto e scadenza di ogni riga, c’è «Leggi l’etichetta».</p>
+    <div class="acts"><button type="button" class="btn" data-act="claude-prova">Controlla adesso</button><button type="button" class="btn" data-act="claude-setup">Cambia codice</button></div>${end}`;
 }
-function formClaude() {
-  if (!(S.roServizio || guard()) || !claudeOk()) return;   // sospeso: il codice si può ancora cambiare
-  const c = claudeCfg() || {}, st = {url: c.url || '', codice: c.codice || ''};
-  openSheet({form: true, st, title: c.url ? 'Lettura con Claude' : 'Collega la lettura con Claude',
-    body: () => `<p class="muted">Fotografi l’etichetta di una confezione e Claude legge lotto e scadenza; tu controlli e salvi. Le foto passano da un servizio di chi ti ha installato Barista Flow, che le manda a Claude: né l’app né il servizio le conservano.</p>
-      <label class="fld"><span>Indirizzo del servizio</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
+// indirizzo e codice scritti dal bar: controllati, poi provati con il ponte. Torna {rec, j} oppure {errore}
+async function claudeAttiva(url0, codice0) {
+  const url = String(url0 || '').trim(), codice = String(codice0 || '').trim().toUpperCase();
+  if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S*$/i.test(url)) return {errore: 'Scrivi l’indirizzo del servizio: comincia con https:// e di solito finisce con /exec.'};
+  try { new URL(url); } catch { return {errore: 'Questo indirizzo non è valido.'}; }
+  if (!/^[A-Z0-9-]{6,40}$/.test(codice)) return {errore: 'Scrivi il codice del bar, per esempio BF-7KQ3-M9XT.'};
+  let j;
+  try { j = await claudeReq({url, codice}); } catch (e) { return {errore: claudeErr(e)}; }
+  return {j, rec: {url, codice, bar: String(j.bar || '').slice(0, 80), tetto: +j.tetto || null, rimaste: j.rimaste != null ? +j.rimaste : null, aggiornato: Date.now()}};
+}
+const campiAttivazione = st => `<label class="fld"><span>Indirizzo del servizio</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
       <label class="fld"><span>Codice del bar</span><input type="text" data-k="codice" value="${esc(st.codice)}" placeholder="Es. BF-7KQ3-M9XT" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-      <p class="hint" style="margin-top:-6px">Indirizzo e codice te li dà chi ti ha installato Barista Flow. Il codice vale solo per il tuo bar: non condividerlo.</p>
+      <p class="hint" style="margin-top:-6px">Indirizzo e codice te li dà chi ti ha installato Barista Flow. Il codice vale solo per il tuo bar: non condividerlo.</p>`;
+function formClaude() {
+  if (!(S.roServizio || guard()) || !claudeOk()) return;   // sospeso o da attivare: il codice si può sempre mettere
+  const c = claudeCfg() || {}, st = {url: c.url || '', codice: c.codice || ''};
+  openSheet({form: true, st, title: c.url ? 'Attivazione del servizio' : 'Attiva il servizio',
+    body: () => `<p class="muted">Con il servizio attivo fotografi l’etichetta di una confezione e Claude legge lotto e scadenza, e in Oggi arrivano gli avvisi di chi gestisce il servizio. Le foto passano da un servizio di chi ti ha installato Barista Flow, che le manda a Claude: né l’app né il servizio le conservano.</p>
+      ${campiAttivazione(st)}
       <p class="err" id="ferr" role="alert"></p>`,
-    foot: () => foot(c.url ? 'Prova e salva' : 'Prova e collega'),
+    foot: () => foot(c.url ? 'Prova e salva' : 'Attiva'),
     onSave: async o => {
-      const url = st.url.trim(), codice = st.codice.trim().toUpperCase();
-      if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S*$/i.test(url)) return ferr(o, 'Scrivi l’indirizzo del servizio: comincia con https:// e di solito finisce con /exec.');
-      try { new URL(url); } catch { return ferr(o, 'Questo indirizzo non è valido.'); }
-      if (!/^[A-Z0-9-]{6,40}$/.test(codice)) return ferr(o, 'Scrivi il codice del bar, per esempio BF-7KQ3-M9XT.');
-      let j;
-      try { j = await claudeReq({url, codice}); }
-      catch (e) { return ferr(o, claudeErr(e)); }
-      const rec = {url, codice, bar: String(j.bar || '').slice(0, 80), tetto: +j.tetto || null, rimaste: j.rimaste != null ? +j.rimaste : null, aggiornato: Date.now()};
-      if (!(await put('impostazioni', 'claude', rec))) return;
-      o.dirty = false; closeSheet(); servSalva(j);
-      if (servLimitato()) toast('Collegata, ma la lettura con Claude è ferma per questo bar: trovi i dettagli in Oggi.', true);
-      else toast(`Lettura con Claude collegata${rec.bar ? ': ' + rec.bar : ''}${rec.rimaste != null ? `, ${rec.rimaste} foto disponibili questo mese` : ''}`);
+      const a = await claudeAttiva(st.url, st.codice);
+      if (a.errore) return ferr(o, a.errore);
+      if (!(await put('impostazioni', 'claude', a.rec))) return;
+      o.dirty = false; closeSheet(); servSalva(a.j);
+      if (servLimitato()) toast('Attivato, ma per questo bar il servizio è fermo: trovi i dettagli in Oggi.', true);
+      else toast(`Servizio attivo${a.rec.bar ? ': ' + a.rec.bar : ''}${a.rec.rimaste != null ? `, ${a.rec.rimaste} foto disponibili questo mese` : ''}`);
     }});
 }
 async function claudeProva() {
@@ -158,8 +169,4 @@ async function claudeProva() {
     if (servLimitato()) toast(claudeErr({code: servStato()}), true);
     else toast(`Collegamento a posto${j.bar ? ' (' + j.bar + ')' : ''}: ${j.rimaste} foto disponibili questo mese.`);
   } catch (e) { if (e?.code === 'codice') servSalva(null); toast(claudeErr(e), true); }
-}
-async function claudeOff() {
-  if (!(await ask('Scollego la lettura con Claude? Lotti e scadenze già salvati restano; poi si scrivono a mano.', 'Scollega', true))) return;
-  if (await del('impostazioni', 'claude')) toast('Lettura con Claude scollegata.');
 }

@@ -9,7 +9,7 @@ import base64, functools, http.server, io, json, pathlib, re, shutil, socket, su
 import pypdf
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from archivio import archivio, archivio_js, scrivi
+from archivio import archivio, archivio_js, scrivi, ATTIVO, ponte_attivo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "test" / "screenshot"; SHOTS.mkdir(exist_ok=True)
@@ -29,11 +29,13 @@ app = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), functools.partial(Qui
 threading.Thread(target=app.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{PORT}/index.html"
 SEED = json.loads((ROOT / "test" / "dati-test.json").read_text(encoding="utf-8"))
-SEED["impostazioni"] = {"generale": {"nome": "Bar di prova", "registrato": 1}}
+SEED["impostazioni"] = {"generale": {"nome": "Bar di prova", "registrato": 1}, "claude": ATTIVO}
+SERV = {"stato": "attivo", "fase": "libero"}   # come risponde il ponte finto: la prova lo cambia per la sospensione
 INIT = "if (location.protocol === 'http:' && !localStorage.getItem('barista-flow-v1')) localStorage.setItem('barista-flow-v1', %s);" % json.dumps(json.dumps(SEED))
 
 def newpage(br, scheme="light"):
     ctx = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, timezone_id="Europe/Rome", locale="it-IT", has_touch=True, color_scheme=scheme, accept_downloads=True)
+    ponte_attivo(ctx, servizio=SERV)
     pg = ctx.new_page(); pg.clock.set_fixed_time("2026-11-24T10:00:00+01:00"); pg.add_init_script(INIT)
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") else None)
@@ -46,7 +48,7 @@ def toast(pg): return T(pg.locator("#toast .toast").last.inner_text()) if pg.loc
 def via_toast(pg): pg.evaluate("document.querySelectorAll('#toast .toast').forEach(t => t.remove())")
 def vai(pg, vista, quando=None):
     if quando: pg.clock.set_fixed_time(quando)
-    pg.goto("about:blank"); pg.goto(URL + "#" + vista); pg.wait_for_selector("#v-" + vista); pg.wait_for_timeout(300)
+    pg.goto("about:blank"); pg.goto(URL + "#" + vista); pg.wait_for_selector("#v-" + vista.split("/")[0]); pg.wait_for_timeout(300)
 def ferr(pg): return T(top(pg).locator("#ferr").inner_text())
 def salva(pg):
     via_toast(pg); top(pg).locator(".sh-foot [data-act=save]").click(); pg.wait_for_timeout(450)
@@ -64,7 +66,7 @@ with sync_playwright() as p:
     ctx, pg = newpage(br)
 
     # 1. Impostazioni: il registro arriva con il suo file
-    vai(pg, "impostazioni")
+    vai(pg, "impostazioni/haccp")
     check(pg.locator("#haccp-set").count() == 1 and "Importa il registro" in T(pg.locator("#haccp-set").inner_text()), "Impostazioni: c’è il registro HACCP, da importare")
     check(card(pg) == "", "prima di impostarlo, in Oggi niente")
     check(pg.evaluate(BARRA) == ["Oggi", "Produzione", "Nuova registrazione", "Magazzino", "Acquisti"] and not piu(pg)["fisso"], "prima di impostarlo, la barra del telefono è quella di sempre, con il + al centro")
@@ -243,14 +245,15 @@ with sync_playwright() as p:
           "il PDF segue le voci nuove: 6 schede pulizie, l’undicesima temperatura su una seconda scheda, la revisione")
 
     # 9b. nascondere il registro: via la sezione e i controlli in Oggi, il + torna al centro della barra
-    vai(pg, "impostazioni"); pg.locator("#haccp-set [data-act=hc-attivo]").click(); pg.wait_for_timeout(400)
+    vai(pg, "impostazioni/haccp"); pg.locator("#haccp-set [data-act=hc-attivo]").click(); pg.wait_for_timeout(400)
     check(reg(pg)["attivo"] is False and pg.locator("#tabs a[data-tab=haccp]").is_hidden() and not piu(pg)["fisso"] and "Nascosto: niente sezione" in T(pg.locator("#haccp-set").inner_text()), "nascosto: niente sezione HACCP e il + torna nella barra")
     pg.locator("#haccp-set [data-act=nav][data-to=haccp]").click(); pg.wait_for_selector("#v-haccp"); pg.wait_for_timeout(300)
     check(pg.locator("#cfgLink[aria-current=page]").count() == 1 and pg.locator("#hc-sez").count() == 0 and pg.locator("#hc-giorni .row").count() > 0, "il registro nascosto si apre ancora da Impostazioni, senza i controlli di oggi")
-    vai(pg, "impostazioni"); pg.locator("#haccp-set [data-act=hc-attivo]").click(); pg.wait_for_timeout(400)
+    vai(pg, "impostazioni/haccp"); pg.locator("#haccp-set [data-act=hc-attivo]").click(); pg.wait_for_timeout(400)
     check(reg(pg)["attivo"] is True and pg.locator("#tabs a[data-tab=haccp]").is_visible() and piu(pg)["fisso"], "mostrato di nuovo: torna la sezione")
 
     # 10. sola lettura (abbonamento sospeso): si vede e si scarica, non si registra
+    SERV.update(stato="sospeso", fase="sospeso")   # il ponte dice sospeso, e l'app se lo ricorda
     pg.evaluate("localStorage.setItem('bf-servizio', JSON.stringify({servizio: {stato: 'sospeso', fase: 'sospeso'}, avvisi: [], contatto: '', t: Date.now()}))")
     vai(pg, "oggi", "2026-11-28T09:00:00+01:00")
     check(pg.locator("body.ro").count() == 1 and "Oggi siamo chiusi" not in card(pg) and "Temperature" in card(pg), "sospeso: il registro si vede in Oggi, senza «chiusi»")
@@ -260,12 +263,12 @@ with sync_playwright() as p:
     vai(pg, "haccp")
     with pg.expect_download() as dl: pg.locator("[data-act=hc-pdf]").click()
     check(dl.value.suggested_filename == "Registro HACCP novembre 2026.pdf", "il PDF si scarica anche in sola lettura")
-    pg.evaluate("localStorage.removeItem('bf-servizio')")
+    pg.evaluate("localStorage.removeItem('bf-servizio')"); SERV.update(stato="attivo", fase="libero")
     ctx.close()
 
     # 11. tema scuro
     ctx, pg = newpage(br, "dark")
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_timeout(300)
+    pg.goto(URL + "#impostazioni/haccp"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_timeout(300)
     pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(REG)); pg.wait_for_timeout(300); top(pg).locator('[data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(400)
     vai(pg, "oggi"); foto(pg, "08-oggi-scuro.png")
     pg.locator("#hc-oggi [data-act=hc-temp]").click(); pg.wait_for_timeout(300); foto(pg, "09-temperature-scuro.png")
@@ -274,10 +277,10 @@ with sync_playwright() as p:
     ctx.close()
 
     # 12. sul computer: HACCP nella barra laterale, dopo Acquisti e prima di Impostazioni
-    ctx = br.new_context(viewport={"width": 1280, "height": 800}, timezone_id="Europe/Rome", locale="it-IT")
+    ctx = br.new_context(viewport={"width": 1280, "height": 800}, timezone_id="Europe/Rome", locale="it-IT"); ponte_attivo(ctx, servizio=SERV)
     pg = ctx.new_page(); pg.clock.set_fixed_time("2026-11-24T10:00:00+01:00"); pg.add_init_script(INIT)
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_timeout(300)
+    pg.goto(URL + "#impostazioni/haccp"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_timeout(300)
     side = [x.strip() for x in pg.locator("#tabs a:visible").all_inner_texts()]
     check(side == ["Oggi", "Banco", "Produzione", "Magazzino", "Acquisti", "Impostazioni"], f"sul computer, senza registro, niente HACCP {side}")
     pg.locator("#haccp-set [data-act=hc-nuovo]", has_text="Ricopia a mano le schede").click(); pg.wait_for_timeout(500)
@@ -297,7 +300,7 @@ with sync_playwright() as p:
     pg.locator("#hc-sez [data-act=hc-temp]").click(); pg.wait_for_timeout(300); top(pg).locator("#hc-nuovo").fill("Sandro"); salva(pg)
     n_giorni = lambda: len(store(pg).get("haccp", {}))
     check(n_giorni() == 1, "un giorno registrato")
-    vai(pg, "impostazioni"); pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(REG)); pg.wait_for_timeout(300)
+    vai(pg, "impostazioni/haccp"); pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(REG)); pg.wait_for_timeout(300)
     msg = T(top(pg).inner_text())
     check("Le voci sono diverse" not in msg and "Imposta e cancella" not in msg, "lo stesso registro di nuovo: nessun avviso")
     top(pg).locator('[data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(400)
@@ -326,7 +329,7 @@ with sync_playwright() as p:
     def bar(nome=None):
         ctx, pg = newpage(br); ctx.route("**/index.html*", con_prova)
         if nome:   # un altro nome del bar: i dati di prova con quel nome, una volta sola (l'ordine degli script iniziali non è garantito)
-            seed = {**SEED, "impostazioni": {"generale": {"nome": nome, "registrato": 1}}}
+            seed = {**SEED, "impostazioni": {"generale": {"nome": nome, "registrato": 1}, "claude": ATTIVO}}
             pg.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('bf-nome-prova')) { localStorage.setItem('barista-flow-v1', %s); localStorage.setItem('bf-nome-prova', '1'); }" % json.dumps(json.dumps(seed)))
         return ctx, pg
     ctx, pg = bar()
@@ -338,17 +341,17 @@ with sync_playwright() as p:
     r = reg(pg)
     check(r and len(r["pulizie"]) == 49 and len(r["temperature"]) == 10 and r["indirizzo"] == "Via Roma, 1" and r["dal"] == "2026-11-24" and toast(pg) == "Registro HACCP impostato: lo trovi nella sezione HACCP.", "un tocco: il registro è impostato, senza file né conferme")
     check(pg.locator("#hc-pronto").count() == 0 and pg.locator("#hc-oggi").count() == 1 and pg.locator("#tabs a[data-tab=haccp]").is_visible(), "poi in Oggi i controlli di oggi e la sezione HACCP")
-    vai(pg, "impostazioni")
+    vai(pg, "impostazioni/haccp")
     check(pg.locator("#haccp-set [data-act=hc-pronto]").count() == 0, "in Impostazioni niente doppione: è già lo stesso registro")
     ctx.close()
     ctx, pg = bar("Bar Centrale")
     pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(900)
     check(pg.locator("#hc-pronto").count() == 0, "un bar con un altro nome non vede il registro preparato")
-    vai(pg, "impostazioni"); pg.wait_for_timeout(400)
+    vai(pg, "impostazioni/haccp"); pg.wait_for_timeout(400)
     check(pg.locator("#haccp-set [data-act=hc-pronto]").count() == 0 and pg.locator("#haccp-set input[data-file=haccp]").count() == 1, "e in Impostazioni restano il file e le schede a mano")
     ctx.close()
     ctx, pg = bar()
-    pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_selector("#haccp-set [data-act=hc-pronto]", timeout=5000)
+    pg.goto(URL + "#impostazioni/haccp"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_selector("#haccp-set [data-act=hc-pronto]", timeout=5000)
     check(T(pg.locator("#haccp-set .hc-pronto-set").inner_text()) == "Pronto per questo bar: Bar di prova di Mario Rossi 49 voci di pulizia in 5 schede e 10 temperature", "in Impostazioni il registro preparato è la prima scelta")
     pg.locator("#haccp-set [data-act=hc-nuovo]").click(); pg.wait_for_timeout(400); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     pg.locator("#haccp-set [data-act=hc-pronto]", has_text="Usa il registro preparato").click(); pg.wait_for_timeout(300)

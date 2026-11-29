@@ -416,18 +416,28 @@ async function clearSample() {
   await postaRiparti();
 }
 function formRegistra() {
-  const c = cfg(), st = {nome: c.nome, indirizzo: c.indirizzo, piva: c.piva};
+  // dopo la prova serve l'attivazione del servizio: chi registra il bar la fa qui, insieme (vedi servizio.js)
+  const c = cfg(), serve = claudeOk() && !attivato(), cl = claudeCfg() || {};
+  const st = {nome: c.nome, indirizzo: c.indirizzo, piva: c.piva, url: cl.url || '', codice: cl.codice || ''};
   openSheet({form: true, st, title: 'Registra il tuo bar',
-    body: () => { const n = countSample(); return `<p class="muted">Il nome compare in alto nell'app. Nome, indirizzo e partita IVA vanno anche sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.</p>
+    body: () => { const n = countSample(); return `${serve ? `<h3>Attiva il servizio</h3>
+      <p class="muted">Per registrare il bar serve l’attivazione del servizio: indirizzo e codice te li dà chi ti ha installato Barista Flow.</p>
+      ${campiAttivazione(st)}<h3>Il tuo bar</h3>` : ''}<p class="muted">Il nome compare in alto nell'app. Nome, indirizzo e partita IVA vanno anche sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.</p>
       <label class="fld"><span>Nome del bar</span><input type="text" data-k="nome" value="${esc(st.nome)}" placeholder="Es. Bar Centrale" autocomplete="organization"></label>
       <label class="fld"><span>Indirizzo (facoltativo)</span><input type="text" data-k="indirizzo" value="${esc(st.indirizzo)}" placeholder="Es. Via Roma 1, Cittanova" autocomplete="street-address"></label>
       <label class="fld"><span>Partita IVA (facoltativa)</span><input type="text" data-k="piva" value="${esc(st.piva)}" inputmode="numeric" autocomplete="off"></label>
       ${n ? `<p class="note warn">${IC.alert}<span>Registrando il bar cancello i dati di esempio e tutto quello che hai inserito durante la prova (${n} elementi): si parte da zero con i tuoi dati.</span></p>` : ''}
       <p class="err" id="ferr" role="alert"></p>`; },
-    foot: () => foot('Registra e inizia'),
+    foot: () => foot(serve ? 'Attiva e registra' : 'Registra e inizia'),
     onSave: async o => {
       const nome = st.nome.trim().slice(0, 80);
       if (!nome) return ferr(o, 'Scrivi il nome del bar.');
+      if (serve && !attivato()) {   // prima il servizio: se il ponte non lo riconosce, non si registra niente
+        const a = await claudeAttiva(st.url, st.codice);
+        if (a.errore) return ferr(o, a.errore);
+        if (!(await put('impostazioni', 'claude', a.rec))) return;
+        servSalva(a.j);
+      }
       const prev = S.data.impostazioni.get('generale');
       if (!(await put('impostazioni', 'generale', {...(prev ? strip(prev) : {}), nome, indirizzo: st.indirizzo.trim().slice(0, 140), piva: st.piva.trim().slice(0, 20), registrato: Date.now()}))) return;
       archivioProtetto(true);   // ora i dati sono del bar: si chiede al browser di non cancellarli per fare spazio

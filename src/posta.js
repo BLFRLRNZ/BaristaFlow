@@ -95,10 +95,10 @@ async function postaRiparti() {   // finita la prova, le fatture importate con g
   postaSync();
 }
 async function postaOff() {
-  if (!(await ask('Scollego la posta? Le fatture già importate restano; quelle arrivate e non ancora importate escono dall’elenco.', 'Scollega', true))) return;
+  if (!(await ask(`Scollego lo script del bar da questo dispositivo? Qui si fermano le fatture dalla posta, le notifiche${sincroOn() ? ' e la sincronizzazione con gli altri dispositivi' : ''}. Le fatture già importate restano; quelle arrivate e non ancora importate escono dall’elenco.`, 'Scollega', true))) return;
   clearInterval(POSTA.timer); POSTA.timer = 0;
   if (notifCfg().attive) await notifSpegni();
-  if (await del('impostazioni', 'posta')) toast('Posta scollegata. Lo script resta nel tuo account Google: puoi eliminarlo da script.google.com.');
+  if (await del('impostazioni', 'posta')) toast('Script del bar scollegato. Lo script resta nel tuo account Google: puoi eliminarlo da script.google.com.');
 }
 
 /* --- nell'elenco di «Importa fatture» --- */
@@ -133,7 +133,7 @@ async function fePostaClose(extra = []) {
 function postaBar() {
   if (!postaOk() || S.ro) return '';
   const p = postaCfg();
-  if (!postaOn()) return `<p class="note posta-bar">${IC.mail}<span>Vuoi che le fatture arrivino da sole dalla posta? <button type="button" class="lnk" data-act="posta-setup">Collega la posta</button></span></p>`;
+  if (!postaOn()) return `<p class="note posta-bar">${IC.mail}<span>Vuoi che le fatture arrivino da sole dalla posta? <button type="button" class="lnk" data-act="posta-setup">Collega lo script del bar</button></span></p>`;
   const what = p.errore ? esc(p.errore) : `Posta collegata${p.casella ? ` (${esc(p.casella)})` : ''}: ${p.controllata ? 'controllata ' + esc(fmtWhen(p.controllata)) : 'non ancora controllata'}.`;
   return `<p class="note posta-bar${p.errore ? ' warn' : ''}">${p.errore ? IC.alert : IC.mail}<span>${what} <button type="button" class="lnk" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>${POSTA.busy ? 'Controllo…' : 'Controlla adesso'}</button></span></p>`;
 }
@@ -142,36 +142,44 @@ function postaRow() {
   return n ? `<button type="button" class="row" data-act="fe-import">${av(IC.mail, 'amb')}<span class="m"><b>${n === 1 ? 'Una fattura arrivata' : n + ' fatture arrivate'} dalla posta</b><span>Controllale e importale negli acquisti</span></span></button>` : '';
 }
 
-/* --- Impostazioni --- */
-function postaCard() {
-  if (S.ro) return '';
-  const head = '<div class="setgrp" id="posta"><h2>Fatture dalla posta</h2><div class="card">';
-  if (!postaOk()) return `${head}<p class="muted">Le fatture che arrivano per mail possono comparire da sole in «Importa fatture». Si collega dall’app pubblicata sul tuo sito (GitHub Pages): da qui la pagina non può collegarsi a Google.</p></div></div>`;
+/* --- Impostazioni → Servizio e collegamenti: lo script di Google del bar, un collegamento solo per tutto quello che fa --- */
+const SCRIPT_FA = 'le fatture che arrivano per mail compaiono da sole in «Importa fatture»; le notifiche delle scadenze arrivano sul telefono anche ad app chiusa; telefono, computer e tablet del bar hanno gli stessi dati; ogni notte una copia di tutto finisce nel tuo Google Drive';
+function scriptCard() {
+  const head = '<div class="setgrp" id="script"><h2>Script del bar</h2><div class="card">', end = '</div></div>';
+  if (!postaOk()) return `${head}<p class="muted">Un piccolo script di Google, gratuito, nell’account Gmail del bar: ${SCRIPT_FA}. Si collega dall’app pubblicata sul tuo sito (GitHub Pages): da qui la pagina non può collegarsi a Google.</p>${end}`;
+  if (!postaOn()) return S.ro ? '' : `${head}<p>Un piccolo script di Google, gratuito, che prepari una volta sola nell’account Gmail del bar. Collegato, fa quattro cose: ${SCRIPT_FA}.</p>
+    <button type="button" class="btn pri w" data-act="posta-setup">${IC.mail}Collega lo script</button>
+    <p class="hint" style="margin-top:10px">Lo script c’è già su un altro dispositivo del bar? Lì premi «Collega un altro dispositivo» e qui incolli il link, o inquadri il QR.</p>${end}`;
   const p = postaCfg();
-  if (!postaOn()) return `${head}<p>Le fatture che arrivano come allegato in una casella Gmail, XML o PDF, compaiono da sole in «Importa fatture». Fa da ponte un piccolo script di Google, gratuito, che prepari una volta sola.</p><button type="button" class="btn pri w" data-act="posta-setup">${IC.mail}Collega la posta</button></div></div>`;
-  const n = postaMail(postaCoda());
-  return `${head}<p>Collegata a <b>${esc(p.casella || 'Gmail')}</b>. La posta si controlla quando apri l’app e ogni 15 minuti mentre è aperta${p.controllata ? `; ultimo controllo ${esc(fmtWhen(p.controllata))}` : ''}.</p>
-    ${servLimitato() ? `<p class="note bad">${IC.alert}<span>Ferma finché il servizio di Barista Flow non torna attivo: trovi i dettagli in Oggi.</span></p>` : p.errore ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}
+  return `${head}<p><b>Collegato</b> alla casella ${esc(p.casella || 'Gmail')}. Fa da solo le quattro cose qui sotto: fatture dalla posta, notifiche, dispositivi del bar e copia di ogni notte nel Drive.</p>
+    ${p.errore && !servLimitato() ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}
+    <div class="acts"><button type="button" class="btn" data-act="collega-altro">Collega un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
+    <p class="hint" style="margin-top:10px">«Collega un altro dispositivo» porta il collegamento, con il QR o con il link, su un altro telefono o computer del bar.</p>${end}`;
+}
+function postaCard() {   // con lo script collegato: le fatture dalla posta
+  if (S.ro || !postaOk() || !postaOn()) return '';
+  const p = postaCfg(), n = postaMail(postaCoda());
+  return `<div class="setgrp" id="posta"><h2>Fatture dalla posta</h2><div class="card"><p>Le fatture che arrivano come allegato nella casella, XML o PDF, compaiono da sole in «Importa fatture». La posta si controlla quando apri l’app e ogni 15 minuti mentre è aperta${p.controllata ? `; ultimo controllo ${esc(fmtWhen(p.controllata))}` : ''}.</p>
+    ${servLimitato() ? `<p class="note bad">${IC.alert}<span>Ferma finché il servizio di Barista Flow non torna attivo: trovi i dettagli in Oggi.</span></p>` : ''}
     ${n ? `<p><button type="button" class="lnk" data-act="fe-import">${n === 1 ? 'Una fattura da importare' : n + ' fatture da importare'}</button></p>` : ''}
-    <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button><button type="button" class="btn" data-act="collega-altro">Collega un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
-    <p class="hint" style="margin-top:10px">Per ricevere le fatture anche su un altro dispositivo, copia il link e incollalo lì in «Collega la posta». Per avere lì anche gli stessi dati, attiva «Dispositivi del bar».</p></div></div>`;
+    <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button></div></div></div>`;
 }
 function formPosta() {
   if (!guard() || !postaOk()) return;
   let p = postaCfg() || {};
   if (!p.chiave) { p = {...p, chiave: postaChiave()}; put('impostazioni', 'posta', strip(p), true); }   // la chiave resta la stessa anche se chiudi e riapri
   const st = {url: p.url || ''}, key = p.chiave;
-  openSheet({form: true, st, title: p.url ? 'Collegamento della posta' : 'Collega la posta',
-    body: () => `<p class="muted">Le fatture che arrivano come allegato (XML, P7M, ZIP o PDF) in una casella Gmail compaiono da sole in «Importa fatture». Fa da ponte un piccolo script di Google, gratuito, che crei una volta sola con l’account di quella casella.</p>
+  openSheet({form: true, st, title: p.url ? 'Script del bar' : 'Collega lo script del bar',
+    body: () => `<p class="muted">Un piccolo script di Google, gratuito, che crei una volta sola con l’account Gmail del bar. Fa quattro cose: le fatture che arrivano come allegato (XML, P7M, ZIP o PDF) compaiono da sole in «Importa fatture»; le notifiche delle scadenze arrivano sul telefono; i dispositivi del bar hanno gli stessi dati; ogni notte una copia di tutto va nel Google Drive.</p>
       <ol class="steps">
-        <li><b>La casella.</b> Meglio una casella Gmail solo per le fatture, per esempio fatture.nomedelbar@gmail.com. Nel servizio dove arrivano le fatture attiva l’invio di una copia via mail a quell’indirizzo, con il file allegato.</li>
+        <li><b>La casella.</b> Meglio una casella Gmail solo per il bar, per esempio fatture.nomedelbar@gmail.com. Nel servizio dove arrivano le fatture attiva l’invio di una copia via mail a quell’indirizzo, con il file allegato.</li>
         <li><b>Lo script.</b> Con l’account di quella casella apri <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>: si apre un progetto nuovo. Cancella il testo che c’è e incolla lo script.<span class="acts"><button type="button" class="btn sm" data-act="posta-copia">${IC.copy}Copia lo script</button></span></li>
         <li><b>I permessi.</b> Premi Esegui con la funzione «prova». Google avvisa che l’app non è verificata: è il tuo script, quindi scegli Avanzate, poi Vai al progetto, e consenti tutto: lettura di Gmail, Google Drive (per i dispositivi del bar e la copia di ogni notte), invio delle notifiche ed esecuzione ogni 15 minuti.</li>
         <li><b>La pubblicazione.</b> In alto a destra: Esegui il deployment, Nuovo deployment. Accanto a «Seleziona tipo» tocca l’ingranaggio e scegli App web. Esegui come: Io; Chi ha accesso: Chiunque (non «Chiunque abbia un Account Google»). Poi Esegui il deployment, copia l’URL dell’app web e incollalo qui sotto.</li>
       </ol>
       <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar), premi Esegui con «prova» e consenti.</p></details>
       <label class="fld"><span>URL dell’app web, o il link di un altro dispositivo</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
-      <p class="hint" style="margin-top:-6px">Se la posta è già collegata su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Fatture dalla posta): lo script non va rifatto.</p>
+      <p class="hint" style="margin-top:-6px">Se lo script è già collegato su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Servizio e collegamenti → Collega un altro dispositivo): lo script non va rifatto.</p>
       <details class="fe-raw posta-gs"><summary>Vedi lo script</summary><pre>${esc(postaScript(key))}</pre></details>
       <p class="hint">Lo script copiato da qui contiene la chiave di questo collegamento. Chi ha l’URL e la chiave può leggere gli allegati delle fatture e, con i dispositivi del bar sincronizzati, tutti i dati del bar: non condividerli.</p>
       <p class="err" id="ferr" role="alert"></p>`,
@@ -192,7 +200,7 @@ function formPosta() {
       try { rec = await postaCollega(url, k); } catch (e) { return ferr(o, postaErr(e)); }
       if (!rec) return;
       o.dirty = false; closeSheet();
-      toast(rec.casella ? `Posta collegata: ${rec.casella}` : 'Posta collegata');
+      toast(rec.casella ? `Script del bar collegato: ${rec.casella}` : 'Script del bar collegato');
       if (cl?.sincro && sincroOk() && !sincroOn()) sincroAttiva();   // il bar ha i dispositivi sincronizzati: arrivano i suoi dati
     }});
 }
@@ -246,7 +254,7 @@ function collegaAltro() {
       ${st.modo === 'qr' ? `<div class="qr">${qrSvg(link, 'Codice QR per collegare un altro dispositivo')}</div>
         <p>Inquadra il QR con la fotocamera dell’altro dispositivo e apri il link: Barista Flow ${cosa}.</p>
         <p class="hint">Su iPhone il link si apre in Safari: se lì usi l’app dalla schermata Home, Barista Flow ti dice come portarci il collegamento.</p>`
-      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Barista Flow ${cosa}. Oppure incollalo lì in Impostazioni → Fatture dalla posta → Collega la posta.</p>
+      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Barista Flow ${cosa}. Oppure incollalo lì in Impostazioni → Servizio e collegamenti → Collega lo script.</p>
         <pre class="posta-link">${esc(link)}</pre>
         <div class="acts"><button type="button" class="btn pri" data-act="collega-copia">${IC.copy}Copia il link</button>${navigator.share ? '<button type="button" class="btn" data-act="collega-condividi">Condividi…</button>' : ''}</div>`}
       <p class="hint">${sincroOn() ? 'Il link apre tutti i dati del bar' : 'Il link apre le fatture della casella'}: mandalo solo a te stesso e non mostrarlo ad altri.</p>`});
@@ -271,7 +279,7 @@ async function collegaArrivo(testo) {
     : o.fase === 'errore' ? `<p class="note warn">${IC.alert}<span>${esc(o.errore)}</span></p><p class="muted">Chiedi di nuovo il QR o il link all’altro dispositivo.</p>`
     : `<p>Lo script del bar risponde${o.casella ? ` (casella <b>${esc(o.casella)}</b>)` : ''}. Collegando questo dispositivo, qui arrivano le fatture dalla posta${c.sincro ? ' e i dati del bar, che da ora restano sincronizzati con gli altri dispositivi' : ''}.</p>
       ${cur?.url ? `<p class="note warn">${IC.alert}<span>Questo dispositivo è collegato a un’altra casella${cur.casella ? ` (${esc(cur.casella)})` : ''}: lo collego a questa al suo posto.</span></p>` : ''}
-      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Barista Flow dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Fatture dalla posta → Collega la posta) e incollalo.</span></p>` : ''}`;
+      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Barista Flow dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Servizio e collegamenti → Collega lo script) e incollalo.</span></p>` : ''}`;
   o.foot = () => o.fase !== 'pronto' ? '' : ios
     ? `<button type="button" class="btn" data-act="collega-qui">Collega qui in Safari</button><button type="button" class="btn pri" data-act="collega-copia-qui">${IC.copy}Copia il link</button>`
     : `<button type="button" class="btn" data-act="close">Annulla</button><button type="button" class="btn pri" data-act="collega-qui">Collega</button>`;
@@ -285,7 +293,7 @@ function collegaIncolla() {
   if (!postaOk()) return;
   const st = {link: ''};
   openSheet({form: true, st, small: true, title: 'Collega a un bar già avviato',
-    body: () => `<p>Sull’altro dispositivo del bar apri Impostazioni → Fatture dalla posta → «Collega un altro dispositivo». Inquadra il QR con la fotocamera di questo dispositivo, oppure incolla qui il link.</p>
+    body: () => `<p>Sull’altro dispositivo del bar apri Impostazioni → Servizio e collegamenti → «Collega un altro dispositivo». Inquadra il QR con la fotocamera di questo dispositivo, oppure incolla qui il link.</p>
       <label class="fld"><span>Link dell’altro dispositivo</span><input type="url" data-k="link" value="${esc(st.link)}" placeholder="https://…#collega=…" autocomplete="off" spellcheck="false"></label>
       <p class="err" id="ferr" role="alert"></p>`,
     foot: () => foot('Collega'),

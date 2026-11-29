@@ -48,7 +48,7 @@ with sync_playwright() as p:
     check(pg.locator("#v-oggi .bk-entry").count() == 1, "con il Banco: pulsante Banco in Oggi")
 
     # 2. Impostazioni → Vendite → «Solo scadenze»
-    pg.evaluate("location.hash = 'impostazioni'"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_timeout(300)
+    pg.evaluate("location.hash = 'impostazioni/bar'"); pg.wait_for_selector("#v-impostazioni[data-sez=bar]"); pg.wait_for_timeout(300)
     check([T(x) for x in pg.locator(".opt:has(input[name=vendite]) b").all_inner_texts()] == ["Scarico al Banco", "Solo scadenze"] and pg.locator("input[name=vendite][value=banco]").is_checked(), "in Impostazioni due scelte, di partenza lo scarico al Banco")
     pg.locator(".opt", has_text="Solo scadenze").click()
     check(pg.locator("#cfg-ven-nota").is_visible(), "cambiando scelta l'app ricorda di salvare")
@@ -112,7 +112,7 @@ with sync_playwright() as p:
     check("Il Banco è spento" in pg.locator("#v-banco").inner_text() and pg.locator("#v-banco .bt").count() == 0, "aprendo il Banco: spento, con la spiegazione")
 
     # 8. si riaccende e torna tutto com'era
-    pg.evaluate("location.hash = 'impostazioni'"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_timeout(300)
+    pg.evaluate("location.hash = 'impostazioni/bar'"); pg.wait_for_selector("#v-impostazioni[data-sez=bar]"); pg.wait_for_timeout(300)
     pg.locator(".opt", has_text="Scarico al Banco").click()
     check(pg.locator("#cfg-ven-nota").is_visible(), "anche tornando indietro ricorda di salvare")
     pg.locator("#cfgForm button[type=submit]").click(); pg.wait_for_timeout(500)

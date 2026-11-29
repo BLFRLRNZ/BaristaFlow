@@ -33,7 +33,7 @@ async function sincReq(body) {
 }
 function sincErr(e) {
   if (e?.message === 'istantanea') return 'I dati del bar nello script si stanno ricostruendo (per esempio dopo che la cartella nel Drive è stata cancellata): riprova tra qualche minuto.';
-  if (e?.code === 'versione') return 'Lo script di Google è di una versione precedente: aggiornalo da Impostazioni → Fatture dalla posta → Modifica («Lo script c’è già? Come aggiornarlo»).';
+  if (e?.code === 'versione') return 'Lo script di Google è di una versione precedente: aggiornalo da Impostazioni → Servizio e collegamenti → Script del bar → Modifica («Lo script c’è già? Come aggiornarlo»).';
   if (/spazio di archiviazione|storage/i.test(String(e?.code || ''))) return 'Il tuo Google Drive è pieno: libera spazio (anche il cestino conta), poi la sincronizzazione riparte da sola.';
   if (e?.code === 'risposta' && navigator.onLine) return 'Lo script non risponde. Se l’hai appena aggiornato, su script.google.com premi Esegui con la funzione «prova» e consenti i permessi nuovi (Google Drive).';
   return postaErr(e);
@@ -250,11 +250,11 @@ function sincroCard() {
   const head = '<div class="setgrp" id="sincro"><h2>Dispositivi del bar</h2><div class="card">', end = '</div></div>';
   const cosa = 'Telefono, computer e tablet del bar con gli stessi dati: quello che registri su uno compare sugli altri. Le modifiche passano dal tuo script di Google, che ogni notte fa anche una copia di tutti i dati nel tuo Google Drive.';
   if (!sincroOk()) return ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato' ? '' : `${head}<p class="muted">${cosa}</p><p class="note warn">${IC.info}<span>Questo browser non ha l’archivio che serve (IndexedDB): aggiornalo, o usa Chrome, Edge o Safari recenti.</span></p>${end}`;
-  if (!postaOn()) return `${head}<p>${cosa}</p><p class="muted">Passa dallo stesso script di Google delle fatture dalla posta: collegalo prima.</p>${S.ro ? '' : `<button type="button" class="btn w" data-act="posta-setup">${IC.mail}Collega lo script di Google</button>`}${end}`;
+  if (!postaOn()) return '';   // lo spiega e lo collega «Script del bar», qui sopra
   const c = sincCfg();
   if (!c.attiva) return `${head}<p>${cosa}</p>${c.errore ? `<p class="note warn">${IC.alert}<span>${esc(c.errore)}</span></p>` : ''}
     ${S.ro ? '' : `<button type="button" class="btn pri w" data-act="sinc-attiva" ${SINC.busy ? 'disabled' : ''}>${SINC.busy ? 'Controllo lo script…' : 'Sincronizza questo dispositivo'}</button>`}
-    <p class="hint" style="margin-top:10px">Serve lo script aggiornato: se è di prima, copialo di nuovo da «Fatture dalla posta» (Modifica → «Lo script c’è già? Come aggiornarlo») e consenti a Google l’accesso al Drive.</p>${end}`;
+    <p class="hint" style="margin-top:10px">Serve lo script aggiornato: se è di prima, copialo di nuovo da «Script del bar» (Modifica → «Lo script c’è già? Come aggiornarlo») e consenti a Google l’accesso al Drive.</p>${end}`;
   const stato = SINC.busy ? 'Sincronizzo…' : !c.ultima ? 'Non ancora sincronizzato.' : c.errore ? `Ultima sincronizzazione riuscita ${fmtWhen(c.ultima)}.` : `Sincronizzato ${fmtWhen(c.ultima)}.`;
   const attesa = SINC.attesa ? ` ${SINC.attesa === 1 ? 'Una modifica da mandare' : NF.format(SINC.attesa) + ' modifiche da mandare'}.` : '';
   const disp = Object.entries(c.dispositivi || {}).sort((a, b) => (b[1].visto || 0) - (a[1].visto || 0))
@@ -265,6 +265,5 @@ function sincroCard() {
     ${disp ? `<ul class="sinc-disp">${disp}</ul>` : ''}
     <p class="muted">${copia}${c.cartella ? ` <a class="lnk" href="${esc(c.cartella)}" target="_blank" rel="noopener">Apri la cartella Barista Flow</a>` : ''}</p>
     <div class="acts"><button type="button" class="btn" data-act="sinc-ora" ${SINC.busy ? 'disabled' : ''}>Sincronizza adesso</button><button type="button" class="btn" data-act="sinc-copia" ${SINC.busy ? 'disabled' : ''}>Fai una copia adesso</button><button type="button" class="btn dan" data-act="sinc-stop">Smetti su questo dispositivo</button></div>
-    <p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: «Collega un altro dispositivo», con il QR o con il link. Lì Barista Flow si collega allo script e riceve i dati del bar.</p>
-    <button type="button" class="btn w" data-act="collega-altro" style="margin-top:10px">Collega un altro dispositivo</button>${end}`;
+    <p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: «Collega un altro dispositivo», nello script del bar qui sopra, con il QR o con il link. Lì Barista Flow si collega allo script e riceve i dati del bar.</p>${end}`;
 }

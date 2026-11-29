@@ -32,15 +32,4 @@ out = out.replace("/*VERSIONE*/", hashlib.sha256(out.encode("utf-8")).hexdigest(
 (root / "index.html").write_text(out, encoding="utf-8")
 print("index.html:", len(out), "byte,", out.count("\n"), "righe")
 
-# il pannello del ponte di Claude: la pagina entra nello script, così su Google si incolla un file solo
-gsp = root / "apps-script" / "claude-ponte.gs"
-pan = (root / "apps-script" / "pannello.html").read_text(encoding="utf-8")
-assert pan.count("/*STATO*/null") == 1, "atteso un solo segnaposto dello stato in pannello.html"
-riga = lambda r: json.dumps(r, ensure_ascii=False).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-righe = ",\n".join(riga(r) for r in pan.rstrip("\n").split("\n"))
-g = gsp.read_text(encoding="utf-8")
-g2, n = re.subn(r"(var PANNELLO = \[\n).*?(\n\]\.join\('\\n'\);)", lambda m: m.group(1) + righe + m.group(2), g, flags=re.S)
-assert n == 1, "in claude-ponte.gs manca var PANNELLO = [ … ].join('\\n');"
-if g2 != g:
-    gsp.write_text(g2, encoding="utf-8")
-print("claude-ponte.gs:", len(g2), "byte, con il pannello di", len(pan), "byte")
+# il ponte di Claude e la sua console stanno nel repository Barista-administration- (Barista Flow Admin)

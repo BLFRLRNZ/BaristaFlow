@@ -126,8 +126,10 @@ with sync_playwright() as p:
     A.locator("#sincro").scroll_into_view_if_needed(); A.wait_for_timeout(250); A.screenshot(path=str(SHOTS / "01-telefono-attivo.png"))
 
     # 2. il computer: si collega con il link del telefono e riceve i dati del bar
-    A.locator("#posta [data-act=posta-link]").click(); toast(A, "Link copiato")
+    A.locator("#posta [data-act=collega-altro]").click(); A.wait_for_selector(".sheet-wrap .collega-modo")
+    A.locator(".collega-modo [data-v=link]").click(); A.locator(".sheet-wrap [data-act=collega-copia]").click(); toast(A, "Link copiato")
     link = A.evaluate("navigator.clipboard.readText()")
+    A.keyboard.press("Escape"); A.wait_for_timeout(200)
     ctxB, B = dispositivo(br, None, w=1280, h=900)
     apri(B)
     check(B.locator(".wl-opts").count() == 1, "il computer parte vuoto")
@@ -135,9 +137,7 @@ with sync_playwright() as p:
     check("collegalo prima" in carta(B), "senza script: la scheda dice di collegarlo prima")
     B.locator("#posta [data-act=posta-setup]").click(); B.wait_for_selector(".sheet [data-k=url]")
     B.fill(".sheet [data-k=url]", link); B.locator(".sheet [data-act=save]").click(); toast(B, "Posta collegata")
-    B.wait_for_timeout(400)
-    B.locator("#sincro [data-act=sinc-attiva]").click()
-    toast(B, f"Dispositivo sincronizzato: {N_BAR} elementi dal bar.")
+    toast(B, f"Dispositivo sincronizzato: {N_BAR} elementi dal bar.")   # il link dice che il bar è sincronizzato: parte da solo
     apri(B)
     check(B.locator("main .lab", has_text="CRE-231126-1").count() >= 1 and T(B.locator("#bizName").inner_text()) == "Bar di prova" and not B.locator(".wl-opts").count(), "sul computer ci sono i dati del bar: lotti, nome, niente benvenuto")
     check(pill(B) == "Sincronizzato" and archivio(B)["impostazioni"]["posta"]["url"] == SCRIPT_URL, "in alto «Sincronizzato»; il collegamento allo script resta quello del computer")

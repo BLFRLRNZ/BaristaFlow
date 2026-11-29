@@ -265,5 +265,6 @@ function sincroCard() {
     ${disp ? `<ul class="sinc-disp">${disp}</ul>` : ''}
     <p class="muted">${copia}${c.cartella ? ` <a class="lnk" href="${esc(c.cartella)}" target="_blank" rel="noopener">Apri la cartella Barista Flow</a>` : ''}</p>
     <div class="acts"><button type="button" class="btn" data-act="sinc-ora" ${SINC.busy ? 'disabled' : ''}>Sincronizza adesso</button><button type="button" class="btn" data-act="sinc-copia" ${SINC.busy ? 'disabled' : ''}>Fai una copia adesso</button><button type="button" class="btn dan" data-act="sinc-stop">Smetti su questo dispositivo</button></div>
-    <p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: in «Fatture dalla posta» copia il link per un altro dispositivo, incollalo lì in «Collega la posta», poi tocca «Sincronizza questo dispositivo».</p>${end}`;
+    <p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: «Collega un altro dispositivo», con il QR o con il link. Lì Barista Flow si collega allo script e riceve i dati del bar.</p>
+    <button type="button" class="btn w" data-act="collega-altro" style="margin-top:10px">Collega un altro dispositivo</button>${end}`;
 }

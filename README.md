@@ -57,7 +57,18 @@ Fa da ponte `apps-script/fatture-dalla-posta.gs`, un piccolo script di Google Ap
 2. si esegue la funzione `prova`, che chiede i permessi (leggere Gmail; usare Google Drive, per i dispositivi del bar e la copia di ogni notte; mandare le notifiche; il controllo ogni 15 minuti);
 3. si pubblica come app web (Esegui il deployment → Nuovo deployment → App web; Esegui come: Io; Chi ha accesso: Chiunque) e si incolla nell'app l'URL che finisce con `/exec`.
 
-L'app salva il collegamento sul dispositivo in cui lo fai. Per un secondo dispositivo non si rifà lo script: in Impostazioni si copia il «link per un altro dispositivo», che contiene URL e chiave, e lo si incolla lì in «Collega la posta». Il collegamento e le fatture arrivate restano di ogni dispositivo, anche con i dispositivi del bar sincronizzati: una fattura importata su uno, sugli altri risulta «Già importata».
+L'app salva il collegamento sul dispositivo in cui lo fai. Per un secondo dispositivo non si rifà lo script: si collega con il QR o con il link (vedi «Collegare un altro dispositivo» qui sotto). Il collegamento e le fatture arrivate restano di ogni dispositivo, anche con i dispositivi del bar sincronizzati: una fattura importata su uno, sugli altri risulta «Già importata».
+
+### Collegare un altro dispositivo: con il QR o con il link
+
+In Impostazioni → Fatture dalla posta (e in Dispositivi del bar) c'è «Collega un altro dispositivo», che fa scegliere:
+
+- **Con il QR**: l'altro dispositivo lo inquadra con la fotocamera e apre il link. Dal computer si parte dal QR, che il telefono inquadra dallo schermo.
+- **Con il link**: si copia o si condivide (WhatsApp, mail), e sull'altro dispositivo si apre, oppure si incolla in «Collega a un bar già avviato» (nel benvenuto) o in «Collega la posta». Dal telefono si parte dal link.
+
+Il link apre Barista Flow con `#collega=` seguito dall'indirizzo dello script e dalla chiave: stanno dopo il `#`, che il browser non manda a nessun sito, e l'app li toglie subito dall'indirizzo e dalla cronologia. Aperto il link, l'app prova lo script, mostra la casella del bar e chiede «Collega»; se il dispositivo che l'ha dato sincronizza i dati, il nuovo riceve anche i dati del bar (vuoto: li prende; con dati suoi: chiede se unirli). Un dispositivo già collegato allo stesso script lo dice e basta.
+
+Su iPhone il QR e i link si aprono in Safari, che ha un archivio diverso da quello dell'app sulla schermata Home: lì Barista Flow propone «Copia il link», da incollare nell'app sulla schermata Home in «Collega a un bar già avviato» (o «Collega qui in Safari», sconsigliato). Il link contiene la chiave: apre le fatture e, con la sincronizzazione, tutti i dati del bar, quindi va mandato solo a sé stessi. Il link delle versioni di prima (l'URL dello script con `?k=`) si può ancora incollare in «Collega la posta».
 
 L'app controlla la casella quando si apre, quando si torna su di essa e ogni 15 minuti mentre è aperta. Le fatture arrivate compaiono in «Oggi» e in Acquisti; «Importa fatture» le scarica e le legge come i file scelti a mano, quindi quelle dei fornitori già abbinati risultano pronte. Se una mail contiene la stessa fattura in XML e in PDF vale l'XML; le fatture che non sono merce, come luce e telefono, si tolgono con «Non importare». Lo script risponde solo a chi conosce l'URL e la chiave.
 
@@ -84,7 +95,7 @@ Con «Solo scadenze» (vedi sotto) l'app manda i lotti di produzione a parte: lo
 Lo stesso script del bar tiene insieme i suoi dispositivi: quello che si registra su uno compare sugli altri, e ogni notte una copia di tutti i dati va nel Google Drive del bar. Non c'è un server di Barista Flow: tutto passa dall'account Google del bar. Serve lo script dalla versione 4, con il permesso di usare Google Drive.
 
 - **Il primo dispositivo** (quello con i dati del bar): Impostazioni → Dispositivi del bar → «Sincronizza questo dispositivo». Manda tutto allo script.
-- **Gli altri**: in «Fatture dalla posta» si incolla il «link per un altro dispositivo», poi «Sincronizza questo dispositivo». Un dispositivo vuoto (o con i dati di esempio) riceve i dati del bar; uno che ha già dati suoi chiede se unirli a quelli del bar o usare solo quelli del bar.
+- **Gli altri**: dal primo, «Collega un altro dispositivo» con il QR o con il link; aperto il link, il nuovo si collega allo script e riceve i dati del bar. Un dispositivo vuoto (o con i dati di esempio) li prende; uno che ha già dati suoi chiede se unirli a quelli del bar o usare solo quelli del bar.
 - **Come passano le modifiche.** Ogni dispositivo tiene tutti i dati nel suo archivio e lavora anche senza rete. Le modifiche fatte lì si segnano da mandare e partono un attimo dopo il salvataggio; intanto arrivano quelle degli altri. L'app sincronizza all'apertura, tornandoci, quando torna la rete, ogni minuto mentre è aperta e cambiando pagina. Per ogni elemento (un fornitore, un documento, un lotto, un movimento) vince la modifica più recente, con l'ora dello script, anche se arriva dopo perché fatta senza rete; le giacenze si calcolano dai documenti, quindi non si contano mai due volte.
 - **Restano sul dispositivo** il collegamento allo script con la sua posta e le notifiche, e i dati di esempio.
 - **Codici di lotto doppi.** Due dispositivi che registrano lo stesso prodotto quasi insieme, prima di sentirsi, possono dare lo stesso codice. Oggi lo segnala con «Dai un codice nuovo all'ultimo»: se se ne era già stampata l'etichetta, va ristampata. Per evitarlo, aprendo «Nuova produzione» l'app chiede subito le ultime modifiche.
@@ -303,6 +314,7 @@ src/
   banco.js            Banco: tasti dei prodotti in vendita, scontrino interno, Invio, scontrini di oggi
   fatture.js          lettura delle fatture XML (anche .p7m e .zip) e PDF, abbinamento agli articoli
   posta.js            fatture dalla posta: collegamento allo script di Google, controllo della casella, fatture arrivate
+  qr.js               codice QR in SVG (per «Collega un altro dispositivo»)
   notifiche.js        notifiche sul telefono: iscrizione, ora e temi, riepilogo di scadenze e scorte per lo script
   sincro.js           dispositivi del bar: modifiche mandate e ricevute attraverso lo script, primo collegamento, codici di lotto doppi
   claude.js           lettura con Claude: collegamento al ponte, foto rimpicciolite, lotto e scadenza nelle righe d'acquisto
@@ -326,6 +338,8 @@ test/                 prove automatiche nel browser
   test_archivio.py    prova l'archivio sul dispositivo: passaggio dal localStorage, schede, spazio finito, protezione, iPhone
   check_sincro_gs.js  prova la sincronizzazione nello script: registro a pezzi, l'ultima modifica che vince, notte, copie, Drive
   test_sincro.py      prova i dispositivi del bar nel browser: telefono, computer e tablet sullo script vero
+  check_qr.py         prova il codice QR dell'app: si legge con due lettori di OpenCV, versioni, maschere, livelli
+  test_collega.py     prova «Collega un altro dispositivo»: QR letto davvero, link, telefono, iPhone, link sbagliati
   check_esempi.js     controlla la coerenza dei dati di esempio
   check_posta_gs.js   prova lo script di Google: casella Gmail finta, crittografia contro Node e le RFC
   check_claude_gs.js  prova il ponte di Claude: foglio e API di Claude finti, codici, tetto, pulizia dei dati, errori, console
@@ -395,6 +409,8 @@ python3 test/test_posta.py
 python3 test/test_notifiche.py
 node test/check_sincro_gs.js
 python3 test/test_sincro.py
+python3 test/check_qr.py
+python3 test/test_collega.py
 node test/check_claude_gs.js
 node test/check_abbonamenti_gs.js
 python3 test/test_pannello.py
@@ -408,6 +424,10 @@ La pagina della console si modifica in `apps-script/pannello.html`; `build.py` l
 `check_sincro_gs.js` prova la sincronizzazione nello script, con un Drive in memoria: il registro delle modifiche a pezzi contigui, le proprie modifiche che non tornano indietro, le risposte a blocchi, l'ultima modifica che vince anche se arriva prima, archivio.json rifatto alle 3 con la copia del giorno nel formato del backup, il registro vecchio e le copie vecchie nel cestino, un dispositivo fermo da troppo, i cancellati tenuti più di un anno, i file spariti dal Drive (epoca nuova) e il Drive pieno.
 
 `test_sincro.py` prova i dispositivi del bar con lo script vero nel Google finto: il telefono che manda i suoi dati, il computer che si collega con il link e li riceve, le modifiche nei due versi, la stessa cosa cambiata su due dispositivi (vince la più recente, anche fatta senza rete), le cancellazioni, due lotti con lo stesso codice e il codice nuovo all'ultimo, la copia di oggi e quella della notte (che si importa come un backup), i file spariti dal Drive, un dispositivo fermato e ripreso, un tablet con dati suoi che si unisce, lo script di prima.
+
+`check_qr.py` prova il codice QR disegnato dall'app: i QR si leggono con i due lettori di OpenCV per testi da 1 a 520 byte (versioni dalla 1 alla 18, anche con il blocco della versione), con ciascuna delle otto maschere, con i quattro livelli di correzione, con le lettere accentate e anche con 12 moduli rovinati; il link per collegare un dispositivo sta in un QR piccolo.
+
+`test_collega.py` prova «Collega un altro dispositivo» con lo script vero nel Google finto: il computer mostra il QR (letto davvero dallo screenshot) e il link, uguali; il telefono vuoto apre il link, si collega e riceve i dati del bar, e la chiave esce dall'indirizzo; iPhone in Safari copia il link e l'app sulla schermata Home lo incolla in «Collega a un bar già avviato»; il link aperto su un dispositivo già collegato, uno rotto, uno con la chiave sbagliata, uno solo per la posta e il link delle versioni di prima.
 
 `test_archivio.py` prova l'archivio sul dispositivo: il passaggio dal localStorage a IndexedDB (copia ricontrollata, localStorage liberato, un vecchio archivio ricomparso che non si rilegge), due schede aperte insieme, il localStorage quando IndexedDB manca, l'archivio che non si apre (avviso, niente inserimenti, «Riprova»), lo spazio finito (la modifica non salvata non resta a video), la protezione chiesta al browser, gli avvisi per iPhone e per Safari sul Mac.
 

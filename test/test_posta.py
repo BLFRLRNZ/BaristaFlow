@@ -2,7 +2,7 @@
 Lo script vero gira nell'account Google del bar; qui lo sostituisce un piccolo server con le stesse risposte
 (e lo stesso rimando a un altro indirizzo che fa Google), su un'origine diversa da quella dell'app."""
 import base64, functools, http.server, json, pathlib, re, socket, sys, threading
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
 from xml.sax.saxutils import escape
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
@@ -208,9 +208,11 @@ with sync_playwright() as p:
 
     # un altro dispositivo si collega col link, senza rifare lo script
     pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#posta")
-    pg.locator("#posta .btn", has_text="Link per un altro dispositivo").click(); toast(pg, "Link copiato")
+    pg.locator("#posta .btn", has_text="Collega un altro dispositivo").click(); pg.wait_for_selector(".sheet-wrap .collega-modo")
+    pg.locator(".collega-modo [data-v=link]").click(); pg.locator(".sheet-wrap [data-act=collega-copia]").click(); toast(pg, "Link copiato")
     link = pg.evaluate("navigator.clipboard.readText()")
-    check(link == SCRIPT_URL + "?k=" + key, f"il link contiene indirizzo e chiave: {link}")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    check(link.startswith(URL + "#collega=") and quote(SCRIPT_URL, safe="") in link and link.endswith("~" + key), f"il link apre l'app con indirizzo e chiave dello script: {link}")
     ctx2, pg2 = newpage(br, INIT)
     pg2.goto(URL + "#impostazioni"); pg2.wait_for_selector("#posta")
     pg2.locator("#posta .btn", has_text="Collega la posta").click(); pg2.wait_for_timeout(350)

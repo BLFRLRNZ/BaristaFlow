@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="95d56a5f99e0">
+<meta name="barista-versione" content="73bb840ac9f8">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -251,6 +251,9 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .note.bad{background:var(--redbg);color:var(--red);box-shadow:none}
 .note.ok{background:var(--goodbg);color:var(--good);box-shadow:none}.note.ok b{color:inherit;font-weight:650}
 .note .btn.sm{display:inline-flex;margin:8px 0 0;color:var(--ink);vertical-align:middle}
+.collega-modo{margin:2px 0 6px}
+.qr{margin:12px auto;padding:10px;max-width:300px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--edge)}
+.qr svg{display:block;width:100%;height:auto}
 .sinc-disp{list-style:none;margin:2px 0 12px;padding:0;display:grid;gap:6px}
 .sinc-disp li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 12px;border-radius:11px;background:var(--surf2);font-size:14.5px}
 .sinc-disp li>span:last-child{color:var(--ink3);font-size:13.5px;white-space:nowrap}
@@ -1642,6 +1645,7 @@ function vBenvenuto() {
     <div class="wl-opts">
       <button type="button" class="qa main" data-act="load-sample"><span class="ti">${IC.chef}</span><span><b>Esplora con i dati di esempio</b><br><span>Un bar già avviato: quattro settimane di produzioni, acquisti e vendite, diciotto mesi di prezzi. Prova tutto liberamente.</span></span></button>
       <button type="button" class="qa" data-act="register"><span class="ti">${IC.shop}</span><span><b>Registra il tuo bar</b><br><span>Parti subito con i tuoi dati: fornitori, merce in magazzino, schede tecniche.</span></span></button>
+      ${postaOk() ? `<button type="button" class="qa" data-act="collega-incolla"><span class="ti">${IC.mail}</span><span><b>Collega a un bar già avviato</b><br><span>Barista Flow c’è già su un altro dispositivo del bar: inquadra il suo QR o incolla il suo link.</span></span></button>` : ''}
     </div>
     <p class="hint wl-hint">Quando registri il bar, i dati di esempio e le prove che hai fatto vengono cancellati.</p></section>`;
 }
@@ -1941,7 +1945,7 @@ const archivioBloccato = () => `<p class="note warn" id="archivio-bloccato">${IC
 const archivioPieno = () => `<p class="note warn" id="archivio-pieno">${IC.alert}<span>${ARCHIVIO.tipo === 'idb' ? 'Lo spazio su questo dispositivo è finito: le ultime modifiche non sono state salvate. Libera spazio (foto, video, app che non usi) e rifalle.' : 'L’archivio del browser è pieno (tiene al massimo 5 MB): le ultime modifiche non sono state salvate. Esporta un backup ed elimina dati vecchi.'}</span></p>`;
 function safariNota() {
   const r = rischioSafari();
-  if (r === 'ios') return `Su iPhone e iPad usa l’app dalla schermata Home: nel browser, se non la apri per 7 giorni, i dati si possono cancellare. Tocca Condividi, poi «Aggiungi alla schermata Home».${!ownCount() ? '' : sincroOn() ? ' L’app sulla schermata Home parte vuota: lì collega la posta con il link per un altro dispositivo e tocca «Sincronizza questo dispositivo», e i dati arrivano da soli.' : ' L’app sulla schermata Home parte vuota: esporta un backup qui e importalo lì, da Impostazioni.'}`;
+  if (r === 'ios') return `Su iPhone e iPad usa l’app dalla schermata Home: nel browser, se non la apri per 7 giorni, i dati si possono cancellare. Tocca Condividi, poi «Aggiungi alla schermata Home».${!ownCount() ? '' : sincroOn() ? ' L’app sulla schermata Home parte vuota: lì incolla in Impostazioni → Fatture dalla posta → Collega la posta il link di «Collega un altro dispositivo», e i dati arrivano da soli.' : ' L’app sulla schermata Home parte vuota: esporta un backup qui e importalo lì, da Impostazioni.'}`;
   if (r === 'mac') return 'In Safari, se non apri l’app per 7 giorni, i dati si possono cancellare: sul computer usala con Chrome o Edge (i dati li porti con un backup), oppure aprila almeno una volta alla settimana.';
   return '';
 }
@@ -4188,7 +4192,6 @@ const postaOn = () => { const p = postaCfg(); return postaOk() && !!(p && p.url 
 const postaCoda = () => (postaOn() && !servLimitato() && Array.isArray(postaCfg().coda) ? postaCfg().coda : []);   // con il servizio limitato la coda aspetta
 const postaMail = coda => new Set(coda.map(x => String(x.id).split(':')[0])).size;   // una mail = una fattura, anche con XML e PDF allegati
 const postaScript = k => POSTA_GS.replace('__CHIAVE__', k);
-const postaLink = p => p.url + (p.url.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(p.chiave);   // per collegare un altro dispositivo senza rifare lo script
 const POSTA_TRENTA = 30 * 864e5;
 function postaChiave() {
   const b = crypto.getRandomValues(new Uint8Array(18));
@@ -4333,7 +4336,7 @@ function postaCard() {
   return `${head}<p>Collegata a <b>${esc(p.casella || 'Gmail')}</b>. La posta si controlla quando apri l’app e ogni 15 minuti mentre è aperta${p.controllata ? `; ultimo controllo ${esc(fmtWhen(p.controllata))}` : ''}.</p>
     ${servLimitato() ? `<p class="note bad">${IC.alert}<span>Ferma finché il servizio di Barista Flow non torna attivo: trovi i dettagli in Oggi.</span></p>` : p.errore ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}
     ${n ? `<p><button type="button" class="lnk" data-act="fe-import">${n === 1 ? 'Una fattura da importare' : n + ' fatture da importare'}</button></p>` : ''}
-    <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button><button type="button" class="btn" data-act="posta-link">${IC.copy}Link per un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
+    <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button><button type="button" class="btn" data-act="collega-altro">Collega un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
     <p class="hint" style="margin-top:10px">Per ricevere le fatture anche su un altro dispositivo, copia il link e incollalo lì in «Collega la posta». Per avere lì anche gli stessi dati, attiva «Dispositivi del bar».</p></div></div>`;
 }
 function formPosta() {
@@ -4350,7 +4353,7 @@ function formPosta() {
         <li><b>La pubblicazione.</b> In alto a destra: Esegui il deployment, Nuovo deployment. Accanto a «Seleziona tipo» tocca l’ingranaggio e scegli App web. Esegui come: Io; Chi ha accesso: Chiunque (non «Chiunque abbia un Account Google»). Poi Esegui il deployment, copia l’URL dell’app web e incollalo qui sotto.</li>
       </ol>
       <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar), premi Esegui con «prova» e consenti.</p></details>
-      <label class="fld"><span>URL dell’app web</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
+      <label class="fld"><span>URL dell’app web, o il link di un altro dispositivo</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
       <p class="hint" style="margin-top:-6px">Se la posta è già collegata su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Fatture dalla posta): lo script non va rifatto.</p>
       <details class="fe-raw posta-gs"><summary>Vedi lo script</summary><pre>${esc(postaScript(key))}</pre></details>
       <p class="hint">Lo script copiato da qui contiene la chiave di questo collegamento. Chi ha l’URL e la chiave può leggere gli allegati delle fatture e, con i dispositivi del bar sincronizzati, tutti i dati del bar: non condividerli.</p>
@@ -4358,22 +4361,32 @@ function formPosta() {
     foot: () => foot(p.url ? 'Prova e salva' : 'Prova e collega'),
     onSave: async o => {
       let url = st.url.trim(), k = key;
-      if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S*$/i.test(url)) return ferr(o, 'Incolla l’URL dell’app web: comincia con https://script.google.com/ e finisce con /exec.');
-      try {   // link copiato da un altro dispositivo: contiene anche la chiave
-        const u = new URL(url), kk = u.searchParams.get('k');
-        if (kk != null) { if (kk.length < 16) return ferr(o, 'Il link non è completo: copialo di nuovo dall’altro dispositivo.'); k = kk; u.searchParams.delete('k'); url = u.href; }
-      } catch { return ferr(o, 'Questo URL non è valido.'); }
-      let j;
-      try { j = await postaFetch({url, chiave: k}, {dal: Date.now() - POSTA_TRENTA}); }
-      catch (e) { return ferr(o, postaErr(e)); }
-      // stessa casella con un nuovo deployment: le mail già viste restano viste
-      const cur = postaCfg() || p, casella = String(j.casella || '').slice(0, 120), same = !!cur.casella && cur.casella === casella;
-      const rec = {...strip(cur), url, chiave: k, casella, dal: same && cur.dal ? cur.dal : Date.now() - POSTA_TRENTA, visti: same ? cur.visti || {} : {}, coda: same ? cur.coda || [] : [], controllata: 0, errore: ''};
-      if (!(await put('impostazioni', 'posta', rec))) return;
+      const cl = collegaLeggi(url);   // il link di «Collega un altro dispositivo»
+      if (cl) { url = cl.url; k = cl.chiave; }
+      else if (/#collega=/.test(url)) return ferr(o, 'Il link non è completo: copialo di nuovo dall’altro dispositivo.');
+      else {
+        if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S*$/i.test(url)) return ferr(o, 'Incolla l’URL dell’app web: comincia con https://script.google.com/ e finisce con /exec.');
+        try {   // il link delle versioni di prima: l'URL dello script con la chiave
+          const u = new URL(url), kk = u.searchParams.get('k');
+          if (kk != null) { if (kk.length < 16) return ferr(o, 'Il link non è completo: copialo di nuovo dall’altro dispositivo.'); k = kk; u.searchParams.delete('k'); url = u.href; }
+        } catch { return ferr(o, 'Questo URL non è valido.'); }
+      }
+      let rec;
+      try { rec = await postaCollega(url, k); } catch (e) { return ferr(o, postaErr(e)); }
+      if (!rec) return;
       o.dirty = false; closeSheet();
       toast(rec.casella ? `Posta collegata: ${rec.casella}` : 'Posta collegata');
-      postaStart();
+      if (cl?.sincro && sincroOk() && !sincroOn()) sincroAttiva();   // il bar ha i dispositivi sincronizzati: arrivano i suoi dati
     }});
+}
+/* prova lo script e salva il collegamento. La stessa casella con un nuovo deployment tiene le mail già viste */
+async function postaCollega(url, chiave) {
+  const j = await postaFetch({url, chiave}, {dal: Date.now() - POSTA_TRENTA});
+  const cur = postaCfg() || {}, casella = String(j.casella || '').slice(0, 120), same = !!cur.casella && cur.casella === casella;
+  const rec = {...strip(cur), url, chiave, casella, dal: same && cur.dal ? cur.dal : Date.now() - POSTA_TRENTA, visti: same ? cur.visti || {} : {}, coda: same ? cur.coda || [] : [], controllata: 0, errore: ''};
+  if (!(await put('impostazioni', 'posta', rec))) return null;
+  postaStart();
+  return rec;
 }
 async function postaCopia(b) {
   const o = sheetOf(b), k = postaCfg()?.chiave; if (!k) return;
@@ -4384,13 +4397,231 @@ async function postaCopia(b) {
     toast('Non riesco a copiarlo da qui: ho selezionato il testo dello script, copialo tu.', true);
   }
 }
-async function postaLinkCopia() {
-  const p = postaCfg(); if (!p?.url) return;
-  try { await navigator.clipboard.writeText(postaLink(p)); toast('Link copiato: sull’altro dispositivo incollalo in Impostazioni → Fatture dalla posta → Collega la posta.'); }
-  catch {
-    openSheet({title: 'Link per un altro dispositivo', small: true,
-      body: () => `<p>Copia questo link e incollalo sull’altro dispositivo, in Impostazioni → Fatture dalla posta → Collega la posta. Contiene la chiave: mandalo solo a te stesso.</p><pre class="posta-link">${esc(postaLink(p))}</pre>`});
+/* ---------- collegare un altro dispositivo: con il QR o con il link, a scelta ----------
+   Il link apre Barista Flow sull'altro dispositivo, che si collega da solo allo script del bar (e, se il bar ha i
+   dispositivi sincronizzati, ne riceve i dati). URL dello script e chiave stanno dopo il #: il browser non li manda a nessun sito. */
+const POSTA_ID = /^https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]+)\/exec$/;
+function collegaLink(p) {
+  const m = POSTA_ID.exec(p.url), dove = m ? m[1] : encodeURIComponent(p.url).replace(/~/g, '%7E');
+  return location.origin + location.pathname + '#collega=' + dove + '~' + encodeURIComponent(p.chiave).replace(/~/g, '%7E') + (sincroOn() ? '~s' : '');
+}
+function collegaLeggi(testo) {   // da un link aperto o incollato: {url, chiave, sincro}, o null
+  const m = /#collega=([^#\s]+)/.exec(String(testo || ''));
+  if (!m) return null;
+  const [dove, k, f] = m[1].split('~');
+  let chiave = '';
+  try { chiave = decodeURIComponent(k || ''); } catch { return null; }
+  if (!dove || chiave.length < 16) return null;
+  let url;
+  if (/^[A-Za-z0-9_-]+$/.test(dove)) url = `https://script.google.com/macros/s/${dove}/exec`;
+  else {
+    try { url = decodeURIComponent(dove); } catch { return null; }
+    if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S*$/i.test(url)) return null;
   }
+  return {url, chiave, sincro: f === 's'};
+}
+function collegaAltro() {
+  const p = postaCfg(); if (!p?.url) return;
+  const link = collegaLink(p), st = {modo: matchMedia('(pointer: coarse)').matches ? 'link' : 'qr'};   // dal computer il QR, dal telefono il link
+  const cosa = sincroOn() ? 'si collega da solo allo script del bar e ne riceve i dati' : 'si collega da solo alla posta';
+  openSheet({title: 'Collega un altro dispositivo', small: true, st, link,
+    body: () => `<div class="seg collega-modo" role="group"><button type="button" data-act="collega-modo" data-v="qr" aria-pressed="${st.modo === 'qr'}">Con il QR</button><button type="button" data-act="collega-modo" data-v="link" aria-pressed="${st.modo === 'link'}">Con il link</button></div>
+      ${st.modo === 'qr' ? `<div class="qr">${qrSvg(link, 'Codice QR per collegare un altro dispositivo')}</div>
+        <p>Inquadra il QR con la fotocamera dell’altro dispositivo e apri il link: Barista Flow ${cosa}.</p>
+        <p class="hint">Su iPhone il link si apre in Safari: se lì usi l’app dalla schermata Home, Barista Flow ti dice come portarci il collegamento.</p>`
+      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Barista Flow ${cosa}. Oppure incollalo lì in Impostazioni → Fatture dalla posta → Collega la posta.</p>
+        <pre class="posta-link">${esc(link)}</pre>
+        <div class="acts"><button type="button" class="btn pri" data-act="collega-copia">${IC.copy}Copia il link</button>${navigator.share ? '<button type="button" class="btn" data-act="collega-condividi">Condividi…</button>' : ''}</div>`}
+      <p class="hint">${sincroOn() ? 'Il link apre tutti i dati del bar' : 'Il link apre le fatture della casella'}: mandalo solo a te stesso e non mostrarlo ad altri.</p>`});
+}
+async function collegaCopia(testo, fatto) {
+  try { await navigator.clipboard.writeText(testo); toast(fatto); return true; }
+  catch { toast('Non riesco a copiarlo da qui: tieni premuto sul link e copialo tu.', true); return false; }
+}
+/* aperto il link (o inquadrato il QR) su questo dispositivo */
+async function collegaArrivo(testo) {
+  const c = collegaLeggi(testo);
+  if (!c) { toast('Questo link per collegare un dispositivo non è completo: chiedilo di nuovo all’altro dispositivo.', true); return; }
+  if (!postaOk() || !guard()) return;
+  const cur = postaCfg();
+  if (cur?.url === c.url && cur?.chiave === c.chiave) {   // già collegato a questo script
+    if (c.sincro && sincroOk() && !sincroOn()) { sincroAttiva(); return; }
+    toast('Questo dispositivo è già collegato a questo bar.'); return;
+  }
+  const pieno = String(testo).startsWith('#') ? location.origin + location.pathname + testo : String(testo);   // il link intero, da copiare
+  const ios = rischioSafari() === 'ios', o = {title: 'Collega questo dispositivo', small: true, fase: 'prova', c, testo: pieno, casella: '', errore: ''};
+  o.body = () => o.fase === 'prova' ? '<p>Controllo il collegamento con lo script di Google del bar…</p><div class="prog"><span style="width:40%"></span></div>'
+    : o.fase === 'errore' ? `<p class="note warn">${IC.alert}<span>${esc(o.errore)}</span></p><p class="muted">Chiedi di nuovo il QR o il link all’altro dispositivo.</p>`
+    : `<p>Lo script del bar risponde${o.casella ? ` (casella <b>${esc(o.casella)}</b>)` : ''}. Collegando questo dispositivo, qui arrivano le fatture dalla posta${c.sincro ? ' e i dati del bar, che da ora restano sincronizzati con gli altri dispositivi' : ''}.</p>
+      ${cur?.url ? `<p class="note warn">${IC.alert}<span>Questo dispositivo è collegato a un’altra casella${cur.casella ? ` (${esc(cur.casella)})` : ''}: lo collego a questa al suo posto.</span></p>` : ''}
+      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Barista Flow dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Fatture dalla posta → Collega la posta) e incollalo.</span></p>` : ''}`;
+  o.foot = () => o.fase !== 'pronto' ? '' : ios
+    ? `<button type="button" class="btn" data-act="collega-qui">Collega qui in Safari</button><button type="button" class="btn pri" data-act="collega-copia-qui">${IC.copy}Copia il link</button>`
+    : `<button type="button" class="btn" data-act="close">Annulla</button><button type="button" class="btn pri" data-act="collega-qui">Collega</button>`;
+  openSheet(o);
+  try { const j = await postaFetch({url: c.url, chiave: c.chiave}, {dal: Date.now()}); o.casella = String(j.casella || '').slice(0, 120); o.fase = 'pronto'; }
+  catch (e) { o.fase = 'errore'; o.errore = postaErr(e); }
+  if (stack.includes(o)) paintSheet(o);
+}
+/* dal benvenuto: un dispositivo nuovo si collega al bar incollando il link (il QR, inquadrato, apre direttamente l'app) */
+function collegaIncolla() {
+  if (!postaOk()) return;
+  const st = {link: ''};
+  openSheet({form: true, st, small: true, title: 'Collega a un bar già avviato',
+    body: () => `<p>Sull’altro dispositivo del bar apri Impostazioni → Fatture dalla posta → «Collega un altro dispositivo». Inquadra il QR con la fotocamera di questo dispositivo, oppure incolla qui il link.</p>
+      <label class="fld"><span>Link dell’altro dispositivo</span><input type="url" data-k="link" value="${esc(st.link)}" placeholder="https://…#collega=…" autocomplete="off" spellcheck="false"></label>
+      <p class="err" id="ferr" role="alert"></p>`,
+    foot: () => foot('Collega'),
+    onSave: async o => {
+      const t = st.link.trim();
+      if (!collegaLeggi(t)) return ferr(o, t ? 'Questo non è il link di «Collega un altro dispositivo», o non è completo: copialo di nuovo.' : 'Incolla il link che ti dà l’altro dispositivo.');
+      o.dirty = false; closeSheet();
+      collegaArrivo(t);
+    }});
+}
+async function collegaQui(b) {
+  const o = sheetOf(b); if (!o?.c || o.busy) return;
+  o.busy = true; b.disabled = true;
+  let rec;
+  try { rec = await postaCollega(o.c.url, o.c.chiave); }
+  catch (e) { o.busy = false; o.fase = 'errore'; o.errore = postaErr(e); paintSheet(o); return; }
+  o.busy = false;
+  if (!rec) { b.disabled = false; return; }
+  if (top() === o) closeSheet();
+  toast(rec.casella ? `Dispositivo collegato: ${rec.casella}` : 'Dispositivo collegato');
+  if (o.c.sincro && sincroOk() && !sincroOn()) sincroAttiva();   // e arrivano i dati del bar
+}
+
+/* ---------- codice QR: per collegare un altro dispositivo inquadrandolo con la fotocamera ----------
+   Testo in byte (UTF-8), correzione degli errori M (si legge anche con un 15% di moduli rovinati), la versione più
+   piccola che basta e la maschera con meno penalità, come vuole la norma ISO/IEC 18004. Disegnato in SVG. */
+const QR_EC = {   // codici di correzione per blocco, per versione (1-40; lo 0 non si usa)
+  L: [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  M: [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+  Q: [-1, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  H: [-1, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30]
+};
+const QR_BLOCCHI = {   // blocchi di correzione, per versione
+  L: [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
+  M: [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+  Q: [-1, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68],
+  H: [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81]
+};
+const QR_LIVELLO = {L: 1, M: 0, Q: 3, H: 2};   // i due bit del livello nel formato
+const QR_MASCHERE = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+  (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0,
+  (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+// moduli per i dati (tutto tranne i disegni fissi) e quanti byte di dati ci stanno
+const qrModuli = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const a = Math.floor(v / 7) + 2; r -= (25 * a - 10) * a - 55; if (v >= 7) r -= 36; } return r; };
+const qrCapienza = (v, l) => Math.floor(qrModuli(v) / 8) - QR_EC[l][v] * QR_BLOCCHI[l][v];
+// Reed-Solomon nel campo GF(256) con il polinomio 0x11D
+function qrPer(x, y) { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z; }
+function qrDivisore(grado) {
+  const r = new Array(grado - 1).fill(0).concat([1]);
+  for (let i = 0, radice = 1; i < grado; i++, radice = qrPer(radice, 2)) for (let j = 0; j < r.length; j++) { r[j] = qrPer(r[j], radice); if (j + 1 < r.length) r[j] ^= r[j + 1]; }
+  return r;
+}
+function qrResto(dati, div) {
+  const r = div.map(() => 0);
+  for (const b of dati) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= qrPer(c, f); }); }
+  return r;
+}
+// penalità di una matrice: file lunghe dello stesso colore, quadrati 2×2, motivi simili ai mirini, troppo scuro o troppo chiaro
+function qrPenalita(m) {
+  const n = m.length; let p = 0;
+  const linee = get => {
+    for (let a = 0; a < n; a++) {
+      for (let b = 1, fila = 1; b <= n; b++) {
+        if (b < n && get(a, b) === get(a, b - 1)) fila++;
+        else { if (fila >= 5) p += fila - 2; fila = 1; }
+      }
+      for (let b = 0; b + 11 <= n; b++) {
+        let s = ''; for (let k = 0; k < 11; k++) s += get(a, b + k) ? 1 : 0;
+        if (s === '10111010000' || s === '00001011101') p += 40;
+      }
+    }
+  };
+  linee((a, b) => m[a][b]); linee((a, b) => m[b][a]);
+  for (let y = 0; y + 1 < n; y++) for (let x = 0; x + 1 < n; x++) { const c = m[y][x]; if (c === m[y][x + 1] && c === m[y + 1][x] && c === m[y + 1][x + 1]) p += 3; }
+  let scuri = 0; for (const r of m) for (const c of r) if (c) scuri++;
+  return p + Math.max(0, Math.ceil(Math.abs(scuri * 20 - n * n * 10) / (n * n)) - 1) * 10;
+}
+/* la matrice di moduli (true = scuro), senza il margine. livello e maschera si possono scegliere (per le prove) */
+function qrMatrice(testo, livello = 'M', maschera = -1) {
+  const l = QR_LIVELLO[livello] == null ? 'M' : livello, byte = [...new TextEncoder().encode(String(testo))];
+  let v = 1;
+  while (v <= 40 && 4 + (v < 10 ? 8 : 16) + byte.length * 8 > qrCapienza(v, l) * 8) v++;
+  if (v > 40) throw new Error('testo troppo lungo per un codice QR');
+  // i bit: modo «byte», lunghezza, i byte, la fine, il riempimento
+  const bit = [], metti = (x, quanti) => { for (let i = quanti - 1; i >= 0; i--) bit.push((x >>> i) & 1); }, cap = qrCapienza(v, l) * 8;
+  metti(4, 4); metti(byte.length, v < 10 ? 8 : 16); byte.forEach(b => metti(b, 8));
+  metti(0, Math.min(4, cap - bit.length)); metti(0, (8 - bit.length % 8) % 8);
+  for (let pad = 0xec; bit.length < cap; pad ^= 0xec ^ 0x11) metti(pad, 8);
+  const dati = []; for (let i = 0; i < bit.length; i += 8) dati.push(bit.slice(i, i + 8).reduce((a, b) => a << 1 | b, 0));
+  // la correzione degli errori, blocco per blocco, poi i blocchi intrecciati
+  const nb = QR_BLOCCHI[l][v], ec = QR_EC[l][v], grezzi = Math.floor(qrModuli(v) / 8), corti = nb - grezzi % nb, lungo = Math.floor(grezzi / nb), div = qrDivisore(ec), blocchi = [];
+  for (let i = 0, k = 0; i < nb; i++) {
+    const d = dati.slice(k, k + lungo - ec + (i < corti ? 0 : 1)); k += d.length;
+    const r = qrResto(d, div); if (i < corti) d.push(0);
+    blocchi.push(d.concat(r));
+  }
+  const parole = [];
+  for (let i = 0; i < blocchi[0].length; i++) blocchi.forEach((b, j) => { if (i !== lungo - ec || j >= corti) parole.push(b[i]); });
+  // i disegni fissi: righe di sincronia, i tre mirini, gli allineamenti, formato e versione
+  const n = v * 4 + 17, m = Array.from({length: n}, () => new Array(n).fill(false)), fisso = Array.from({length: n}, () => new Array(n).fill(false));
+  const fm = (x, y, scuro) => { m[y][x] = scuro; fisso[y][x] = true; };
+  for (let i = 0; i < n; i++) { fm(6, i, i % 2 === 0); fm(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy;
+    if (x >= 0 && x < n && y >= 0 && y < n) fm(x, y, d !== 2 && d !== 4);
+  }
+  const al = [];
+  if (v > 1) { const quanti = Math.floor(v / 7) + 2, passo = v === 32 ? 26 : Math.ceil((v * 4 + 4) / (quanti * 2 - 2)) * 2; al.push(6); for (let pos = n - 7; al.length < quanti; pos -= passo) al.splice(1, 0, pos); }
+  al.forEach((a, i) => al.forEach((b, j) => {
+    if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) return;   // dove ci sono i mirini
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fm(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }));
+  const formato = k => {
+    const d = QR_LIVELLO[l] << 3 | k; let r = d;
+    for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    const b = (d << 10 | r) ^ 0x5412, bt = i => ((b >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) fm(8, i, bt(i));
+    fm(8, 7, bt(6)); fm(8, 8, bt(7)); fm(7, 8, bt(8));
+    for (let i = 9; i < 15; i++) fm(14 - i, 8, bt(i));
+    for (let i = 0; i < 8; i++) fm(n - 1 - i, 8, bt(i));
+    for (let i = 8; i < 15; i++) fm(8, n - 15 + i, bt(i));
+    fm(8, n - 8, true);
+  };
+  formato(0);
+  if (v >= 7) {
+    let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25);
+    const b = v << 12 | r;
+    for (let i = 0; i < 18; i++) { const s = ((b >>> i) & 1) === 1, a = n - 11 + i % 3, c = Math.floor(i / 3); fm(a, c, s); fm(c, a, s); }
+  }
+  // i dati, a zigzag dal basso a destra, due colonne per volta
+  for (let i = 0, destra = n - 1; destra >= 1; destra -= 2) {
+    if (destra === 6) destra = 5;
+    for (let vert = 0; vert < n; vert++) for (let j = 0; j < 2; j++) {
+      const x = destra - j, y = ((destra + 1) & 2) === 0 ? n - 1 - vert : vert;
+      if (!fisso[y][x] && i < parole.length * 8) { m[y][x] = ((parole[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
+    }
+  }
+  // la maschera: quella chiesta, o quella con meno penalità
+  const applica = k => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fisso[y][x] && QR_MASCHERE[k](x, y)) m[y][x] = !m[y][x]; };
+  let scelta = maschera;
+  if (!(scelta >= 0 && scelta <= 7)) {
+    let minimo = Infinity;
+    for (let k = 0; k < 8; k++) { applica(k); formato(k); const p = qrPenalita(m); if (p < minimo) { minimo = p; scelta = k; } applica(k); }
+  }
+  applica(scelta); formato(scelta);
+  return m;
+}
+/* in SVG, nero su bianco (anche con il tema scuro: i lettori vogliono così) e con il margine di 4 moduli */
+function qrSvg(testo, etichetta = 'Codice QR') {
+  const m = qrMatrice(testo), n = m.length, q = 4, t = n + q * 2;
+  let d = '';
+  m.forEach((r, y) => { for (let x = 0; x < n; x++) { if (!r[x]) continue; let k = x; while (k + 1 < n && r[k + 1]) k++; d += `M${x + q} ${y + q}h${k - x + 1}v1h-${k - x + 1}z`; x = k; } });
+  return `<svg viewBox="0 0 ${t} ${t}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(etichetta)}" shape-rendering="crispEdges"><rect width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
 }
 
 /* ---------- notifiche sul telefono ----------
@@ -4789,7 +5020,8 @@ function sincroCard() {
     ${disp ? `<ul class="sinc-disp">${disp}</ul>` : ''}
     <p class="muted">${copia}${c.cartella ? ` <a class="lnk" href="${esc(c.cartella)}" target="_blank" rel="noopener">Apri la cartella Barista Flow</a>` : ''}</p>
     <div class="acts"><button type="button" class="btn" data-act="sinc-ora" ${SINC.busy ? 'disabled' : ''}>Sincronizza adesso</button><button type="button" class="btn" data-act="sinc-copia" ${SINC.busy ? 'disabled' : ''}>Fai una copia adesso</button><button type="button" class="btn dan" data-act="sinc-stop">Smetti su questo dispositivo</button></div>
-    <p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: in «Fatture dalla posta» copia il link per un altro dispositivo, incollalo lì in «Collega la posta», poi tocca «Sincronizza questo dispositivo».</p>${end}`;
+    <p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: «Collega un altro dispositivo», con il QR o con il link. Lì Barista Flow si collega allo script e riceve i dati del bar.</p>
+    <button type="button" class="btn w" data-act="collega-altro" style="margin-top:10px">Collega un altro dispositivo</button>${end}`;
 }
 
 /* ---------- lettura con Claude: lotto e scadenza da una foto dell'etichetta ----------
@@ -6558,7 +6790,13 @@ const ACT = {
   },
   ricarica: () => location.reload(),
   'posta-copia': b => postaCopia(b),
-  'posta-link': () => postaLinkCopia(),
+  'collega-altro': () => collegaAltro(),
+  'collega-modo': b => { const o = sheetOf(b); if (o?.st) { o.st.modo = b.dataset.v; paintSheet(o); } },
+  'collega-copia': b => { const o = sheetOf(b); if (o?.link) collegaCopia(o.link, 'Link copiato: aprilo sull’altro dispositivo, o incollalo lì in «Collega la posta».'); },
+  'collega-condividi': async b => { const o = sheetOf(b); if (!o?.link) return; try { await navigator.share({title: 'Barista Flow', text: 'Collega questo dispositivo al bar', url: o.link}); } catch { /* annullato */ } },
+  'collega-qui': b => collegaQui(b),
+  'collega-copia-qui': b => { const o = sheetOf(b); if (o?.testo) collegaCopia(o.testo, 'Link copiato: apri Barista Flow dalla schermata Home e incollalo in «Collega a un bar già avviato».'); },
+  'collega-incolla': () => collegaIncolla(),
   'notif-on': () => notifAttiva(),
   'notif-off': () => notifDisattiva(),
   'notif-prova': () => notifProva(),
@@ -6711,6 +6949,12 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scrollMem = {};
 let curRoute = null;
 function goRoute() {
+  if (/^#collega=/.test(location.hash)) {   // il link di «Collega un altro dispositivo» aperto con l'app già aperta
+    const h = location.hash;
+    try { history.replaceState(null, '', location.pathname + location.search + (curRoute ? '#' + curRoute : '')); } catch { /* cronologia non disponibile */ }
+    collegaArrivo(h);
+    return;
+  }
   const prev = curRoute ?? route(), next = route();
   if (prev !== next) sincroFresco();   // cambiando pagina, le ultime modifiche degli altri dispositivi
   bancoRicorda();
@@ -6747,6 +6991,9 @@ function subscribe() {
 /* chi lascia l'app sul Banco (il telefono o il tablet della cassa) la ritrova lì quando la riapre */
 const bancoRicorda = () => lsSet('bf-banco', route() === 'banco' ? '1' : '');
 async function init() {
+  // aperto con il QR o il link di «Collega un altro dispositivo»: la chiave esce subito dall'indirizzo e dalla cronologia
+  const collega = /^#collega=/.test(location.hash) ? location.hash : '';
+  if (collega) { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* cronologia non disponibile */ } }
   if (!location.hash && lsGet('bf-banco') === '1') { try { history.replaceState(history.state, '', '#banco'); } catch { /* cronologia non disponibile */ } }
   applicaTema(temaScelto());
   wire(); paint(); curRoute = route(); bancoRicorda();
@@ -6769,6 +7016,7 @@ async function init() {
   subscribe();
   paint();
   if (S.mode === 'local' && ARCHIVIO.tipo !== 'errore') { postaBoot(); servBoot(); sincroBoot(); setTimeout(archivioProtetto, 1500); }
+  if (collega) { let n = 0; const t = setInterval(() => { if (allLoaded() || ++n > 40) { clearInterval(t); collegaArrivo(collega); } }, 150); }
   // tocco su una notifica con l'app già aperta: il service worker dice quale pagina mostrare
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo === 'apri' && /^#[a-z-]*$/.test(e.data.hash || '')) location.hash = e.data.hash; });
 }

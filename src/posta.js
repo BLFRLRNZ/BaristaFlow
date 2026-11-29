@@ -9,7 +9,6 @@ const postaOn = () => { const p = postaCfg(); return postaOk() && !!(p && p.url 
 const postaCoda = () => (postaOn() && !servLimitato() && Array.isArray(postaCfg().coda) ? postaCfg().coda : []);   // con il servizio limitato la coda aspetta
 const postaMail = coda => new Set(coda.map(x => String(x.id).split(':')[0])).size;   // una mail = una fattura, anche con XML e PDF allegati
 const postaScript = k => POSTA_GS.replace('__CHIAVE__', k);
-const postaLink = p => p.url + (p.url.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(p.chiave);   // per collegare un altro dispositivo senza rifare lo script
 const POSTA_TRENTA = 30 * 864e5;
 function postaChiave() {
   const b = crypto.getRandomValues(new Uint8Array(18));
@@ -154,7 +153,7 @@ function postaCard() {
   return `${head}<p>Collegata a <b>${esc(p.casella || 'Gmail')}</b>. La posta si controlla quando apri l’app e ogni 15 minuti mentre è aperta${p.controllata ? `; ultimo controllo ${esc(fmtWhen(p.controllata))}` : ''}.</p>
     ${servLimitato() ? `<p class="note bad">${IC.alert}<span>Ferma finché il servizio di Barista Flow non torna attivo: trovi i dettagli in Oggi.</span></p>` : p.errore ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}
     ${n ? `<p><button type="button" class="lnk" data-act="fe-import">${n === 1 ? 'Una fattura da importare' : n + ' fatture da importare'}</button></p>` : ''}
-    <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button><button type="button" class="btn" data-act="posta-link">${IC.copy}Link per un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
+    <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button><button type="button" class="btn" data-act="collega-altro">Collega un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
     <p class="hint" style="margin-top:10px">Per ricevere le fatture anche su un altro dispositivo, copia il link e incollalo lì in «Collega la posta». Per avere lì anche gli stessi dati, attiva «Dispositivi del bar».</p></div></div>`;
 }
 function formPosta() {
@@ -171,7 +170,7 @@ function formPosta() {
         <li><b>La pubblicazione.</b> In alto a destra: Esegui il deployment, Nuovo deployment. Accanto a «Seleziona tipo» tocca l’ingranaggio e scegli App web. Esegui come: Io; Chi ha accesso: Chiunque (non «Chiunque abbia un Account Google»). Poi Esegui il deployment, copia l’URL dell’app web e incollalo qui sotto.</li>
       </ol>
       <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar), premi Esegui con «prova» e consenti.</p></details>
-      <label class="fld"><span>URL dell’app web</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
+      <label class="fld"><span>URL dell’app web, o il link di un altro dispositivo</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
       <p class="hint" style="margin-top:-6px">Se la posta è già collegata su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Fatture dalla posta): lo script non va rifatto.</p>
       <details class="fe-raw posta-gs"><summary>Vedi lo script</summary><pre>${esc(postaScript(key))}</pre></details>
       <p class="hint">Lo script copiato da qui contiene la chiave di questo collegamento. Chi ha l’URL e la chiave può leggere gli allegati delle fatture e, con i dispositivi del bar sincronizzati, tutti i dati del bar: non condividerli.</p>
@@ -179,22 +178,32 @@ function formPosta() {
     foot: () => foot(p.url ? 'Prova e salva' : 'Prova e collega'),
     onSave: async o => {
       let url = st.url.trim(), k = key;
-      if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S*$/i.test(url)) return ferr(o, 'Incolla l’URL dell’app web: comincia con https://script.google.com/ e finisce con /exec.');
-      try {   // link copiato da un altro dispositivo: contiene anche la chiave
-        const u = new URL(url), kk = u.searchParams.get('k');
-        if (kk != null) { if (kk.length < 16) return ferr(o, 'Il link non è completo: copialo di nuovo dall’altro dispositivo.'); k = kk; u.searchParams.delete('k'); url = u.href; }
-      } catch { return ferr(o, 'Questo URL non è valido.'); }
-      let j;
-      try { j = await postaFetch({url, chiave: k}, {dal: Date.now() - POSTA_TRENTA}); }
-      catch (e) { return ferr(o, postaErr(e)); }
-      // stessa casella con un nuovo deployment: le mail già viste restano viste
-      const cur = postaCfg() || p, casella = String(j.casella || '').slice(0, 120), same = !!cur.casella && cur.casella === casella;
-      const rec = {...strip(cur), url, chiave: k, casella, dal: same && cur.dal ? cur.dal : Date.now() - POSTA_TRENTA, visti: same ? cur.visti || {} : {}, coda: same ? cur.coda || [] : [], controllata: 0, errore: ''};
-      if (!(await put('impostazioni', 'posta', rec))) return;
+      const cl = collegaLeggi(url);   // il link di «Collega un altro dispositivo»
+      if (cl) { url = cl.url; k = cl.chiave; }
+      else if (/#collega=/.test(url)) return ferr(o, 'Il link non è completo: copialo di nuovo dall’altro dispositivo.');
+      else {
+        if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S*$/i.test(url)) return ferr(o, 'Incolla l’URL dell’app web: comincia con https://script.google.com/ e finisce con /exec.');
+        try {   // il link delle versioni di prima: l'URL dello script con la chiave
+          const u = new URL(url), kk = u.searchParams.get('k');
+          if (kk != null) { if (kk.length < 16) return ferr(o, 'Il link non è completo: copialo di nuovo dall’altro dispositivo.'); k = kk; u.searchParams.delete('k'); url = u.href; }
+        } catch { return ferr(o, 'Questo URL non è valido.'); }
+      }
+      let rec;
+      try { rec = await postaCollega(url, k); } catch (e) { return ferr(o, postaErr(e)); }
+      if (!rec) return;
       o.dirty = false; closeSheet();
       toast(rec.casella ? `Posta collegata: ${rec.casella}` : 'Posta collegata');
-      postaStart();
+      if (cl?.sincro && sincroOk() && !sincroOn()) sincroAttiva();   // il bar ha i dispositivi sincronizzati: arrivano i suoi dati
     }});
+}
+/* prova lo script e salva il collegamento. La stessa casella con un nuovo deployment tiene le mail già viste */
+async function postaCollega(url, chiave) {
+  const j = await postaFetch({url, chiave}, {dal: Date.now() - POSTA_TRENTA});
+  const cur = postaCfg() || {}, casella = String(j.casella || '').slice(0, 120), same = !!cur.casella && cur.casella === casella;
+  const rec = {...strip(cur), url, chiave, casella, dal: same && cur.dal ? cur.dal : Date.now() - POSTA_TRENTA, visti: same ? cur.visti || {} : {}, coda: same ? cur.coda || [] : [], controllata: 0, errore: ''};
+  if (!(await put('impostazioni', 'posta', rec))) return null;
+  postaStart();
+  return rec;
 }
 async function postaCopia(b) {
   const o = sheetOf(b), k = postaCfg()?.chiave; if (!k) return;
@@ -205,11 +214,97 @@ async function postaCopia(b) {
     toast('Non riesco a copiarlo da qui: ho selezionato il testo dello script, copialo tu.', true);
   }
 }
-async function postaLinkCopia() {
-  const p = postaCfg(); if (!p?.url) return;
-  try { await navigator.clipboard.writeText(postaLink(p)); toast('Link copiato: sull’altro dispositivo incollalo in Impostazioni → Fatture dalla posta → Collega la posta.'); }
-  catch {
-    openSheet({title: 'Link per un altro dispositivo', small: true,
-      body: () => `<p>Copia questo link e incollalo sull’altro dispositivo, in Impostazioni → Fatture dalla posta → Collega la posta. Contiene la chiave: mandalo solo a te stesso.</p><pre class="posta-link">${esc(postaLink(p))}</pre>`});
+/* ---------- collegare un altro dispositivo: con il QR o con il link, a scelta ----------
+   Il link apre Barista Flow sull'altro dispositivo, che si collega da solo allo script del bar (e, se il bar ha i
+   dispositivi sincronizzati, ne riceve i dati). URL dello script e chiave stanno dopo il #: il browser non li manda a nessun sito. */
+const POSTA_ID = /^https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]+)\/exec$/;
+function collegaLink(p) {
+  const m = POSTA_ID.exec(p.url), dove = m ? m[1] : encodeURIComponent(p.url).replace(/~/g, '%7E');
+  return location.origin + location.pathname + '#collega=' + dove + '~' + encodeURIComponent(p.chiave).replace(/~/g, '%7E') + (sincroOn() ? '~s' : '');
+}
+function collegaLeggi(testo) {   // da un link aperto o incollato: {url, chiave, sincro}, o null
+  const m = /#collega=([^#\s]+)/.exec(String(testo || ''));
+  if (!m) return null;
+  const [dove, k, f] = m[1].split('~');
+  let chiave = '';
+  try { chiave = decodeURIComponent(k || ''); } catch { return null; }
+  if (!dove || chiave.length < 16) return null;
+  let url;
+  if (/^[A-Za-z0-9_-]+$/.test(dove)) url = `https://script.google.com/macros/s/${dove}/exec`;
+  else {
+    try { url = decodeURIComponent(dove); } catch { return null; }
+    if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S*$/i.test(url)) return null;
   }
+  return {url, chiave, sincro: f === 's'};
+}
+function collegaAltro() {
+  const p = postaCfg(); if (!p?.url) return;
+  const link = collegaLink(p), st = {modo: matchMedia('(pointer: coarse)').matches ? 'link' : 'qr'};   // dal computer il QR, dal telefono il link
+  const cosa = sincroOn() ? 'si collega da solo allo script del bar e ne riceve i dati' : 'si collega da solo alla posta';
+  openSheet({title: 'Collega un altro dispositivo', small: true, st, link,
+    body: () => `<div class="seg collega-modo" role="group"><button type="button" data-act="collega-modo" data-v="qr" aria-pressed="${st.modo === 'qr'}">Con il QR</button><button type="button" data-act="collega-modo" data-v="link" aria-pressed="${st.modo === 'link'}">Con il link</button></div>
+      ${st.modo === 'qr' ? `<div class="qr">${qrSvg(link, 'Codice QR per collegare un altro dispositivo')}</div>
+        <p>Inquadra il QR con la fotocamera dell’altro dispositivo e apri il link: Barista Flow ${cosa}.</p>
+        <p class="hint">Su iPhone il link si apre in Safari: se lì usi l’app dalla schermata Home, Barista Flow ti dice come portarci il collegamento.</p>`
+      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Barista Flow ${cosa}. Oppure incollalo lì in Impostazioni → Fatture dalla posta → Collega la posta.</p>
+        <pre class="posta-link">${esc(link)}</pre>
+        <div class="acts"><button type="button" class="btn pri" data-act="collega-copia">${IC.copy}Copia il link</button>${navigator.share ? '<button type="button" class="btn" data-act="collega-condividi">Condividi…</button>' : ''}</div>`}
+      <p class="hint">${sincroOn() ? 'Il link apre tutti i dati del bar' : 'Il link apre le fatture della casella'}: mandalo solo a te stesso e non mostrarlo ad altri.</p>`});
+}
+async function collegaCopia(testo, fatto) {
+  try { await navigator.clipboard.writeText(testo); toast(fatto); return true; }
+  catch { toast('Non riesco a copiarlo da qui: tieni premuto sul link e copialo tu.', true); return false; }
+}
+/* aperto il link (o inquadrato il QR) su questo dispositivo */
+async function collegaArrivo(testo) {
+  const c = collegaLeggi(testo);
+  if (!c) { toast('Questo link per collegare un dispositivo non è completo: chiedilo di nuovo all’altro dispositivo.', true); return; }
+  if (!postaOk() || !guard()) return;
+  const cur = postaCfg();
+  if (cur?.url === c.url && cur?.chiave === c.chiave) {   // già collegato a questo script
+    if (c.sincro && sincroOk() && !sincroOn()) { sincroAttiva(); return; }
+    toast('Questo dispositivo è già collegato a questo bar.'); return;
+  }
+  const pieno = String(testo).startsWith('#') ? location.origin + location.pathname + testo : String(testo);   // il link intero, da copiare
+  const ios = rischioSafari() === 'ios', o = {title: 'Collega questo dispositivo', small: true, fase: 'prova', c, testo: pieno, casella: '', errore: ''};
+  o.body = () => o.fase === 'prova' ? '<p>Controllo il collegamento con lo script di Google del bar…</p><div class="prog"><span style="width:40%"></span></div>'
+    : o.fase === 'errore' ? `<p class="note warn">${IC.alert}<span>${esc(o.errore)}</span></p><p class="muted">Chiedi di nuovo il QR o il link all’altro dispositivo.</p>`
+    : `<p>Lo script del bar risponde${o.casella ? ` (casella <b>${esc(o.casella)}</b>)` : ''}. Collegando questo dispositivo, qui arrivano le fatture dalla posta${c.sincro ? ' e i dati del bar, che da ora restano sincronizzati con gli altri dispositivi' : ''}.</p>
+      ${cur?.url ? `<p class="note warn">${IC.alert}<span>Questo dispositivo è collegato a un’altra casella${cur.casella ? ` (${esc(cur.casella)})` : ''}: lo collego a questa al suo posto.</span></p>` : ''}
+      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Barista Flow dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Fatture dalla posta → Collega la posta) e incollalo.</span></p>` : ''}`;
+  o.foot = () => o.fase !== 'pronto' ? '' : ios
+    ? `<button type="button" class="btn" data-act="collega-qui">Collega qui in Safari</button><button type="button" class="btn pri" data-act="collega-copia-qui">${IC.copy}Copia il link</button>`
+    : `<button type="button" class="btn" data-act="close">Annulla</button><button type="button" class="btn pri" data-act="collega-qui">Collega</button>`;
+  openSheet(o);
+  try { const j = await postaFetch({url: c.url, chiave: c.chiave}, {dal: Date.now()}); o.casella = String(j.casella || '').slice(0, 120); o.fase = 'pronto'; }
+  catch (e) { o.fase = 'errore'; o.errore = postaErr(e); }
+  if (stack.includes(o)) paintSheet(o);
+}
+/* dal benvenuto: un dispositivo nuovo si collega al bar incollando il link (il QR, inquadrato, apre direttamente l'app) */
+function collegaIncolla() {
+  if (!postaOk()) return;
+  const st = {link: ''};
+  openSheet({form: true, st, small: true, title: 'Collega a un bar già avviato',
+    body: () => `<p>Sull’altro dispositivo del bar apri Impostazioni → Fatture dalla posta → «Collega un altro dispositivo». Inquadra il QR con la fotocamera di questo dispositivo, oppure incolla qui il link.</p>
+      <label class="fld"><span>Link dell’altro dispositivo</span><input type="url" data-k="link" value="${esc(st.link)}" placeholder="https://…#collega=…" autocomplete="off" spellcheck="false"></label>
+      <p class="err" id="ferr" role="alert"></p>`,
+    foot: () => foot('Collega'),
+    onSave: async o => {
+      const t = st.link.trim();
+      if (!collegaLeggi(t)) return ferr(o, t ? 'Questo non è il link di «Collega un altro dispositivo», o non è completo: copialo di nuovo.' : 'Incolla il link che ti dà l’altro dispositivo.');
+      o.dirty = false; closeSheet();
+      collegaArrivo(t);
+    }});
+}
+async function collegaQui(b) {
+  const o = sheetOf(b); if (!o?.c || o.busy) return;
+  o.busy = true; b.disabled = true;
+  let rec;
+  try { rec = await postaCollega(o.c.url, o.c.chiave); }
+  catch (e) { o.busy = false; o.fase = 'errore'; o.errore = postaErr(e); paintSheet(o); return; }
+  o.busy = false;
+  if (!rec) { b.disabled = false; return; }
+  if (top() === o) closeSheet();
+  toast(rec.casella ? `Dispositivo collegato: ${rec.casella}` : 'Dispositivo collegato');
+  if (o.c.sincro && sincroOk() && !sincroOn()) sincroAttiva();   // e arrivano i dati del bar
 }

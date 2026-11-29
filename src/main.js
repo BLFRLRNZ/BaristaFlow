@@ -289,7 +289,13 @@ const ACT = {
   },
   ricarica: () => location.reload(),
   'posta-copia': b => postaCopia(b),
-  'posta-link': () => postaLinkCopia(),
+  'collega-altro': () => collegaAltro(),
+  'collega-modo': b => { const o = sheetOf(b); if (o?.st) { o.st.modo = b.dataset.v; paintSheet(o); } },
+  'collega-copia': b => { const o = sheetOf(b); if (o?.link) collegaCopia(o.link, 'Link copiato: aprilo sull’altro dispositivo, o incollalo lì in «Collega la posta».'); },
+  'collega-condividi': async b => { const o = sheetOf(b); if (!o?.link) return; try { await navigator.share({title: 'Barista Flow', text: 'Collega questo dispositivo al bar', url: o.link}); } catch { /* annullato */ } },
+  'collega-qui': b => collegaQui(b),
+  'collega-copia-qui': b => { const o = sheetOf(b); if (o?.testo) collegaCopia(o.testo, 'Link copiato: apri Barista Flow dalla schermata Home e incollalo in «Collega a un bar già avviato».'); },
+  'collega-incolla': () => collegaIncolla(),
   'notif-on': () => notifAttiva(),
   'notif-off': () => notifDisattiva(),
   'notif-prova': () => notifProva(),
@@ -442,6 +448,12 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scrollMem = {};
 let curRoute = null;
 function goRoute() {
+  if (/^#collega=/.test(location.hash)) {   // il link di «Collega un altro dispositivo» aperto con l'app già aperta
+    const h = location.hash;
+    try { history.replaceState(null, '', location.pathname + location.search + (curRoute ? '#' + curRoute : '')); } catch { /* cronologia non disponibile */ }
+    collegaArrivo(h);
+    return;
+  }
   const prev = curRoute ?? route(), next = route();
   if (prev !== next) sincroFresco();   // cambiando pagina, le ultime modifiche degli altri dispositivi
   bancoRicorda();
@@ -478,6 +490,9 @@ function subscribe() {
 /* chi lascia l'app sul Banco (il telefono o il tablet della cassa) la ritrova lì quando la riapre */
 const bancoRicorda = () => lsSet('bf-banco', route() === 'banco' ? '1' : '');
 async function init() {
+  // aperto con il QR o il link di «Collega un altro dispositivo»: la chiave esce subito dall'indirizzo e dalla cronologia
+  const collega = /^#collega=/.test(location.hash) ? location.hash : '';
+  if (collega) { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* cronologia non disponibile */ } }
   if (!location.hash && lsGet('bf-banco') === '1') { try { history.replaceState(history.state, '', '#banco'); } catch { /* cronologia non disponibile */ } }
   applicaTema(temaScelto());
   wire(); paint(); curRoute = route(); bancoRicorda();
@@ -500,6 +515,7 @@ async function init() {
   subscribe();
   paint();
   if (S.mode === 'local' && ARCHIVIO.tipo !== 'errore') { postaBoot(); servBoot(); sincroBoot(); setTimeout(archivioProtetto, 1500); }
+  if (collega) { let n = 0; const t = setInterval(() => { if (allLoaded() || ++n > 40) { clearInterval(t); collegaArrivo(collega); } }, 150); }
   // tocco su una notifica con l'app già aperta: il service worker dice quale pagina mostrare
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo === 'apri' && /^#[a-z-]*$/.test(e.data.hash || '')) location.hash = e.data.hash; });
 }

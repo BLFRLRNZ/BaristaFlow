@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="daeda02bef5b">
+<meta name="barista-versione" content="25c3839627ea">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -4490,7 +4490,7 @@ function hcNorm(x) {
     // senza limite: per il caldo il valore solito è il minimo; per il freddo il massimo, e per i congelatori -18 °C
     return {id: idOf(v, 't', i), nome: hcTxt(v.nome, 60), num: hcTxt(v.num, 8), solito: s, limite: l ?? (s < -18 ? -18 : s), spento: !!v.spento};
   });
-  return {attivo: x.attivo !== false, ditta: hcTxt(x.ditta, 90), edizione: validIso(x.edizione) ? x.edizione : '', revisione: hcTxt(x.revisione, 12),
+  return {attivo: x.attivo !== false, ditta: hcTxt(x.ditta, 90), indirizzo: hcTxt(x.indirizzo, 90), comune: hcTxt(x.comune, 90), edizione: validIso(x.edizione) ? x.edizione : '', revisione: hcTxt(x.revisione, 12),
     dataRevisione: validIso(x.dataRevisione) ? x.dataRevisione : '', allegatoPulizie: hcTxt(x.allegatoPulizie ?? '2', 8), allegatoTemperature: hcTxt(x.allegatoTemperature ?? '8', 8),
     pulizie, temperature, persone: [...new Set(hcArr(x.persone).map(p => hcTxt(p, 40)).filter(Boolean))].slice(0, 30), dal: validIso(x.dal) ? x.dal : ''};
 }
@@ -4755,6 +4755,14 @@ function registroPdf(c, mese) {
     d.text(M, y, 'Data', 9); d.line(M, y + 22, M + 120, y + 22, 0, .6);
     d.text(W - M - 200, y, 'Responsabile Autocontrollo', 9); d.line(W - M - 200, y + 22, W - M, y + 22, 0, .6);
   };
+  // la copertina, come la prima pagina del registro di carta: norme, ditta e indirizzo, più il mese delle schede
+  d.page(); testata();
+  let yc = 292;
+  d.text(W / 2, yc, 'REGISTRO AUTOCONTROLLO ALIMENTARE', 20, {align: 'center', bold: true}); yc += 36;
+  pdfWrap(HC_NORME, CW - 40, 11.5).forEach(ln => { d.text(W / 2, yc, ln, 11.5, {align: 'center', bold: true}); yc += 16; });
+  yc += 46;
+  [c.ditta || cfg().nome, c.indirizzo, c.comune].filter(Boolean).forEach(ln => pdfWrap(ln, CW - 40, 16).forEach(l => { d.text(W / 2, yc, l, 16, {align: 'center', bold: true}); yc += 23; }));
+  d.text(W / 2, Math.max(yc + 60, 620), `Schede di ${hcMeseNome(mese)}`, 12, {align: 'center'});
   // le non conformità sotto la tabella; se non ci stanno continuano su una pagina in più, con la stessa testata
   const note = (righe, y, titolo) => {
     let first = true;
@@ -4823,28 +4831,24 @@ function hcScaricaPdf(mese) {
 }
 
 /* ---------- impostazioni: il registro si importa dal file o si imposta a mano ---------- */
-const HC_BASE = {
-  pulizie: [['Banco bar', 'DU'], ['Macchina del caffè', 'DU'], ['Macinacaffè', 'G'], ['Vetrina refrigerata', 'G'], ['Frigorifero', 'S'], ['Congelatore', 'S'], ['Lavastoviglie', 'G'], ['Pavimenti', 'G'], ['Servizi igienici', 'G']]
-    .map(([nome, freq], i) => ({id: `p${i + 1}`, nome, num: String(i + 1), freq, scheda: 1})),
-  temperature: [{id: 't1', nome: 'Vetrina refrigerata', num: '4', solito: 4, limite: 4}, {id: 't2', nome: 'Frigorifero', num: '5', solito: 4, limite: 4}, {id: 't3', nome: 'Congelatore', num: '6', solito: -20, limite: -18}]
-};
+const HC_NORME = 'Sistema HACCP conforme a Regolamento (CE) n. 178/2002 - artt. 18 e 19 - Regolamento (CE) n. 852/2004 art. 5';
 function haccpSetCard() {
   if (S.mode === 'loading') return '';
   const c = hcfg(), dis = S.ro ? 'disabled' : '';
   if (!c) return `<div class="setgrp" id="haccp-set"><h2>Registro HACCP</h2><div class="card">
       <p>Le schede del registro di autocontrollo, temperature e pulizie, si compilano dal telefono con un tocco al giorno. A fine mese esce il PDF con le stesse pagine della carta, da stampare e firmare.</p>
-      <div class="acts"><label class="btn pri w">Importa il registro<input type="file" accept="application/json,.json" data-file="haccp" ${dis}></label><button type="button" class="btn w" data-act="hc-nuovo">Imposta a mano</button></div>
+      <div class="acts"><label class="btn pri w">Importa il registro<input type="file" accept="application/json,.json" data-file="haccp" ${dis}></label><button type="button" class="btn w" data-act="hc-nuovo">Ricopia a mano le schede</button></div>
       <p class="hint" style="margin-top:10px">Il file del registro lo prepara chi ti ha installato Barista Flow, ricopiando le schede di carta del consulente HACCP.</p></div></div>`;
   const ns = new Set(c.pulizie.map(v => v.scheda)).size;
   return `<div class="setgrp" id="haccp-set"><h2>Registro HACCP</h2><div class="card">
-      <p><b>${esc(c.ditta || cfg().nome || 'Registro di autocontrollo')}</b><br><span class="muted">${c.pulizie.length} ${c.pulizie.length === 1 ? 'voce' : 'voci'} di pulizia${ns ? ` in ${ns === 1 ? '1 scheda' : ns + ' schede'}` : ''} · ${c.temperature.length === 1 ? '1 temperatura' : c.temperature.length + ' temperature'}${c.persone.length ? ' · ' + esc(c.persone.join(', ')) : ''}</span></p>
+      <p><b>${esc(c.ditta || cfg().nome || 'Registro di autocontrollo')}</b>${c.indirizzo || c.comune ? `<br><span class="muted">${esc([c.indirizzo, c.comune].filter(Boolean).join(', '))}</span>` : ''}<br><span class="muted">${c.pulizie.length} ${c.pulizie.length === 1 ? 'voce' : 'voci'} di pulizia${ns ? ` in ${ns === 1 ? '1 scheda' : ns + ' schede'}` : ''} · ${c.temperature.length === 1 ? '1 temperatura' : c.temperature.length + ' temperature'}${c.persone.length ? ' · ' + esc(c.persone.join(', ')) : ''}</span></p>
       <p class="muted" style="margin-top:6px">${c.attivo ? 'Ha la sua sezione, HACCP, e i controlli di ogni giorno sono anche in Oggi.' : 'Nascosto: niente sezione e niente controlli in Oggi. Le registrazioni restano, e il registro si apre da qui.'}</p>
       <div class="acts"><button type="button" class="btn" data-act="nav" data-to="haccp">Apri il registro</button><button type="button" class="btn w" data-act="hc-edit">Voci e intestazione</button><button type="button" class="btn w" data-act="hc-attivo">${c.attivo ? 'Nascondi il registro' : 'Mostra il registro'}</button><label class="btn w">Sostituisci con un file<input type="file" accept="application/json,.json" data-file="haccp" ${dis}></label></div></div></div>`;
 }
 async function hcNuovo() {
   if (!guard() || hcfg()) return;
-  if (!(await hcSalvaCfg({attivo: true, ditta: cfg().nome, edizione: '', revisione: '', dataRevisione: '', allegatoPulizie: '2', allegatoTemperature: '8', ...clone(HC_BASE), persone: [], dal: today()}))) return;
-  toast('Registro impostato con alcune voci di esempio: cambiale come sono sulle tue schede.');
+  if (!(await hcSalvaCfg({attivo: true, ditta: cfg().nome, indirizzo: '', comune: '', edizione: '', revisione: '', dataRevisione: '', allegatoPulizie: '2', allegatoTemperature: '8', pulizie: [], temperature: [], persone: [], dal: today()}))) return;
+  toast('Ricopia le colonne di ogni scheda come sono sulla carta, nello stesso ordine.');
   sheetHcEdit();
 }
 /* il file del registro: quello preparato per il bar ({tipo: 'registro-haccp', registro}) o un backup che lo contiene */
@@ -4854,10 +4858,14 @@ async function hcImporta(file) {
   const raw = obj?.tipo === 'registro-haccp' ? obj.registro : obj?.app === 'barista-flow' ? hcArr(obj.dati?.impostazioni).find(x => x?.id === 'haccp') : obj;
   const n = hcNorm(raw);
   if (!n || (!n.pulizie.length && !n.temperature.length)) { toast('Nel file non c’è un registro HACCP di Barista Flow.', true); return; }
-  const prev = hcfg(), ns = new Set(n.pulizie.map(v => v.scheda)).size;
+  const prev = hcfg(), ns = new Set(n.pulizie.map(v => v.scheda)).size, key = v => v.nome.toLowerCase().replace(/\s+/g, ' ');
+  const prima = new Map(prev ? [...prev.pulizie, ...prev.temperature].map(v => [v.id, key(v)]) : []);
+  const vecchi = [...n.pulizie, ...n.temperature].some(v => prima.has(v.id) && prima.get(v.id) !== key(v)) ? [...S.data.haccp.keys()] : [];
   const msg = `Imposto il registro${n.ditta ? ` «${n.ditta}»` : ''}: ${n.pulizie.length} voci di pulizia${ns ? ` in ${ns === 1 ? '1 scheda' : ns + ' schede'}` : ''} e ${n.temperature.length === 1 ? '1 temperatura' : n.temperature.length + ' temperature'}.${prev ? ' Prende il posto di quello di adesso; le registrazioni dei giorni restano.' : ''}`;
-  if (!(await ask(msg, 'Imposta il registro'))) return;
-  const doc = {...n, persone: [...new Set([...(prev?.persone || []), ...n.persone])], dal: prev?.dal || n.dal || today()};
+  const avviso = vecchi.length ? ` Le voci sono diverse da quelle di adesso: ${vecchi.length === 1 ? 'il giorno già registrato lo cancello' : `i ${vecchi.length} giorni già registrati li cancello`}, perché sulle voci nuove sarebbero sbagliati. Se ti servono, prima scarica il PDF.` : '';
+  if (!(await ask(msg + avviso, vecchi.length ? 'Imposta e cancella' : 'Imposta il registro', !!vecchi.length))) return;
+  for (const id of vecchi) await del('haccp', id, true);
+  const doc = {...n, persone: [...new Set([...(prev?.persone || []), ...n.persone])], dal: vecchi.length ? n.dal || today() : prev?.dal || n.dal || today()};
   if (await hcSalvaCfg(doc)) toast('Registro HACCP impostato: lo trovi nella sezione HACCP.');
 }
 async function hcAttivo() {
@@ -4872,7 +4880,7 @@ function sheetHcEdit() {
     const ro = S.ro, nums = [...new Set(c.pulizie.map(v => v.scheda))].sort((a, b) => a - b);
     const voce = (k, v, sub, ic) => `<button type="button" class="row" data-act="hc-voce" data-k="${k}" data-id="${esc(v.id)}" ${ro ? 'disabled' : ''}>${av(ic)}<span class="m"><b>${esc(hcNome(v))}</b><span>${esc(sub)}</span></span></button>`;
     const add = (k, t) => ro ? '' : `<button type="button" class="row" data-act="hc-voce" data-k="${k}">${av(IC.plus, 'pri')}<span class="m"><b>${t}</b></span></button>`;
-    return `<div class="list"><button type="button" class="row" data-act="hc-testa" ${ro ? 'disabled' : ''}>${av(IC.doc)}<span class="m"><b>Intestazione delle schede</b><span>${esc([c.ditta || 'Ditta da scrivere', c.edizione ? 'edizione ' + fmtD(c.edizione) : '', c.revisione ? 'rev. ' + c.revisione + (c.dataRevisione ? ' del ' + fmtD(c.dataRevisione) : '') : ''].filter(Boolean).join(' · '))}</span></span></button>
+    return `<div class="list"><button type="button" class="row" data-act="hc-testa" ${ro ? 'disabled' : ''}>${av(IC.doc)}<span class="m"><b>Copertina e intestazione</b><span>${esc([c.ditta || 'Ditta da scrivere', c.edizione ? 'edizione ' + fmtD(c.edizione) : '', c.revisione ? 'rev. ' + c.revisione + (c.dataRevisione ? ' del ' + fmtD(c.dataRevisione) : '') : ''].filter(Boolean).join(' · '))}</span></span></button>
       <button type="button" class="row" data-act="hc-persone" ${ro ? 'disabled' : ''}>${av(initials(c.persone[0] || '?'))}<span class="m"><b>Persone</b><span>${esc(c.persone.length ? c.persone.join(', ') : 'Nessuna: si aggiungono alla prima conferma')}</span></span></button></div>
       <h3>Temperature <small class="muted">· Allegato ${esc(c.allegatoTemperature)}</small></h3><div class="list">${c.temperature.map(t => voce('t', t, `Di solito ${hcDeg(t.solito)}, ${hcLimTxt(t)}${t.spento ? ' · spento' : ''}`, IC.thermo)).join('')}${add('t', 'Aggiungi una temperatura')}</div>
       ${nums.map(n => `<h3>Pulizie · scheda ${n} <small class="muted">· Allegato ${esc(c.allegatoPulizie)}</small></h3><div class="list">${c.pulizie.filter(v => v.scheda === n).map(v => voce('p', v, HC_FREQ[v.freq], IC.clean)).join('')}</div>`).join('')}
@@ -4930,18 +4938,20 @@ async function hcVoceDel(k, id) {
 function formHcTesta() {
   if (!guard()) return;
   const c = hcfg(), raw = S.data.impostazioni.get('haccp'); if (!c || !raw) return;
-  const st = {ditta: c.ditta, edizione: c.edizione, revisione: c.revisione, dataRevisione: c.dataRevisione, allegatoPulizie: c.allegatoPulizie, allegatoTemperature: c.allegatoTemperature};
-  openSheet({form: true, st, title: 'Intestazione delle schede',
+  const st = {ditta: c.ditta, indirizzo: c.indirizzo, comune: c.comune, edizione: c.edizione, revisione: c.revisione, dataRevisione: c.dataRevisione, allegatoPulizie: c.allegatoPulizie, allegatoTemperature: c.allegatoTemperature};
+  openSheet({form: true, st, title: 'Copertina e intestazione',
     body: () => `<label class="fld"><span>Ditta</span><input type="text" data-k="ditta" value="${esc(st.ditta)}" placeholder="Come è scritta sul registro" maxlength="90" autocomplete="off"></label>
+      <label class="fld"><span>Indirizzo</span><input type="text" data-k="indirizzo" value="${esc(st.indirizzo)}" placeholder="Es. Via Roma, 1" maxlength="90" autocomplete="off"></label>
+      <label class="fld"><span>CAP e comune</span><input type="text" data-k="comune" value="${esc(st.comune)}" placeholder="Es. 89020 San Martino di Taurianova (RC)" maxlength="90" autocomplete="off"></label>
       <div class="g2"><label class="fld"><span>Edizione del registro</span><input type="date" data-k="edizione" value="${esc(st.edizione)}"></label><label class="fld"><span>Revisione</span><input type="text" data-k="revisione" value="${esc(st.revisione)}" placeholder="Es. 01" maxlength="12" autocomplete="off"></label></div>
       <div class="g2"><label class="fld"><span>Data della revisione</span><input type="date" data-k="dataRevisione" value="${esc(st.dataRevisione)}"></label><span></span></div>
       <div class="g2"><label class="fld"><span>Allegato delle pulizie</span><input type="text" data-k="allegatoPulizie" value="${esc(st.allegatoPulizie)}" maxlength="8" autocomplete="off"></label><label class="fld"><span>Allegato delle temperature</span><input type="text" data-k="allegatoTemperature" value="${esc(st.allegatoTemperature)}" maxlength="8" autocomplete="off"></label></div>
-      <p class="hint" style="margin:-6px 0 14px">Come sono scritti in alto su ogni pagina del registro di carta: quando il consulente fa una revisione, cambiali qui.</p>
+      <p class="hint" style="margin:-6px 0 14px">Come sono scritti sulla copertina e in alto su ogni pagina del registro di carta: quando il consulente fa una revisione, cambiali qui.</p>
       <p class="err" id="ferr" role="alert"></p>`,
     foot: () => foot('Salva'),
     onSave: async o => {
       if ((st.edizione && !validIso(st.edizione)) || (st.dataRevisione && !validIso(st.dataRevisione))) return ferr(o, 'Data non valida.');
-      if (!(await hcSalvaCfg({...strip(raw), ditta: hcTxt(st.ditta, 90), edizione: st.edizione, revisione: hcTxt(st.revisione, 12), dataRevisione: st.dataRevisione, allegatoPulizie: hcTxt(st.allegatoPulizie, 8), allegatoTemperature: hcTxt(st.allegatoTemperature, 8)}))) return;
+      if (!(await hcSalvaCfg({...strip(raw), ditta: hcTxt(st.ditta, 90), indirizzo: hcTxt(st.indirizzo, 90), comune: hcTxt(st.comune, 90), edizione: st.edizione, revisione: hcTxt(st.revisione, 12), dataRevisione: st.dataRevisione, allegatoPulizie: hcTxt(st.allegatoPulizie, 8), allegatoTemperature: hcTxt(st.allegatoTemperature, 8)}))) return;
       o.dirty = false; closeSheet(); toast('Intestazione salvata');
     }});
 }

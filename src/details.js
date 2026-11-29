@@ -71,9 +71,12 @@ function leaveSheet(wrap) {
 }
 /* il tasto Indietro (del telefono o del browser) chiude il foglio in cima invece di lasciare la pagina:
    finché c'è un foglio aperto la cronologia ha una voce in più, che si consuma quando l'ultimo si chiude */
-const hist = {held: false, hash: '', skip: 0};
+const hist = {held: false, hash: '', skip: 0, dopo: false};
 function holdHistory() {
   if (hist.held) return;
+  // un «indietro» chiesto da noi è ancora in corso (si è appena chiuso un foglio e se ne apre un altro): la voce si
+  // aggiunge quando è finito, altrimenti il browser torna indietro da dov'era prima e il foglio dopo esce dall'app
+  if (hist.skip) { hist.dopo = true; return; }
   try { history.pushState({barista: 'foglio'}, ''); hist.held = true; hist.hash = location.hash; } catch { /* cronologia non disponibile */ }
 }
 function releaseHistory() {
@@ -85,7 +88,7 @@ function releaseHistory() {
   });
 }
 window.addEventListener('popstate', () => {
-  if (hist.skip) { hist.skip--; return; }
+  if (hist.skip) { hist.skip--; if (!hist.skip && hist.dopo) { hist.dopo = false; if (stack.length) holdHistory(); } return; }
   if (!hist.held) return;
   hist.held = false;
   if (stack.length) { holdHistory(); requestClose(); }

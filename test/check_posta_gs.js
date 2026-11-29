@@ -27,7 +27,7 @@ check(get(s, {k: '__CHIAVE__'}).j.errore === 'chiave', 'senza la chiave dell\'ap
 s = sandbox(KEY);
 check(get(s, {k: 'sbagliata'}).j.errore === 'chiave' && get(s, {}).j.errore === 'chiave' && post(s, {op: 'stato', k: 'x'}).j.errore === 'chiave', 'chiave sbagliata o assente: rifiutata, anche in POST');
 let r = get(s, {k: KEY, dal: String(NOW - 7 * day)});
-check(r.mime === 'json' && r.j.ok === true && r.j.casella === 'fatture.bar@gmail.com' && r.j.versione === 3, 'risponde in JSON con la casella collegata e la versione');
+check(r.mime === 'json' && r.j.ok === true && r.j.casella === 'fatture.bar@gmail.com' && r.j.versione === 4, 'risponde in JSON con la casella collegata e la versione');
 check(JSON.stringify(r.j.file.map(f => f.id)) === JSON.stringify(['m1:0', 'm1:2', 'm3:0', 'm3:1']), `solo XML, PDF, ZIP e P7M, in ordine di arrivo: ${r.j.file.map(f => f.nome).join(', ')}`);
 check(s.queries.at(-1) === 'has:attachment after:' + Math.floor((NOW - 8 * day) / 1000), `ricerca con un giorno di margine: ${s.queries.at(-1)}`);
 r = get(s, {k: KEY, dal: '0'});

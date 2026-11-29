@@ -124,7 +124,7 @@ const ACT = {
   fseg: b => { const o = sheetOf(b); if (!o) return; setPath(o.st, b.dataset.k, b.dataset.v); o.dirty = true; $$(`[data-act=fseg][data-k="${b.dataset.k}"]`, o.el).forEach(x => x.setAttribute('aria-pressed', x === b)); o.onField?.(b.dataset.k, o, 'change', b); },
   altog: b => { const o = sheetOf(b); if (!o) return; const arr = o.st[b.dataset.k], v = b.dataset.v, i = arr.indexOf(v); if (i < 0) arr.push(v); else arr.splice(i, 1); o.dirty = true; b.setAttribute('aria-pressed', i < 0); o.onField?.(b.dataset.k, o, 'change', b); },
   'toggle-arch': () => { UI.schArch = !UI.schArch; renderMain(); },
-  'new-prod': b => { if (guard()) formProduzione(b.dataset.ric); },
+  'new-prod': b => { if (guard()) { sincroFresco(); formProduzione(b.dataset.ric); } },   // il codice del lotto si conta su dati freschi
   'new-doc': () => { if (guard()) formDocumento(); },
   'new-ric': () => { if (guard()) formRicetta(); },
   'new-art': () => { if (guard()) formArticolo(); },
@@ -277,6 +277,12 @@ const ACT = {
   'serv-check': () => servRicontrolla(),
   'avviso-letto': b => avvisoLetto(b),
   'claude-off': () => claudeOff(),
+  'sinc-attiva': () => sincroAttiva(),
+  'sinc-ora': async () => { if (await sincroGiro(true)) toast(SINC.attesa ? 'Sincronizzato: restano modifiche da mandare, partono tra poco.' : 'Sincronizzato con gli altri dispositivi.'); },
+  'sinc-copia': () => sincroCopia(),
+  'sinc-stop': () => sincroStop(),
+  'sinc-scelta': b => top()?.resolve?.(b.dataset.v),
+  'lotto-ricodifica': b => lottoRicodifica(b.dataset.id),
   'archivio-proteggi': async () => {
     const p = await archivioProtetto(true);
     toast(p ? 'Archivio protetto: il browser non lo cancella per fare spazio.' : 'Il browser per ora non lo concede: di solito lo fa quando l’app è installata e la usi spesso. Intanto esporta ogni tanto il backup.', !p);
@@ -436,6 +442,7 @@ const scrollMem = {};
 let curRoute = null;
 function goRoute() {
   const prev = curRoute ?? route(), next = route();
+  if (prev !== next) sincroFresco();   // cambiando pagina, le ultime modifiche degli altri dispositivi
   bancoRicorda();
   if (prev !== next) scrollMem[prev] = window.scrollY;
   while (stack.length) closeSheet();
@@ -491,7 +498,7 @@ async function init() {
   setupPWA();
   subscribe();
   paint();
-  if (S.mode === 'local' && ARCHIVIO.tipo !== 'errore') { postaBoot(); servBoot(); setTimeout(archivioProtetto, 1500); }
+  if (S.mode === 'local' && ARCHIVIO.tipo !== 'errore') { postaBoot(); servBoot(); sincroBoot(); setTimeout(archivioProtetto, 1500); }
   // tocco su una notifica con l'app già aperta: il service worker dice quale pagina mostrare
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo === 'apri' && /^#[a-z-]*$/.test(e.data.hash || '')) location.hash = e.data.hash; });
 }

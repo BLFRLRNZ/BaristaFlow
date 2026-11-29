@@ -155,7 +155,7 @@ function postaCard() {
     ${servLimitato() ? `<p class="note bad">${IC.alert}<span>Ferma finché il servizio di Barista Flow non torna attivo: trovi i dettagli in Oggi.</span></p>` : p.errore ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}
     ${n ? `<p><button type="button" class="lnk" data-act="fe-import">${n === 1 ? 'Una fattura da importare' : n + ' fatture da importare'}</button></p>` : ''}
     <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button><button type="button" class="btn" data-act="posta-link">${IC.copy}Link per un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
-    <p class="hint" style="margin-top:10px">I dati dell’app restano su questo dispositivo: per ricevere le fatture anche su un altro, copia il link e incollalo lì in «Collega la posta».</p></div></div>`;
+    <p class="hint" style="margin-top:10px">Per ricevere le fatture anche su un altro dispositivo, copia il link e incollalo lì in «Collega la posta». Per avere lì anche gli stessi dati, attiva «Dispositivi del bar».</p></div></div>`;
 }
 function formPosta() {
   if (!guard() || !postaOk()) return;
@@ -167,14 +167,14 @@ function formPosta() {
       <ol class="steps">
         <li><b>La casella.</b> Meglio una casella Gmail solo per le fatture, per esempio fatture.nomedelbar@gmail.com. Nel servizio dove arrivano le fatture attiva l’invio di una copia via mail a quell’indirizzo, con il file allegato.</li>
         <li><b>Lo script.</b> Con l’account di quella casella apri <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>: si apre un progetto nuovo. Cancella il testo che c’è e incolla lo script.<span class="acts"><button type="button" class="btn sm" data-act="posta-copia">${IC.copy}Copia lo script</button></span></li>
-        <li><b>I permessi.</b> Premi Esegui con la funzione «prova». Google avvisa che l’app non è verificata: è il tuo script, quindi scegli Avanzate, poi Vai al progetto, e consenti tutto: lettura di Gmail, invio delle notifiche ed esecuzione ogni 15 minuti.</li>
+        <li><b>I permessi.</b> Premi Esegui con la funzione «prova». Google avvisa che l’app non è verificata: è il tuo script, quindi scegli Avanzate, poi Vai al progetto, e consenti tutto: lettura di Gmail, Google Drive (per i dispositivi del bar e la copia di ogni notte), invio delle notifiche ed esecuzione ogni 15 minuti.</li>
         <li><b>La pubblicazione.</b> In alto a destra: Esegui il deployment, Nuovo deployment. Accanto a «Seleziona tipo» tocca l’ingranaggio e scegli App web. Esegui come: Io; Chi ha accesso: Chiunque (non «Chiunque abbia un Account Google»). Poi Esegui il deployment, copia l’URL dell’app web e incollalo qui sotto.</li>
       </ol>
-      <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi, premi Esegui con «prova» e consenti.</p></details>
+      <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar), premi Esegui con «prova» e consenti.</p></details>
       <label class="fld"><span>URL dell’app web</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
       <p class="hint" style="margin-top:-6px">Se la posta è già collegata su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Fatture dalla posta): lo script non va rifatto.</p>
       <details class="fe-raw posta-gs"><summary>Vedi lo script</summary><pre>${esc(postaScript(key))}</pre></details>
-      <p class="hint">Lo script copiato da qui contiene la chiave di questo collegamento. Chi ha l’URL e la chiave può leggere gli allegati delle fatture: non condividerli.</p>
+      <p class="hint">Lo script copiato da qui contiene la chiave di questo collegamento. Chi ha l’URL e la chiave può leggere gli allegati delle fatture e, con i dispositivi del bar sincronizzati, tutti i dati del bar: non condividerli.</p>
       <p class="err" id="ferr" role="alert"></p>`,
     foot: () => foot(p.url ? 'Prova e salva' : 'Prova e collega'),
     onSave: async o => {

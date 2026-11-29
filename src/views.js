@@ -23,6 +23,7 @@ function renderChrome() {
     if (ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato') { t = 'Non salva'; w = true; }
     else if (S.roServizio) { t = 'Sola lettura'; w = true; }   // abbonamento sospeso: si vede da ogni pagina
     else if (ARCHIVIO.pieno) { t = 'Spazio finito'; w = true; }
+    else if (sincroOn()) { if (SINC.busy) t = 'Sincronizzo…'; else if (sincCfg().errore) { t = 'Non sincronizzato'; w = true; } else t = sincCfg().ultima ? 'Sincronizzato' : 'Da sincronizzare'; }
     else t = 'Sul dispositivo';
   }
   else if (S.mode === 'temp') { t = 'Prova: non salva'; w = true; }
@@ -228,6 +229,7 @@ function vOggi() {
     <div class="acts w deskonly"><button type="button" class="btn pri" data-act="new-prod">${IC.plus}Nuova produzione</button><button type="button" class="btn" data-act="new-doc">${IC.receipt}Registra acquisto</button></div>
     ${vendite() ? `<a class="btn bk-entry mobonly w" href="#banco">${IC.banco}Banco</a>` : ''}</div>
     ${servNote()}
+    ${lottiDoppiNote()}
     ${modeNote(sample && S.mode === 'local')}
     ${sample ? demoBanner() : primiPassi()}
     ${haccpCard()}
@@ -466,7 +468,7 @@ const archivioBloccato = () => `<p class="note warn" id="archivio-bloccato">${IC
 const archivioPieno = () => `<p class="note warn" id="archivio-pieno">${IC.alert}<span>${ARCHIVIO.tipo === 'idb' ? 'Lo spazio su questo dispositivo è finito: le ultime modifiche non sono state salvate. Libera spazio (foto, video, app che non usi) e rifalle.' : 'L’archivio del browser è pieno (tiene al massimo 5 MB): le ultime modifiche non sono state salvate. Esporta un backup ed elimina dati vecchi.'}</span></p>`;
 function safariNota() {
   const r = rischioSafari();
-  if (r === 'ios') return `Su iPhone e iPad usa l’app dalla schermata Home: nel browser, se non la apri per 7 giorni, i dati si possono cancellare. Tocca Condividi, poi «Aggiungi alla schermata Home».${ownCount() ? ' L’app sulla schermata Home parte vuota: esporta un backup qui e importalo lì, da Impostazioni.' : ''}`;
+  if (r === 'ios') return `Su iPhone e iPad usa l’app dalla schermata Home: nel browser, se non la apri per 7 giorni, i dati si possono cancellare. Tocca Condividi, poi «Aggiungi alla schermata Home».${!ownCount() ? '' : sincroOn() ? ' L’app sulla schermata Home parte vuota: lì collega la posta con il link per un altro dispositivo e tocca «Sincronizza questo dispositivo», e i dati arrivano da soli.' : ' L’app sulla schermata Home parte vuota: esporta un backup qui e importalo lì, da Impostazioni.'}`;
   if (r === 'mac') return 'In Safari, se non apri l’app per 7 giorni, i dati si possono cancellare: sul computer usala con Chrome o Edge (i dati li porti con un backup), oppure aprila almeno una volta alla settimana.';
   return '';
 }
@@ -487,7 +489,7 @@ function archivioCard() {
     ${rs ? `<p class="note warn">${IC.alert}<span>${rs}</span></p>` : ''}
     ${p === true ? `<p class="note ok" id="archivio-protetto">${IC.check}<span><b>Protetto</b>: il browser non lo cancella quando gli serve spazio.</span></p>`
       : p === false ? `<p class="muted" id="archivio-protetto">Non ancora protetto: se lo spazio sul dispositivo finisce, il browser potrebbe cancellarlo.</p><div class="acts"><button type="button" class="btn w" data-act="archivio-proteggi">Proteggi l’archivio</button></div>` : ''}
-    <p class="hint" style="margin-top:10px">Ogni dispositivo ha il suo archivio: per portare i dati su un altro telefono o computer usa il backup qui sotto.</p>${end}`;
+    <p class="hint" style="margin-top:10px">${sincroOn() ? 'Ogni dispositivo ha il suo archivio: le modifiche arrivano agli altri con «Dispositivi del bar».' : 'Ogni dispositivo ha il suo archivio: per avere gli stessi dati su un altro telefono o computer attiva «Dispositivi del bar», oppure usa il backup qui sotto.'}</p>${end}`;
 }
 function vImpostazioni() {
   const c = cfg(), n = countSample(), reg = registered();
@@ -528,6 +530,7 @@ function vImpostazioni() {
     ${postaCard()}
     ${claudeCard()}
     ${notifCard()}
+    ${sincroCard()}
     ${archivioCard()}
     <div class="setgrp"><h2>Backup ed esportazioni</h2><div class="card"><p class="muted">Il backup contiene tutto: schede, acquisti, lotti, movimenti. Serve anche per spostare i dati su un altro dispositivo o sistema.</p>
       <div class="acts"><button type="button" class="btn dl" data-act="dl-backup">${IC.down}Esporta backup</button><label class="btn w">Importa backup<input type="file" accept="application/json,.json" data-file="import"></label><button type="button" class="btn dl" data-act="dl-csv">${IC.down}Giacenze in CSV</button></div>

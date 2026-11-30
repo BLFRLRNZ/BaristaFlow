@@ -712,8 +712,10 @@ function sheetFattura(e) {
           x.a = ''; el.value = '';
           const r = f.righe[i], um = feUm(r.um), pk = fePack(r.descr), sz = pk?.size != null ? (FE_SIZE[pk.u] || [])[1] : null;
           const nome = String(r.descr || '').replace(/\b(\d+\s*[X×*]\s*)?\d+(?:[.,]\d+)?\s*(KG|GRAMMI|GR|G|LITRI|LT|L|CL|ML)\b.*$/i, '').replace(/\b(CT|CF|CONF|CRT|PZ)\b\.?\s*\d*/gi, '').replace(/\s+/g, ' ').trim().toLowerCase();
+          const base = um === 'kg' || um === 'g' ? 'kg' : um === 'l' || um === 'ml' || um === 'cl' ? 'l' : sz || 'pz';
+          const cf = pk?.n === 1 ? confComoda(pk.size, {KG: 'kg', GRAMMI: 'g', GR: 'g', G: 'g', LITRI: 'l', LT: 'l', L: 'l', CL: 'cl', ML: 'ml'}[pk.u]) : null;   // «RICOTTA 1,5KG»: una confezione da 1,5 kg
           formArticolo(null, nid => { x.a = nid; const a = S.data.articoli.get(nid); x.fat = fmtIn(feFactor(r, a)); (e.nuovi ||= []).push(nid); paintSheet(oo); },
-            {nome: nome ? nome[0].toUpperCase() + nome.slice(1) : '', unita: um === 'kg' || um === 'g' ? 'kg' : um === 'l' || um === 'ml' || um === 'cl' ? 'l' : sz || 'pz', fornitoreId: st.forn === '__new' ? '' : st.forn});
+            {nome: nome ? nome[0].toUpperCase() + nome.slice(1) : '', unita: base, ...(cf && confBase(cf.unita) === base ? {confQta: fmtIn(cf.qta), confUnita: cf.unita} : {}), fornitoreId: st.forn === '__new' ? '' : st.forn});
           return;
         }
         const a = S.data.articoli.get(x.a); if (a) x.fat = fmtIn(feFactor(f.righe[i], a));

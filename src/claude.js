@@ -142,7 +142,6 @@ function claudeEtichettaArt(nome, ing, al) {   // il nome nell'elenco ingredient
 function claudeNoteArt(d) {
   const r = [];
   if (d.marca) r.push(`Marca: ${d.marca}`);
-  if (d.quantita > 0 && d.unita) r.push(`Confezione: ${fmtIn(d.quantita)} ${d.unita}`);
   if (d.ean) r.push(`EAN: ${d.ean}`);
   if (d.conservazione) r.push(`Conservazione: ${d.conservazione}`);
   return r.length ? ['Dall’etichetta:', ...r].join('\n') : '';
@@ -164,21 +163,22 @@ function claudeCompilaArt(st, d, ctx) {
   for (const k of ['allergeni', 'tracce', 'dubbi']) for (const x of d[k] || []) if (!L[k].includes(x) && (k === 'dubbi' || ALGN[x])) L[k].push(x);
   L.tracce = L.tracce.filter(x => !L.allergeni.includes(x));
   const nome = claudeNome(L.prodotto), al = algSort(L.allergeni);
-  const val = {nome, unita: ['kg', 'l', 'pz'].includes(L.unita) ? L.unita : '', etichetta: claudeEtichettaArt(nome || st.nome, L.ingredienti, al), allergeni: al, tracce: algSort(L.tracce), conservazione: claudeCons(L.conservazione), note: claudeNoteArt(L)};
+  const c = ['kg', 'l', 'pz'].includes(L.unita) ? confComoda(+L.quantita, L.unita) : null;   // 0,5 kg si scrive 500 g
+  const conf = c && !(ctx.locked && confBase(c.unita) !== st.unita), cq = conf ? fmtIn(c.qta) : '', cu = conf ? c.unita : '';
+  const val = {nome, confQta: cq, confUnita: cu, etichetta: claudeEtichettaArt(nome || st.nome, L.ingredienti, al), allergeni: al, tracce: algSort(L.tracce), conservazione: claudeCons(L.conservazione), note: claudeNoteArt(L)};
   const ini = st._iniziali || {}, scritti = st._scritti || (st._scritti = {}), uguale = (a, b) => JSON.stringify(a) === JSON.stringify(b), fatti = [];
+  const libero = k => uguale(st[k], ini[k]) || (k in scritti && uguale(st[k], scritti[k]));   // non l'hai cambiato a mano
+  const confMano = !libero('confQta') || !libero('confUnita');   // la confezione si scrive intera, quanto e in che unità, o niente
   for (const [k, v] of Object.entries(val)) {
     if (!(Array.isArray(v) ? v.length : v)) continue;
-    const libero = uguale(st[k], ini[k]) || (k in scritti && uguale(st[k], scritti[k]));   // non l'hai cambiato a mano
-    if (!libero || uguale(st[k], v)) continue;
-    if (k === 'unita' && ctx.locked) continue;
+    if (!libero(k) || (confMano && (k === 'confQta' || k === 'confUnita')) || uguale(st[k], v)) continue;
     st[k] = Array.isArray(v) ? [...v] : v; scritti[k] = Array.isArray(v) ? [...v] : v; fatti.push(k);
-    if (k === 'unita' && 'unitaAcq' in st) st.unitaAcq = v;
   }
-  return fatti;
+  return fatti.filter(k => k !== 'confUnita' || !fatti.includes('confQta'));
 }
 function claudeNotaArt(st, d, fatti, ctx, rimaste) {
   if (d.leggibile === false) return {warn: true, html: 'In questa foto non riesco a leggere un’etichetta: rifalla più vicina, dritta e con più luce.'};
-  const L = st._letto, out = [], NOMI = {nome: 'nome', unita: 'unità', etichetta: 'nome negli ingredienti', allergeni: 'allergeni', tracce: 'tracce', conservazione: 'conservazione', note: 'note'};
+  const L = st._letto, out = [], NOMI = {nome: 'nome', confQta: 'confezione', confUnita: 'confezione', etichetta: 'nome negli ingredienti', allergeni: 'allergeni', tracce: 'tracce', conservazione: 'conservazione', note: 'note'};
   let warn = false;
   out.push(fatti.length ? `Compilati dall’etichetta: ${fatti.map(k => NOMI[k]).join(', ')}. Controlla prima di salvare.` : 'Niente di nuovo da questa foto: i campi erano già compilati.');
   if (L.ingredienti) out.push(L.allergeni.length ? `Allergeni: ${L.allergeni.map(k => ALGN[k].toLowerCase()).join(', ')}.` : 'Fra gli ingredienti nessuno dei 14 allergeni.');
@@ -191,7 +191,7 @@ function claudeNotaArt(st, d, fatti, ctx, rimaste) {
   if (L.lotto || L.scadenza) {
     const ls = [L.lotto ? `lotto <b>${esc(L.lotto)}</b>` : '', L.scadenza ? `scadenza <b>${esc(fmtD(L.scadenza))}</b>` : ''].filter(Boolean).join(', ');
     if (ctx.riga) out.push(`Anche ${ls}: vanno nella riga dell’acquisto quando crei l’articolo.`);
-    else if (ctx.buy) out.push(`Anche ${ls}: scrivi la quantità comprata e con «Crea e continua» li trovi già nell’acquisto.`);
+    else if (ctx.buy) out.push(`Anche ${ls}: scrivi le confezioni comprate e con «Crea e continua» li trovi già nell’acquisto.`);
   }
   if (rimaste != null && rimaste <= 10) out.push(rimaste ? `Restano ${rimaste} foto questo mese.` : 'Le foto di questo mese sono finite.');
   return {warn, html: out.join(' ')};

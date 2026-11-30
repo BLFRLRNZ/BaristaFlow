@@ -680,6 +680,7 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 .leggi .note{margin:0;width:100%}
 .leggi-art{align-items:stretch;margin:0 0 16px;padding:14px;border-radius:16px;background:var(--pritint)}
 .leggi-art .hint{margin:0}
+.fld.tot{align-self:end;margin:0 0 14px;min-height:48px;display:flex;align-items:center;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink2)}
 .leggi-art .btn svg.i{width:20px;height:20px}
 .leggi .btn[aria-busy=true]{opacity:.7;pointer-events:none}
 .leggi .btn[aria-busy=true] svg.i{animation:leggip 1s ease-in-out infinite alternate}

@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="a13c9b3c8395">
+<meta name="barista-versione" content="38690a5fe49f">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -697,6 +697,7 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 .leggi .note{margin:0;width:100%}
 .leggi-art{align-items:stretch;margin:0 0 16px;padding:14px;border-radius:16px;background:var(--pritint)}
 .leggi-art .hint{margin:0}
+.fld.tot{align-self:end;margin:0 0 14px;min-height:48px;display:flex;align-items:center;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink2)}
 .leggi-art .btn svg.i{width:20px;height:20px}
 .leggi .btn[aria-busy=true]{opacity:.7;pointer-events:none}
 .leggi .btn[aria-busy=true] svg.i{animation:leggip 1s ease-in-out infinite alternate}
@@ -2314,7 +2315,7 @@ function artBody(id) {
   const inUse = lots.filter(l => l.res > EPS), done = lots.filter(l => l.res <= EPS);
   const recs = [...S.data.ricette.values()].filter(r => (r.ingredienti || []).some(g => g.tipo !== 'ric' && g.refId === id)).sort(byName);
   const al = algSort(a.allergeni || []);
-  return `<div class="dh"><p class="muted">${esc(CAT[a.categoria] || CAT.materia)} · ${esc(CONS[a.conservazione] || 'Ambiente')}${a.archiviato ? ' · archiviato' : ''}</p><div class="big" style="font-stretch:85%">${esc(a.nome)}</div></div>
+  return `<div class="dh"><p class="muted">${esc(CAT[a.categoria] || CAT.materia)} · ${esc(CONS[a.conservazione] || 'Ambiente')}${confTesto(a.confezione) ? ` · confezione da ${esc(confTesto(a.confezione))}` : ''}${a.archiviato ? ' · archiviato' : ''}</p><div class="big" style="font-stretch:85%">${esc(a.nome)}</div></div>
     <div class="kv">${soloAcquisti(a) ? '' : `<div><small>Giacenza utilizzabile</small><b>${fmtQ(s.usable, a.unita)}</b></div><div><small>Scaduto da smaltire</small><b>${fmtQ(s.expired, a.unita)}</b></div><div><small>Scorta minima</small><b>${+a.scortaMin > 0 ? fmtQ(+a.scortaMin, a.unita) : '—'}</b></div>`}<div><small>Ultimo costo</small><b>${cost != null ? EUR(cost) : '—'}</b><small>${a.unita === 'pz' ? 'al pezzo' : 'al ' + esc(unitOk(a.unita))}</small></div>${a.categoria === 'rivendita' ? `<div><small>Prezzo di vendita</small><b>${+a.prezzoVendita > 0 ? EUR(+a.prezzoVendita) : '—'}</b><small>${+a.prezzoVendita > 0 ? 'IVA inclusa, ' + perU(a.unita) : 'Da aggiungere con Modifica'}</small></div>` : ''}</div>
     <h3>Prezzi d'acquisto</h3>${priceRow(id)}
     <h3>Allergeni e nome in etichetta</h3>${algChips(al, algSort((a.tracce || []).filter(k => ALGN[k] && !al.includes(k))))}<p style="margin-top:10px" class="labeltext">${emph(esc(artLabel(a)))}</p>
@@ -2580,28 +2581,51 @@ function artOptions(cur) {
 }
 
 /* articolo */
+/* la confezione: quanto ne contiene una (kg, g, l, ml o pezzi). Il magazzino conta nell'unità base: kg, l o pz */
+const CONF_U = [['kg', 'kg'], ['g', 'g'], ['l', 'litri'], ['ml', 'ml'], ['pz', 'pezzi']];
+const confBase = u => u === 'g' ? 'kg' : u === 'ml' ? 'l' : unitOk(u) || 'kg';
+/* una confezione in unità comode: 0,5 kg → 500 g, 0,75 l → 750 ml, 25 cl → 250 ml */
+const confComoda = (q, u) => {
+  if (!(q > 0)) return null;
+  if (u === 'cl') { q *= 10; u = 'ml'; }
+  if ((u === 'kg' || u === 'l') && q < 1) { q *= 1000; u = u === 'kg' ? 'g' : 'ml'; }
+  return CONF_U.some(([x]) => x === u) ? {qta: r6(q), unita: u} : null;
+};
+const confTesto = c => c && +c.qta > 0 ? `${fmtIn(+c.qta)} ${c.unita === 'pz' ? (+c.qta === 1 ? 'pezzo' : 'pezzi') : c.unita}` : '';
 function formArticolo(id, onSaved, pre) {
   const ex = id ? S.data.articoli.get(id) : null;
   const st = ex
-    ? {nome: ex.nome || '', categoria: CAT[ex.categoria] ? ex.categoria : 'materia', unita: unitOk(ex.unita) || 'kg', pesoPz: +ex.pesoPz > 0 ? fmtIn(+ex.pesoPz) : '', etichetta: ex.etichetta || '', allergeni: algSort(ex.allergeni || []), tracce: algSort((ex.tracce || []).filter(k => ALGN[k])), conservazione: CONS[ex.conservazione] ? ex.conservazione : 'ambiente', scortaMin: +ex.scortaMin > 0 ? fmtIn(+ex.scortaMin) : '', fornitoreId: ex.fornitoreId || '', prezzoVendita: +ex.prezzoVendita > 0 ? fmtIn(+ex.prezzoVendita) : '', note: ex.note || ''}
-    : {nome: pre?.nome || '', categoria: CAT[pre?.categoria] ? pre.categoria : 'materia', unita: unitOk(pre?.unita) || 'kg', pesoPz: '', etichetta: '', allergeni: [], tracce: [], conservazione: 'ambiente', scortaMin: '', fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', prezzoVendita: '', note: ''};
+    ? {nome: ex.nome || '', categoria: CAT[ex.categoria] ? ex.categoria : 'materia', unita: unitOk(ex.unita) || 'kg', confQta: +ex.confezione?.qta > 0 ? fmtIn(+ex.confezione.qta) : '', confUnita: CONF_U.some(([u]) => u === ex.confezione?.unita) && confBase(ex.confezione.unita) === (unitOk(ex.unita) || 'kg') ? ex.confezione.unita : unitOk(ex.unita) || 'kg', pesoPz: +ex.pesoPz > 0 ? fmtIn(+ex.pesoPz) : '', etichetta: ex.etichetta || '', allergeni: algSort(ex.allergeni || []), tracce: algSort((ex.tracce || []).filter(k => ALGN[k])), conservazione: CONS[ex.conservazione] ? ex.conservazione : 'ambiente', scortaMin: +ex.scortaMin > 0 ? fmtIn(+ex.scortaMin) : '', fornitoreId: ex.fornitoreId || '', prezzoVendita: +ex.prezzoVendita > 0 ? fmtIn(+ex.prezzoVendita) : '', note: ex.note || ''}
+    : {nome: pre?.nome || '', categoria: CAT[pre?.categoria] ? pre.categoria : 'materia', unita: unitOk(pre?.unita) || 'kg', confQta: pre?.confQta || '', confUnita: CONF_U.some(([u]) => u === pre?.confUnita) ? pre.confUnita : unitOk(pre?.unita) || 'kg', pesoPz: '', etichetta: '', allergeni: [], tracce: [], conservazione: 'ambiente', scortaMin: '', fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', prezzoVendita: '', note: ''};
   const locked = !!ex && ((drv().artLots.get(id) || []).length > 0 || [...S.data.ricette.values()].some(r => (r.ingredienti || []).some(g => g.tipo !== 'ric' && g.refId === id)));
-  /* un articolo nuovo creato da solo (Magazzino, +, Banco) può avere subito la quantità comprata: poi si apre
+  /* un articolo nuovo creato da solo (Magazzino, +, Banco) può avere subito le confezioni comprate: poi si apre
      l'acquisto già compilato. Dentro un acquisto, una fattura o una scheda la quantità si scrive già lì. */
   const buy = !ex && !onSaved;
-  if (buy) { st.qtaAcq = ''; st.unitaAcq = st.unita; }
+  if (buy) st.nConf = '';
   if (!ex) st._iniziali = clone(st);   // per la lettura con Claude: i campi che non hai ancora cambiato
-  const qtaRow = () => buy ? `<div class="g2"><label class="fld"><span>Quantità comprata</span><input type="text" inputmode="decimal" data-k="qtaAcq" value="${esc(st.qtaAcq)}" placeholder="Facoltativa" autocomplete="off"></label>
-      <label class="fld"><span>Unità</span><select data-k="unitaAcq" id="f-qu">${buyUnits(st.unita).map(u => opt(u, u, st.unitaAcq)).join('')}</select></label></div>
-      <p class="hint" style="margin:-6px 0 14px">Se la scrivi, con «Crea e continua» si apre l’acquisto già compilato: aggiungi fornitore, prezzo, lotto e scadenza.</p>` : '';
-  const label = () => ex ? 'Salva modifiche' : buy && String(st.qtaAcq).trim() ? 'Crea e continua' : 'Crea articolo';
+  const base = () => locked ? ex.unita : confBase(st.confUnita);
+  const conta = () => ({kg: 'Il magazzino conta in kg, le ricette anche in grammi.', l: 'Il magazzino conta in litri, le ricette anche in ml.', pz: 'Il magazzino conta i pezzi.'})[base()];
+  const totale = () => {   // le confezioni comprate per quanto contiene una: 2 × 3 kg = 6 kg
+    const n = pnum(st.nConf), q = pnum(st.confQta);
+    if (!(n > 0) || !(q > 0)) return '';
+    let t = n * q, u = st.confUnita;
+    if ((u === 'g' || u === 'ml') && t >= 1000) { t /= 1000; u = u === 'g' ? 'kg' : 'l'; }
+    return `= ${fmtIn(r6(t))} ${u === 'pz' ? 'pz' : u}`;
+  };
+  const qtaRow = () => buy ? `<div class="g2"><label class="fld"><span>Confezioni comprate</span><input type="text" inputmode="decimal" data-k="nConf" value="${esc(st.nConf)}" placeholder="Facoltative" autocomplete="off"></label>
+      <p class="fld tot" id="f-tot" aria-live="polite">${totale()}</p></div>
+      <p class="hint" style="margin:-6px 0 14px">Se le scrivi, con «Crea e continua» si apre l’acquisto già compilato: aggiungi fornitore, prezzo, lotto e scadenza.</p>` : '';
+  const label = () => ex ? 'Salva modifiche' : buy && String(st.nConf).trim() ? 'Crea e continua' : 'Crea articolo';
+  const confOpts = () => CONF_U.filter(([u]) => !locked || confBase(u) === ex.unita).map(([u, t]) => opt(u, t, st.confUnita)).join('');
   openSheet({form: true, st, title: ex ? 'Modifica articolo' : 'Nuovo articolo', leggiCtx: {buy, riga: !!onSaved && !!pre?.riga, locked},
     body: () => `${ex ? '' : claudeArticolo(st)}<label class="fld"><span>Nome</span><input type="text" data-k="nome" value="${esc(st.nome)}" placeholder="Es. Farina 00" autocomplete="off"></label>
       <div class="fld"><span>Tipo di articolo</span>${fseg('categoria', st.categoria, [['materia', 'Materia prima'], ['rivendita', 'Rivendita'], ['imballaggio', 'Imballaggio']])}</div>
-      <div class="g2"><label class="fld"><span>Unità di giacenza</span><select data-k="unita" ${locked ? 'disabled' : ''}>${opt('kg', 'Chili (kg)', st.unita)}${opt('l', 'Litri (l)', st.unita)}${opt('pz', 'Pezzi (pz)', st.unita)}</select>${locked ? '<small class="hint">Bloccata: l’articolo ha già lotti o è in una scheda.</small>' : ''}</label>
-      <label class="fld" id="f-pz" ${st.unita === 'pz' ? '' : 'hidden'}><span>Peso di un pezzo (g)</span><input type="text" inputmode="decimal" data-k="pesoPz" value="${esc(st.pesoPz)}" placeholder="Es. 55"><small class="hint">Permette di usarlo in grammi nelle ricette.</small></label></div>
+      <div class="fld"><span>Una confezione contiene</span><div class="g2"><input type="text" inputmode="decimal" data-k="confQta" value="${esc(st.confQta)}" placeholder="Es. 3" autocomplete="off" aria-label="Quanto contiene una confezione">
+        <select data-k="confUnita" aria-label="Unità della confezione">${confOpts()}</select></div>
+        <small class="hint" id="f-base">${conta()}${locked ? ' L’unità non si cambia: l’articolo ha già lotti o è in una scheda.' : ''}</small></div>
+      <label class="fld" id="f-pz" ${base() === 'pz' ? '' : 'hidden'}><span>Peso di un pezzo (g)</span><input type="text" inputmode="decimal" data-k="pesoPz" value="${esc(st.pesoPz)}" placeholder="Es. 55"><small class="hint">Permette di usarlo in grammi nelle ricette.</small></label>
       ${qtaRow()}
-      <label class="fld" id="f-pv" ${st.categoria === 'rivendita' ? '' : 'hidden'}><span>Prezzo di vendita € IVA inclusa, <span id="f-pv-u">${perU(st.unita)}</span></span><input type="text" inputmode="decimal" data-k="prezzoVendita" value="${esc(st.prezzoVendita)}" placeholder="Facoltativo" autocomplete="off"><small class="hint">Compare sul tasto del Banco e fa il totale dello scontrino.</small></label>
+      <label class="fld" id="f-pv" ${st.categoria === 'rivendita' ? '' : 'hidden'}><span>Prezzo di vendita € IVA inclusa, <span id="f-pv-u">${perU(base())}</span></span><input type="text" inputmode="decimal" data-k="prezzoVendita" value="${esc(st.prezzoVendita)}" placeholder="Facoltativo" autocomplete="off"><small class="hint">Compare sul tasto del Banco e fa il totale dello scontrino.</small></label>
       <label class="fld"><span>Nome nell'elenco ingredienti</span><input type="text" data-k="etichetta" value="${esc(st.etichetta)}" placeholder="Es. farina di GRANO tenero tipo 00" autocomplete="off"><small class="hint">Scrivi in MAIUSCOLO la parola dell'allergene. Se lo lasci vuoto viene usato il nome, con l'allergene tra parentesi.</small></label>
       <div class="fld"><span>Allergeni contenuti</span>${algToggles('allergeni', st.allergeni)}</div>
       <div class="fld"><span>Può contenere tracce di</span>${algToggles('tracce', st.tracce)}<small class="hint">Quello che l’etichetta dice dopo «può contenere»: passa da solo nelle etichette dei prodotti che lo usano.</small></div>
@@ -2612,34 +2636,41 @@ function formArticolo(id, onSaved, pre) {
       <p class="err" id="ferr" role="alert"></p>`,
     foot: () => foot(label()),
     onField: (k, o) => {
-      if (k === 'unita') {
-        $('#f-pz', o.el).hidden = st.unita !== 'pz'; $('#f-pv-u', o.el).textContent = perU(st.unita);
-        const qu = $('#f-qu', o.el); if (qu) { st.unitaAcq = st.unita; qu.innerHTML = buyUnits(st.unita).map(u => opt(u, u, st.unitaAcq)).join(''); }
-      }
-      if (k === 'qtaAcq') { const f = $('.sh-foot', o.el), ft = o.foot(); if (f._h !== ft) { f.innerHTML = ft; f._h = ft; } }
+      if (k === 'confUnita') { $('#f-pz', o.el).hidden = base() !== 'pz'; $('#f-pv-u', o.el).textContent = perU(base()); $('#f-base', o.el).textContent = conta() + (locked ? ' L’unità non si cambia: l’articolo ha già lotti o è in una scheda.' : ''); }
+      if (k === 'nConf' || k === 'confQta' || k === 'confUnita') { const t = $('#f-tot', o.el); if (t) t.textContent = totale(); }
+      if (k === 'nConf') { const f = $('.sh-foot', o.el), ft = o.foot(); if (f._h !== ft) { f.innerHTML = ft; f._h = ft; } }
       if (k === 'categoria') $('#f-pv', o.el).hidden = st.categoria !== 'rivendita';
     },
     onSave: async o => {
       const nome = st.nome.trim();
       if (!nome) return ferr(o, "Scrivi il nome dell'articolo.");
       if ([...S.data.articoli.values()].some(a => a.id !== id && String(a.nome || '').trim().toLowerCase() === nome.toLowerCase())) return ferr(o, 'Esiste già un articolo con questo nome.');
+      const u = base();
+      let conf = null;
+      if (String(st.confQta).trim()) { const q = pnum(st.confQta); if (!(q > 0)) return ferr(o, 'Quanto contiene una confezione: scrivi un numero, per esempio 3.'); conf = {qta: r6(q), unita: st.confUnita}; }
       let pesoPz = null;
-      if (st.unita === 'pz' && String(st.pesoPz).trim()) { pesoPz = pnum(st.pesoPz); if (!(pesoPz > 0)) return ferr(o, 'Peso del pezzo non valido.'); }
+      if (u === 'pz' && String(st.pesoPz).trim()) { pesoPz = pnum(st.pesoPz); if (!(pesoPz > 0)) return ferr(o, 'Peso del pezzo non valido.'); }
       let sm = 0;
       if (String(st.scortaMin).trim()) { sm = pnum(st.scortaMin); if (!(sm >= 0)) return ferr(o, 'Scorta minima non valida.'); }
       // il prezzo di vendita serve solo a quello che si rivende al banco
       let pv = null;
       if (st.categoria === 'rivendita' && String(st.prezzoVendita).trim()) { pv = pnum(st.prezzoVendita); if (!(pv >= 0)) return ferr(o, 'Prezzo di vendita non valido.'); pv = pv > 0 ? r6(pv) : null; }
-      let qa = null;
-      if (buy && String(st.qtaAcq).trim()) { qa = pnum(st.qtaAcq); if (!(qa > 0)) return ferr(o, 'Quantità comprata non valida.'); }
-      const doc = {...(ex ? strip(ex) : {}), nome, categoria: st.categoria, unita: locked ? ex.unita : st.unita, pesoPz, etichetta: st.etichetta.trim(), allergeni: algSort(st.allergeni), tracce: algSort(st.tracce.filter(k => !st.allergeni.includes(k))), conservazione: st.conservazione, scortaMin: sm, fornitoreId: st.fornitoreId, prezzoVendita: pv, note: st.note.trim(), archiviato: !!ex?.archiviato, creato: ex?.creato || Date.now()};
+      let qa = null, qu = u;   // quanto si è comprato, per l'acquisto: confezioni per quanto ne contiene una
+      if (buy && String(st.nConf).trim()) {
+        const n = pnum(st.nConf);
+        if (!(n > 0)) return ferr(o, 'Confezioni comprate: scrivi un numero, per esempio 2.');
+        if (!conf) return ferr(o, 'Scrivi quanto contiene una confezione: serve a sapere quanto hai comprato.');
+        qa = r6(n * conf.qta); qu = conf.unita;
+        if ((qu === 'g' || qu === 'ml') && qa >= 1000) { qa = r6(qa / 1000); qu = qu === 'g' ? 'kg' : 'l'; }
+      }
+      const doc = {...(ex ? strip(ex) : {}), nome, categoria: st.categoria, unita: u, confezione: conf, pesoPz, etichetta: st.etichetta.trim(), allergeni: algSort(st.allergeni), tracce: algSort(st.tracce.filter(k => !st.allergeni.includes(k))), conservazione: st.conservazione, scortaMin: sm, fornitoreId: st.fornitoreId, prezzoVendita: pv, note: st.note.trim(), archiviato: !!ex?.archiviato, creato: ex?.creato || Date.now()};
       const nid = id || uid();
       if (!(await put('articoli', nid, doc))) return;
       o.dirty = false; closeSheet();
       toast(ex ? 'Articolo aggiornato' : qa ? `Articolo «${nome}» creato: completa l’acquisto` : `Articolo «${nome}» creato`);
       const letto = {lotto: st._letto?.lotto || '', scadenza: st._letto?.scadenza || ''};   // dalla foto dell'etichetta, se c'era
       onSaved?.(nid, letto);
-      if (qa) formDocumento(null, {fornitoreId: st.fornitoreId, articoloId: nid, qta: fmtIn(qa), unita: st.unitaAcq, ...letto});
+      if (qa) formDocumento(null, {fornitoreId: st.fornitoreId, articoloId: nid, qta: fmtIn(qa), unita: qu, ...letto});
     }});
 }
 
@@ -4215,8 +4246,10 @@ function sheetFattura(e) {
           x.a = ''; el.value = '';
           const r = f.righe[i], um = feUm(r.um), pk = fePack(r.descr), sz = pk?.size != null ? (FE_SIZE[pk.u] || [])[1] : null;
           const nome = String(r.descr || '').replace(/\b(\d+\s*[X×*]\s*)?\d+(?:[.,]\d+)?\s*(KG|GRAMMI|GR|G|LITRI|LT|L|CL|ML)\b.*$/i, '').replace(/\b(CT|CF|CONF|CRT|PZ)\b\.?\s*\d*/gi, '').replace(/\s+/g, ' ').trim().toLowerCase();
+          const base = um === 'kg' || um === 'g' ? 'kg' : um === 'l' || um === 'ml' || um === 'cl' ? 'l' : sz || 'pz';
+          const cf = pk?.n === 1 ? confComoda(pk.size, {KG: 'kg', GRAMMI: 'g', GR: 'g', G: 'g', LITRI: 'l', LT: 'l', L: 'l', CL: 'cl', ML: 'ml'}[pk.u]) : null;   // «RICOTTA 1,5KG»: una confezione da 1,5 kg
           formArticolo(null, nid => { x.a = nid; const a = S.data.articoli.get(nid); x.fat = fmtIn(feFactor(r, a)); (e.nuovi ||= []).push(nid); paintSheet(oo); },
-            {nome: nome ? nome[0].toUpperCase() + nome.slice(1) : '', unita: um === 'kg' || um === 'g' ? 'kg' : um === 'l' || um === 'ml' || um === 'cl' ? 'l' : sz || 'pz', fornitoreId: st.forn === '__new' ? '' : st.forn});
+            {nome: nome ? nome[0].toUpperCase() + nome.slice(1) : '', unita: base, ...(cf && confBase(cf.unita) === base ? {confQta: fmtIn(cf.qta), confUnita: cf.unita} : {}), fornitoreId: st.forn === '__new' ? '' : st.forn});
           return;
         }
         const a = S.data.articoli.get(x.a); if (a) x.fat = fmtIn(feFactor(f.righe[i], a));
@@ -5253,7 +5286,6 @@ function claudeEtichettaArt(nome, ing, al) {   // il nome nell'elenco ingredient
 function claudeNoteArt(d) {
   const r = [];
   if (d.marca) r.push(`Marca: ${d.marca}`);
-  if (d.quantita > 0 && d.unita) r.push(`Confezione: ${fmtIn(d.quantita)} ${d.unita}`);
   if (d.ean) r.push(`EAN: ${d.ean}`);
   if (d.conservazione) r.push(`Conservazione: ${d.conservazione}`);
   return r.length ? ['Dall’etichetta:', ...r].join('\n') : '';
@@ -5275,21 +5307,22 @@ function claudeCompilaArt(st, d, ctx) {
   for (const k of ['allergeni', 'tracce', 'dubbi']) for (const x of d[k] || []) if (!L[k].includes(x) && (k === 'dubbi' || ALGN[x])) L[k].push(x);
   L.tracce = L.tracce.filter(x => !L.allergeni.includes(x));
   const nome = claudeNome(L.prodotto), al = algSort(L.allergeni);
-  const val = {nome, unita: ['kg', 'l', 'pz'].includes(L.unita) ? L.unita : '', etichetta: claudeEtichettaArt(nome || st.nome, L.ingredienti, al), allergeni: al, tracce: algSort(L.tracce), conservazione: claudeCons(L.conservazione), note: claudeNoteArt(L)};
+  const c = ['kg', 'l', 'pz'].includes(L.unita) ? confComoda(+L.quantita, L.unita) : null;   // 0,5 kg si scrive 500 g
+  const conf = c && !(ctx.locked && confBase(c.unita) !== st.unita), cq = conf ? fmtIn(c.qta) : '', cu = conf ? c.unita : '';
+  const val = {nome, confQta: cq, confUnita: cu, etichetta: claudeEtichettaArt(nome || st.nome, L.ingredienti, al), allergeni: al, tracce: algSort(L.tracce), conservazione: claudeCons(L.conservazione), note: claudeNoteArt(L)};
   const ini = st._iniziali || {}, scritti = st._scritti || (st._scritti = {}), uguale = (a, b) => JSON.stringify(a) === JSON.stringify(b), fatti = [];
+  const libero = k => uguale(st[k], ini[k]) || (k in scritti && uguale(st[k], scritti[k]));   // non l'hai cambiato a mano
+  const confMano = !libero('confQta') || !libero('confUnita');   // la confezione si scrive intera, quanto e in che unità, o niente
   for (const [k, v] of Object.entries(val)) {
     if (!(Array.isArray(v) ? v.length : v)) continue;
-    const libero = uguale(st[k], ini[k]) || (k in scritti && uguale(st[k], scritti[k]));   // non l'hai cambiato a mano
-    if (!libero || uguale(st[k], v)) continue;
-    if (k === 'unita' && ctx.locked) continue;
+    if (!libero(k) || (confMano && (k === 'confQta' || k === 'confUnita')) || uguale(st[k], v)) continue;
     st[k] = Array.isArray(v) ? [...v] : v; scritti[k] = Array.isArray(v) ? [...v] : v; fatti.push(k);
-    if (k === 'unita' && 'unitaAcq' in st) st.unitaAcq = v;
   }
-  return fatti;
+  return fatti.filter(k => k !== 'confUnita' || !fatti.includes('confQta'));
 }
 function claudeNotaArt(st, d, fatti, ctx, rimaste) {
   if (d.leggibile === false) return {warn: true, html: 'In questa foto non riesco a leggere un’etichetta: rifalla più vicina, dritta e con più luce.'};
-  const L = st._letto, out = [], NOMI = {nome: 'nome', unita: 'unità', etichetta: 'nome negli ingredienti', allergeni: 'allergeni', tracce: 'tracce', conservazione: 'conservazione', note: 'note'};
+  const L = st._letto, out = [], NOMI = {nome: 'nome', confQta: 'confezione', confUnita: 'confezione', etichetta: 'nome negli ingredienti', allergeni: 'allergeni', tracce: 'tracce', conservazione: 'conservazione', note: 'note'};
   let warn = false;
   out.push(fatti.length ? `Compilati dall’etichetta: ${fatti.map(k => NOMI[k]).join(', ')}. Controlla prima di salvare.` : 'Niente di nuovo da questa foto: i campi erano già compilati.');
   if (L.ingredienti) out.push(L.allergeni.length ? `Allergeni: ${L.allergeni.map(k => ALGN[k].toLowerCase()).join(', ')}.` : 'Fra gli ingredienti nessuno dei 14 allergeni.');
@@ -5302,7 +5335,7 @@ function claudeNotaArt(st, d, fatti, ctx, rimaste) {
   if (L.lotto || L.scadenza) {
     const ls = [L.lotto ? `lotto <b>${esc(L.lotto)}</b>` : '', L.scadenza ? `scadenza <b>${esc(fmtD(L.scadenza))}</b>` : ''].filter(Boolean).join(', ');
     if (ctx.riga) out.push(`Anche ${ls}: vanno nella riga dell’acquisto quando crei l’articolo.`);
-    else if (ctx.buy) out.push(`Anche ${ls}: scrivi la quantità comprata e con «Crea e continua» li trovi già nell’acquisto.`);
+    else if (ctx.buy) out.push(`Anche ${ls}: scrivi le confezioni comprate e con «Crea e continua» li trovi già nell’acquisto.`);
   }
   if (rimaste != null && rimaste <= 10) out.push(rimaste ? `Restano ${rimaste} foto questo mese.` : 'Le foto di questo mese sono finite.');
   return {warn, html: out.join(' ')};

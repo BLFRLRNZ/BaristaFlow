@@ -166,7 +166,7 @@ with sync_playwright() as p:
     check(T(t.locator('[data-k="forn"] option:checked').inner_text()) == "+ Crea «Caseificio Monti S.n.c.»", "propone di creare il fornitore")
     t.locator('[data-k="righe.0.a"]').select_option("__new"); pg.wait_for_timeout(350)
     a = top(pg)
-    check(a.locator('[data-k="nome"]').input_value() == "Ricotta vaccina" and a.locator('[data-k="unita"]').input_value() == "kg", f"nuovo articolo precompilato: {a.locator('[data-k=nome]').input_value()!r}")
+    check(a.locator('[data-k="nome"]').input_value() == "Ricotta vaccina" and a.locator('[data-k="confQta"]').input_value() == "1,5" and a.locator('[data-k="confUnita"]').input_value() == "kg", f"nuovo articolo precompilato, con la confezione da 1,5 kg letta nella descrizione: {a.locator('[data-k=nome]').input_value()!r} {a.locator('[data-k=confQta]').input_value()!r} {a.locator('[data-k=confUnita]').input_value()!r}")
     a.locator(".btn.pri", has_text="Crea articolo").click(); pg.wait_for_timeout(400)
     t = top(pg)
     check(t.locator('[data-k="righe.0.fat"]').input_value() == "1,5", "conversione 1 PZ = 1,5 kg")
@@ -176,6 +176,7 @@ with sync_playwright() as p:
     d = docs(pg, "d.numero === '77'")
     check(len(cas) == 1 and cas[0]["piva"] == "22222222222" and "Cittanova" in cas[0]["note"], "fornitore creato con partita IVA e sede")
     check(ric and cas and ric["fornitoreId"] == cas[0]["id"], "il nuovo articolo prende il fornitore")
+    check(ric and ric.get("unita") == "kg" and ric.get("confezione") == {"qta": 1.5, "unita": "kg"}, f"il nuovo articolo sa che una confezione è da 1,5 kg: {ric and ric.get('confezione')}")
     check(len(d) == 1 and d[0]["righe"][0]["qta"] == 3, "ricotta: 2 pezzi da 1,5 kg = 3 kg")
 
     # 5. stessi file di nuovo: già importate

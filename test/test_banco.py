@@ -177,6 +177,8 @@ with sync_playwright() as p:
     check("Prezzo di vendita" in T(pg.locator(".sheet .kv").inner_text()) and "1,00 €" in T(pg.locator(".sheet .kv").inner_text()), "il dettaglio dell'articolo mostra il prezzo di vendita")
     pg.locator(".sheet .btn", has_text="Modifica").click(); pg.wait_for_timeout(400)
     check(pg.locator("#f-pv").is_visible() and pg.locator("#f-pv input").input_value() == "1" and "al pezzo" in pg.locator("#f-pv").inner_text(), "nel modulo il prezzo di vendita della rivendita")
+    cu = pg.locator(".sheet [data-k=confUnita] option").evaluate_all("o => o.map(x => x.value)")
+    check(cu == ["pz"] and "non si cambia" in pg.locator("#f-base").inner_text() and pg.locator(".sheet [data-k=confQta]").input_value() == "", f"un articolo a pezzi già venduto: la confezione resta a pezzi ({cu}, {pg.locator('#f-base').inner_text()!r})")
     pg.locator(".sheet [data-act=fseg][data-v=materia]").click()
     check(pg.locator("#f-pv").is_hidden(), "una materia prima non ha prezzo di vendita")
     pg.locator(".sheet [data-act=fseg][data-v=rivendita]").click()

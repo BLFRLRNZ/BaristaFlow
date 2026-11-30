@@ -129,7 +129,7 @@ Nelle righe di un acquisto, sotto «Lotto del fornitore» e «Scadenza», c'è *
 **Un articolo nuovo da una foto.** In cima al modulo «Nuovo articolo» c'è **Fotografa l'etichetta**; nel Magazzino, accanto a «Nuovo articolo», la fotocamera apre il modulo e subito la foto, in un tocco. Claude legge nome, contenuto, ingredienti, allergeni e conservazione (il ponte con `cosa: 'articolo'`) e compila il modulo; si controlla e si salva.
 
 - Le foto si sommano: dal fronte nome e confezione, dal retro ingredienti e allergeni. Ogni foto riempie solo i campi che non hai cambiato a mano; gli allergeni letti si aggiungono.
-- Nome: com'è in etichetta (il TUTTO MAIUSCOLO diventa Maiuscola iniziale). Nome nell'elenco ingredienti: l'unico ingrediente, o il nome con gli ingredienti tra parentesi, con le parole degli allergeni letti in MAIUSCOLO. Conservazione: frigorifero o congelatore se lo dice l'etichetta prima dell'apertura, altrimenti ambiente. Nelle note: marca, confezione, EAN, «può contenere» e il testo della conservazione.
+- Nome: com'è in etichetta (il TUTTO MAIUSCOLO diventa Maiuscola iniziale). Nome nell'elenco ingredienti: l'unico ingrediente, o il nome con gli ingredienti tra parentesi, con le parole degli allergeni letti in MAIUSCOLO. Allergeni: solo quelli fra gli ingredienti; quello che segue «può contenere» va in **Può contenere tracce di**, che passa da solo nelle etichette delle schede tecniche che usano l'articolo. Conservazione: frigorifero o congelatore se lo dice l'etichetta prima dell'apertura, altrimenti ambiente. Nelle note: marca, confezione, EAN e il testo della conservazione.
 - Lotto e scadenza della stessa foto non si perdono: con la quantità comprata e «Crea e continua» l'acquisto si apre con lotto e scadenza; se l'articolo nasce da «+ Nuovo articolo…» nella riga di un acquisto, tornano in quella riga.
 - La nota dice cosa ha compilato, se manca il retro con gli ingredienti, se qualcosa è letto con dubbio e se fra gli articoli ce n'è già uno con lo stesso nome. Modificando un articolo che c'è già la fotocamera non c'è.
 
@@ -340,9 +340,9 @@ test/                 prove automatiche nel browser
 | Raccolta | Contenuto |
 |---|---|
 | `fornitori` | ragione sociale, P. IVA, contatti, abbinamenti fra le righe delle sue fatture e gli articoli |
-| `articoli` | materie prime, prodotti da rivendere, imballaggi: unità (kg, l, pz), allergeni, nome in etichetta, scorta minima; per la rivendita il prezzo di vendita |
+| `articoli` | materie prime, prodotti da rivendere, imballaggi: unità (kg, l, pz), allergeni, tracce («può contenere» dell'etichetta), nome in etichetta, scorta minima; per la rivendita il prezzo di vendita |
 | `documenti` | fatture, DDT, scontrini, inventario iniziale. Ogni riga è un lotto: quantità, importo, lotto del fornitore, scadenza. Con `soloPrezzi` alimenta solo lo storico prezzi. |
-| `ricette` | schede tecniche: ingredienti (articoli o semilavorati), resa, durata, tracce, prezzo |
+| `ricette` | schede tecniche: ingredienti (articoli o semilavorati), resa, durata, tracce del laboratorio (quelle degli ingredienti si sommano da sole), prezzo |
 | `produzioni` | lotti prodotti con i consumi: quale lotto di ogni ingrediente e quanto |
 | `movimenti` | vendite, scarti, uso interno, rettifiche (variazione con segno su un lotto); quelle del Banco hanno anche `banco` (lo scontrino) e `prezzo` |
 | `haccp` | un giorno del registro di autocontrollo, con la data come codice: `temp` (chi, quando, valori, attrezzature spente, non conformità con cosa si è fatto), `pul` (chi, quando, non conformità), `chiuso`; dopo una correzione `prima` tiene la prima conferma |

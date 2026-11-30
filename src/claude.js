@@ -144,7 +144,6 @@ function claudeNoteArt(d) {
   if (d.marca) r.push(`Marca: ${d.marca}`);
   if (d.quantita > 0 && d.unita) r.push(`Confezione: ${fmtIn(d.quantita)} ${d.unita}`);
   if (d.ean) r.push(`EAN: ${d.ean}`);
-  if (d.tracce.length) r.push(`Può contenere: ${d.tracce.map(k => ALGN[k].toLowerCase()).join(', ')}`);
   if (d.conservazione) r.push(`Conservazione: ${d.conservazione}`);
   return r.length ? ['Dall’etichetta:', ...r].join('\n') : '';
 }
@@ -165,7 +164,7 @@ function claudeCompilaArt(st, d, ctx) {
   for (const k of ['allergeni', 'tracce', 'dubbi']) for (const x of d[k] || []) if (!L[k].includes(x) && (k === 'dubbi' || ALGN[x])) L[k].push(x);
   L.tracce = L.tracce.filter(x => !L.allergeni.includes(x));
   const nome = claudeNome(L.prodotto), al = algSort(L.allergeni);
-  const val = {nome, unita: ['kg', 'l', 'pz'].includes(L.unita) ? L.unita : '', etichetta: claudeEtichettaArt(nome || st.nome, L.ingredienti, al), allergeni: al, conservazione: claudeCons(L.conservazione), note: claudeNoteArt(L)};
+  const val = {nome, unita: ['kg', 'l', 'pz'].includes(L.unita) ? L.unita : '', etichetta: claudeEtichettaArt(nome || st.nome, L.ingredienti, al), allergeni: al, tracce: algSort(L.tracce), conservazione: claudeCons(L.conservazione), note: claudeNoteArt(L)};
   const ini = st._iniziali || {}, scritti = st._scritti || (st._scritti = {}), uguale = (a, b) => JSON.stringify(a) === JSON.stringify(b), fatti = [];
   for (const [k, v] of Object.entries(val)) {
     if (!(Array.isArray(v) ? v.length : v)) continue;
@@ -179,10 +178,11 @@ function claudeCompilaArt(st, d, ctx) {
 }
 function claudeNotaArt(st, d, fatti, ctx, rimaste) {
   if (d.leggibile === false) return {warn: true, html: 'In questa foto non riesco a leggere un’etichetta: rifalla più vicina, dritta e con più luce.'};
-  const L = st._letto, out = [], NOMI = {nome: 'nome', unita: 'unità', etichetta: 'nome negli ingredienti', allergeni: 'allergeni', conservazione: 'conservazione', note: 'note'};
+  const L = st._letto, out = [], NOMI = {nome: 'nome', unita: 'unità', etichetta: 'nome negli ingredienti', allergeni: 'allergeni', tracce: 'tracce', conservazione: 'conservazione', note: 'note'};
   let warn = false;
   out.push(fatti.length ? `Compilati dall’etichetta: ${fatti.map(k => NOMI[k]).join(', ')}. Controlla prima di salvare.` : 'Niente di nuovo da questa foto: i campi erano già compilati.');
   if (L.ingredienti) out.push(L.allergeni.length ? `Allergeni: ${L.allergeni.map(k => ALGN[k].toLowerCase()).join(', ')}.` : 'Fra gli ingredienti nessuno dei 14 allergeni.');
+  if (L.tracce.length) out.push(`Può contenere tracce di ${L.tracce.map(k => ALGN[k].toLowerCase()).join(', ')}: non sono ingredienti, vanno fra le tracce.`);
   else out.push('Per ingredienti e allergeni fotografa il retro della confezione.');
   const dub = L.dubbi.filter(x => ['prodotto', 'quantita', 'ingredienti', 'allergeni'].includes(x));
   if (dub.length) { warn = true; out.push('Qualche dato è letto con dubbio: confrontalo con la confezione.'); }

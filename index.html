@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="2d0de9b95c3f">
+<meta name="barista-versione" content="a13c9b3c8395">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -1314,11 +1314,14 @@ function recAllergensOf(r, path = []) {
   }
   return out;
 }
-function recTracceOf(r, path = []) {
+function recTracceOf(r, path = []) {   // quelle del laboratorio (sulla scheda) e quelle in etichetta degli ingredienti
   const out = new Set(Array.isArray(r?.tracce) ? r.tracce : []);
-  for (const g of (r?.ingredienti || [])) if (g.tipo === 'ric' && !path.includes(g.refId)) {
-    const s = S.data.ricette.get(g.refId);
-    if (s) recTracceOf(s, [...path, g.refId]).forEach(a => out.add(a));
+  for (const g of (r?.ingredienti || [])) {
+    if (g.tipo === 'ric') {
+      if (path.includes(g.refId)) continue;
+      const s = S.data.ricette.get(g.refId);
+      if (s) recTracceOf(s, [...path, g.refId]).forEach(a => out.add(a));
+    } else (S.data.articoli.get(g.refId)?.tracce || []).forEach(a => out.add(a));
   }
   return out;
 }
@@ -2314,7 +2317,7 @@ function artBody(id) {
   return `<div class="dh"><p class="muted">${esc(CAT[a.categoria] || CAT.materia)} · ${esc(CONS[a.conservazione] || 'Ambiente')}${a.archiviato ? ' · archiviato' : ''}</p><div class="big" style="font-stretch:85%">${esc(a.nome)}</div></div>
     <div class="kv">${soloAcquisti(a) ? '' : `<div><small>Giacenza utilizzabile</small><b>${fmtQ(s.usable, a.unita)}</b></div><div><small>Scaduto da smaltire</small><b>${fmtQ(s.expired, a.unita)}</b></div><div><small>Scorta minima</small><b>${+a.scortaMin > 0 ? fmtQ(+a.scortaMin, a.unita) : '—'}</b></div>`}<div><small>Ultimo costo</small><b>${cost != null ? EUR(cost) : '—'}</b><small>${a.unita === 'pz' ? 'al pezzo' : 'al ' + esc(unitOk(a.unita))}</small></div>${a.categoria === 'rivendita' ? `<div><small>Prezzo di vendita</small><b>${+a.prezzoVendita > 0 ? EUR(+a.prezzoVendita) : '—'}</b><small>${+a.prezzoVendita > 0 ? 'IVA inclusa, ' + perU(a.unita) : 'Da aggiungere con Modifica'}</small></div>` : ''}</div>
     <h3>Prezzi d'acquisto</h3>${priceRow(id)}
-    <h3>Allergeni e nome in etichetta</h3>${algChips(al, [])}<p style="margin-top:10px" class="labeltext">${emph(esc(artLabel(a)))}</p>
+    <h3>Allergeni e nome in etichetta</h3>${algChips(al, algSort((a.tracce || []).filter(k => ALGN[k] && !al.includes(k))))}<p style="margin-top:10px" class="labeltext">${emph(esc(artLabel(a)))}</p>
     ${soloAcquisti(a) ? `<p class="hint">Lo scarico delle vendite è spento (Impostazioni): della rivendita si tengono solo gli acquisti e i prezzi, senza giacenza né avvisi.</p>
     <h3>Acquisti</h3>${lots.length ? `<div class="list">${[...lots].sort((x, y) => y.data.localeCompare(x.data)).slice(0, 12).map(l => lotRow(l)).join('')}</div>` : empty('Nessun acquisto registrato.')}`
     : `<h3>Lotti in giacenza</h3>${inUse.length ? `<div class="list">${inUse.map(l => lotRow(l)).join('')}</div>` : empty('Nessun lotto in giacenza. Carica la merce registrando un acquisto.')}
@@ -2580,8 +2583,8 @@ function artOptions(cur) {
 function formArticolo(id, onSaved, pre) {
   const ex = id ? S.data.articoli.get(id) : null;
   const st = ex
-    ? {nome: ex.nome || '', categoria: CAT[ex.categoria] ? ex.categoria : 'materia', unita: unitOk(ex.unita) || 'kg', pesoPz: +ex.pesoPz > 0 ? fmtIn(+ex.pesoPz) : '', etichetta: ex.etichetta || '', allergeni: algSort(ex.allergeni || []), conservazione: CONS[ex.conservazione] ? ex.conservazione : 'ambiente', scortaMin: +ex.scortaMin > 0 ? fmtIn(+ex.scortaMin) : '', fornitoreId: ex.fornitoreId || '', prezzoVendita: +ex.prezzoVendita > 0 ? fmtIn(+ex.prezzoVendita) : '', note: ex.note || ''}
-    : {nome: pre?.nome || '', categoria: CAT[pre?.categoria] ? pre.categoria : 'materia', unita: unitOk(pre?.unita) || 'kg', pesoPz: '', etichetta: '', allergeni: [], conservazione: 'ambiente', scortaMin: '', fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', prezzoVendita: '', note: ''};
+    ? {nome: ex.nome || '', categoria: CAT[ex.categoria] ? ex.categoria : 'materia', unita: unitOk(ex.unita) || 'kg', pesoPz: +ex.pesoPz > 0 ? fmtIn(+ex.pesoPz) : '', etichetta: ex.etichetta || '', allergeni: algSort(ex.allergeni || []), tracce: algSort((ex.tracce || []).filter(k => ALGN[k])), conservazione: CONS[ex.conservazione] ? ex.conservazione : 'ambiente', scortaMin: +ex.scortaMin > 0 ? fmtIn(+ex.scortaMin) : '', fornitoreId: ex.fornitoreId || '', prezzoVendita: +ex.prezzoVendita > 0 ? fmtIn(+ex.prezzoVendita) : '', note: ex.note || ''}
+    : {nome: pre?.nome || '', categoria: CAT[pre?.categoria] ? pre.categoria : 'materia', unita: unitOk(pre?.unita) || 'kg', pesoPz: '', etichetta: '', allergeni: [], tracce: [], conservazione: 'ambiente', scortaMin: '', fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', prezzoVendita: '', note: ''};
   const locked = !!ex && ((drv().artLots.get(id) || []).length > 0 || [...S.data.ricette.values()].some(r => (r.ingredienti || []).some(g => g.tipo !== 'ric' && g.refId === id)));
   /* un articolo nuovo creato da solo (Magazzino, +, Banco) può avere subito la quantità comprata: poi si apre
      l'acquisto già compilato. Dentro un acquisto, una fattura o una scheda la quantità si scrive già lì. */
@@ -2601,6 +2604,7 @@ function formArticolo(id, onSaved, pre) {
       <label class="fld" id="f-pv" ${st.categoria === 'rivendita' ? '' : 'hidden'}><span>Prezzo di vendita € IVA inclusa, <span id="f-pv-u">${perU(st.unita)}</span></span><input type="text" inputmode="decimal" data-k="prezzoVendita" value="${esc(st.prezzoVendita)}" placeholder="Facoltativo" autocomplete="off"><small class="hint">Compare sul tasto del Banco e fa il totale dello scontrino.</small></label>
       <label class="fld"><span>Nome nell'elenco ingredienti</span><input type="text" data-k="etichetta" value="${esc(st.etichetta)}" placeholder="Es. farina di GRANO tenero tipo 00" autocomplete="off"><small class="hint">Scrivi in MAIUSCOLO la parola dell'allergene. Se lo lasci vuoto viene usato il nome, con l'allergene tra parentesi.</small></label>
       <div class="fld"><span>Allergeni contenuti</span>${algToggles('allergeni', st.allergeni)}</div>
+      <div class="fld"><span>Può contenere tracce di</span>${algToggles('tracce', st.tracce)}<small class="hint">Quello che l’etichetta dice dopo «può contenere»: passa da solo nelle etichette dei prodotti che lo usano.</small></div>
       <div class="g2"><label class="fld"><span>Conservazione</span><select data-k="conservazione">${opt('ambiente', 'Ambiente', st.conservazione)}${opt('frigo', 'Frigorifero', st.conservazione)}${opt('freezer', 'Congelatore', st.conservazione)}</select></label>
       <label class="fld"><span>Scorta minima</span><input type="text" inputmode="decimal" data-k="scortaMin" value="${esc(st.scortaMin)}" placeholder="Nessuna"></label></div>
       <label class="fld"><span>Fornitore abituale</span><select data-k="fornitoreId"><option value="">Nessuno</option>${fornOpts(st.fornitoreId)}</select></label>
@@ -2628,7 +2632,7 @@ function formArticolo(id, onSaved, pre) {
       if (st.categoria === 'rivendita' && String(st.prezzoVendita).trim()) { pv = pnum(st.prezzoVendita); if (!(pv >= 0)) return ferr(o, 'Prezzo di vendita non valido.'); pv = pv > 0 ? r6(pv) : null; }
       let qa = null;
       if (buy && String(st.qtaAcq).trim()) { qa = pnum(st.qtaAcq); if (!(qa > 0)) return ferr(o, 'Quantità comprata non valida.'); }
-      const doc = {...(ex ? strip(ex) : {}), nome, categoria: st.categoria, unita: locked ? ex.unita : st.unita, pesoPz, etichetta: st.etichetta.trim(), allergeni: algSort(st.allergeni), conservazione: st.conservazione, scortaMin: sm, fornitoreId: st.fornitoreId, prezzoVendita: pv, note: st.note.trim(), archiviato: !!ex?.archiviato, creato: ex?.creato || Date.now()};
+      const doc = {...(ex ? strip(ex) : {}), nome, categoria: st.categoria, unita: locked ? ex.unita : st.unita, pesoPz, etichetta: st.etichetta.trim(), allergeni: algSort(st.allergeni), tracce: algSort(st.tracce.filter(k => !st.allergeni.includes(k))), conservazione: st.conservazione, scortaMin: sm, fornitoreId: st.fornitoreId, prezzoVendita: pv, note: st.note.trim(), archiviato: !!ex?.archiviato, creato: ex?.creato || Date.now()};
       const nid = id || uid();
       if (!(await put('articoli', nid, doc))) return;
       o.dirty = false; closeSheet();
@@ -2820,7 +2824,7 @@ function formRicetta(id, fromId) {
       <label class="fld"><span>Tipo di scadenza</span><select data-k="tipoScadenza">${opt('preferibilmente', 'Da consumarsi preferibilmente entro', st.tipoScadenza)}${opt('entro', 'Da consumarsi entro', st.tipoScadenza)}</select></label></div>
       <label class="fld"><span>Come si conserva</span><input type="text" data-k="conservazione" value="${esc(st.conservazione)}" placeholder="Es. In frigorifero a 0–4 °C" autocomplete="off"></label>
       <label class="fld"><span>Procedimento</span><textarea data-k="procedimento" rows="6">${esc(st.procedimento)}</textarea></label>
-      <div class="fld"><span>Può contenere tracce di</span>${algToggles('tracce', st.tracce)}<small class="hint">Solo le contaminazioni possibili in laboratorio: gli allergeni degli ingredienti sono calcolati in automatico.</small></div>
+      <div class="fld"><span>Può contenere tracce di</span>${algToggles('tracce', st.tracce)}<small class="hint">Solo le contaminazioni possibili nel tuo laboratorio: allergeni e tracce degli ingredienti si calcolano in automatico.</small></div>
       <div class="g2"><label class="fld"><span>Prezzo di vendita € IVA inclusa, ${perU()}</span><input type="text" inputmode="decimal" data-k="prezzoVendita" value="${esc(st.prezzoVendita)}" placeholder="Facoltativo" autocomplete="off"></label></div>
       <label class="fld"><span>Note</span><textarea data-k="note" rows="3">${esc(st.note)}</textarea></label>
       <div class="preview" id="ricprev">${preview()}</div>
@@ -5251,7 +5255,6 @@ function claudeNoteArt(d) {
   if (d.marca) r.push(`Marca: ${d.marca}`);
   if (d.quantita > 0 && d.unita) r.push(`Confezione: ${fmtIn(d.quantita)} ${d.unita}`);
   if (d.ean) r.push(`EAN: ${d.ean}`);
-  if (d.tracce.length) r.push(`Può contenere: ${d.tracce.map(k => ALGN[k].toLowerCase()).join(', ')}`);
   if (d.conservazione) r.push(`Conservazione: ${d.conservazione}`);
   return r.length ? ['Dall’etichetta:', ...r].join('\n') : '';
 }
@@ -5272,7 +5275,7 @@ function claudeCompilaArt(st, d, ctx) {
   for (const k of ['allergeni', 'tracce', 'dubbi']) for (const x of d[k] || []) if (!L[k].includes(x) && (k === 'dubbi' || ALGN[x])) L[k].push(x);
   L.tracce = L.tracce.filter(x => !L.allergeni.includes(x));
   const nome = claudeNome(L.prodotto), al = algSort(L.allergeni);
-  const val = {nome, unita: ['kg', 'l', 'pz'].includes(L.unita) ? L.unita : '', etichetta: claudeEtichettaArt(nome || st.nome, L.ingredienti, al), allergeni: al, conservazione: claudeCons(L.conservazione), note: claudeNoteArt(L)};
+  const val = {nome, unita: ['kg', 'l', 'pz'].includes(L.unita) ? L.unita : '', etichetta: claudeEtichettaArt(nome || st.nome, L.ingredienti, al), allergeni: al, tracce: algSort(L.tracce), conservazione: claudeCons(L.conservazione), note: claudeNoteArt(L)};
   const ini = st._iniziali || {}, scritti = st._scritti || (st._scritti = {}), uguale = (a, b) => JSON.stringify(a) === JSON.stringify(b), fatti = [];
   for (const [k, v] of Object.entries(val)) {
     if (!(Array.isArray(v) ? v.length : v)) continue;
@@ -5286,10 +5289,11 @@ function claudeCompilaArt(st, d, ctx) {
 }
 function claudeNotaArt(st, d, fatti, ctx, rimaste) {
   if (d.leggibile === false) return {warn: true, html: 'In questa foto non riesco a leggere un’etichetta: rifalla più vicina, dritta e con più luce.'};
-  const L = st._letto, out = [], NOMI = {nome: 'nome', unita: 'unità', etichetta: 'nome negli ingredienti', allergeni: 'allergeni', conservazione: 'conservazione', note: 'note'};
+  const L = st._letto, out = [], NOMI = {nome: 'nome', unita: 'unità', etichetta: 'nome negli ingredienti', allergeni: 'allergeni', tracce: 'tracce', conservazione: 'conservazione', note: 'note'};
   let warn = false;
   out.push(fatti.length ? `Compilati dall’etichetta: ${fatti.map(k => NOMI[k]).join(', ')}. Controlla prima di salvare.` : 'Niente di nuovo da questa foto: i campi erano già compilati.');
   if (L.ingredienti) out.push(L.allergeni.length ? `Allergeni: ${L.allergeni.map(k => ALGN[k].toLowerCase()).join(', ')}.` : 'Fra gli ingredienti nessuno dei 14 allergeni.');
+  if (L.tracce.length) out.push(`Può contenere tracce di ${L.tracce.map(k => ALGN[k].toLowerCase()).join(', ')}: non sono ingredienti, vanno fra le tracce.`);
   else out.push('Per ingredienti e allergeni fotografa il retro della confezione.');
   const dub = L.dubbi.filter(x => ['prodotto', 'quantita', 'ingredienti', 'allergeni'].includes(x));
   if (dub.length) { warn = true; out.push('Qualche dato è letto con dubbio: confrontalo con la confezione.'); }

@@ -197,7 +197,7 @@ with sync_playwright() as p:
     page.wait_for_selector(".sheet-wrap >> nth=1")
     f2 = page.locator(".sheet-wrap").nth(1)
     f2.locator("[data-k=nome]").fill("Cioccolato fondente 70%")
-    f2.locator(".altog", has_text="Soia").click()
+    f2.locator(".altog[data-k=allergeni]", has_text="Soia").click()
     f2.locator("[data-k=etichetta]").fill("cioccolato fondente (pasta di cacao, zucchero, burro di cacao, emulsionante: lecitina di SOIA)")
     f2.locator(".btn.pri", has_text="Crea articolo").click()
     page.wait_for_timeout(250)

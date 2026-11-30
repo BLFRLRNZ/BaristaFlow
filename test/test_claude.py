@@ -122,7 +122,7 @@ def leggi_art(pg, sh, files, risposta):   # «Fotografa l'etichetta» nel modulo
     pg.wait_for_timeout(150)
     return [c for c in STATE["calls"][n:] if "post" in c]
 def nota_art(sh): return T(sh.locator(".leggi-art .note").inner_text()) if sh.locator(".leggi-art .note").count() else ""
-def pressati(sh): return [b.get_attribute("data-v") for b in sh.locator("[data-act=altog][aria-pressed=true]").all()]
+def pressati(sh, k="allergeni"): return [b.get_attribute("data-v") for b in sh.locator(f"[data-act=altog][data-k={k}][aria-pressed=true]").all()]
 def img(b64):
     im = Image.open(io.BytesIO(base64.b64decode(b64))); return im.format, im.size
 
@@ -252,16 +252,24 @@ with sync_playwright() as p:
     check(t.locator("[data-k=nome]").input_value() == "Mascarpone fresco", "dal retro: il nome scritto a mano resta")
     check(t.locator("[data-k=etichetta]").input_value() == "mascarpone (crema di LATTE, correttore di acidità: acido citrico)", f"nome negli ingredienti con l’allergene in MAIUSCOLO: {t.locator('[data-k=etichetta]').input_value()}")
     check(pressati(t) == ["latte"] and t.locator("[data-k=conservazione]").input_value() == "frigo", "allergene latte acceso; conservazione in frigorifero (prima dell’apertura)")
-    check(note_txt == "Dall’etichetta:\nMarca: Latteria Alpina\nConfezione: 0,5 kg\nEAN: 8001234567895\nPuò contenere: frutta a guscio\nConservazione: Conservare in frigorifero tra 0 e +4 °C. Dopo l’apertura consumare entro 3 giorni.", f"note con EAN, tracce (senza il latte, che è fra gli allergeni) e conservazione: {note_txt!r}")
-    check(nota_art(t).startswith("Compilati dall’etichetta: nome negli ingredienti, allergeni, conservazione, note.") and "Allergeni: latte." in nota_art(t), f"nota del retro: {nota_art(t)}")
+    check(pressati(t, "tracce") == ["frutta_guscio"], "«Può contenere»: frutta a guscio fra le tracce, senza il latte che è già fra gli allergeni")
+    check(note_txt == "Dall’etichetta:\nMarca: Latteria Alpina\nConfezione: 0,5 kg\nEAN: 8001234567895\nConservazione: Conservare in frigorifero tra 0 e +4 °C. Dopo l’apertura consumare entro 3 giorni.", f"note con EAN e conservazione (le tracce hanno il loro posto): {note_txt!r}")
+    check(nota_art(t).startswith("Compilati dall’etichetta: nome negli ingredienti, allergeni, tracce, conservazione, note.") and "Allergeni: latte." in nota_art(t) and "Può contenere tracce di frutta a guscio: non sono ingredienti" in nota_art(t), f"nota del retro: {nota_art(t)}")
     t.locator(".leggi-art").screenshot(path=str(SHOTS / "claude_articolo.png"))
     t.locator("[data-k=qtaAcq]").fill("2"); pg.wait_for_timeout(150)
     check(t.locator("[data-act=save]").inner_text() == "Crea e continua", "con la quantità comprata: «Crea e continua»")
     t.locator("[data-act=save]").click(); pg.wait_for_timeout(700)
     a = [x for x in store(pg)["articoli"].values() if x["nome"] == "Mascarpone fresco"]
-    check(len(a) == 1 and a[0]["allergeni"] == ["latte"] and a[0]["conservazione"] == "frigo" and a[0]["etichetta"].startswith("mascarpone (crema di LATTE") and a[0]["unita"] == "kg", "l’articolo salvato ha quello che si è letto e controllato")
+    check(len(a) == 1 and a[0]["allergeni"] == ["latte"] and a[0]["tracce"] == ["frutta_guscio"] and a[0]["conservazione"] == "frigo" and a[0]["etichetta"].startswith("mascarpone (crema di LATTE") and a[0]["unita"] == "kg", "l’articolo salvato ha quello che si è letto e controllato, tracce comprese")
+    aid = next(k for k, x in store(pg)["articoli"].items() if x["nome"] == "Mascarpone fresco")
     d = top(pg)
     check(d.locator('[data-k="righe.0.lotto"]').input_value() == "LA-0412" and d.locator('[data-k="righe.0.scadenza"]').input_value() == "2026-12-20" and d.locator('[data-k="righe.0.qta"]').input_value() == "2", "l’acquisto si apre con quantità, lotto e scadenza letti dalla foto")
+    close_all(pg)
+    close_all(pg); act(pg, "new-ric"); r = top(pg)   # una scheda tecnica che lo usa: le sue tracce vanno da sole in etichetta
+    r.locator('select[data-k="ingredienti.0.ref"]').select_option("art:" + aid); pg.wait_for_timeout(200)
+    r.locator('[data-k="ingredienti.0.qta"]').fill("0,5"); pg.wait_for_timeout(500)
+    prev = T(r.locator("#ricprev").inner_text())
+    check("Allergeni: Latte · può contenere tracce di frutta a guscio" in prev, f"nella scheda tecnica che usa il mascarpone, le tracce in anteprima: {prev[:120]}")
     close_all(pg)
     # dalla riga di un acquisto: «+ Nuovo articolo…» con la foto, e lotto e scadenza tornano nella riga
     close_all(pg); act(pg, "new-doc"); sh = top(pg)

@@ -37,8 +37,8 @@ function artOptions(cur) {
 function formArticolo(id, onSaved, pre) {
   const ex = id ? S.data.articoli.get(id) : null;
   const st = ex
-    ? {nome: ex.nome || '', categoria: CAT[ex.categoria] ? ex.categoria : 'materia', unita: unitOk(ex.unita) || 'kg', pesoPz: +ex.pesoPz > 0 ? fmtIn(+ex.pesoPz) : '', etichetta: ex.etichetta || '', allergeni: algSort(ex.allergeni || []), conservazione: CONS[ex.conservazione] ? ex.conservazione : 'ambiente', scortaMin: +ex.scortaMin > 0 ? fmtIn(+ex.scortaMin) : '', fornitoreId: ex.fornitoreId || '', prezzoVendita: +ex.prezzoVendita > 0 ? fmtIn(+ex.prezzoVendita) : '', note: ex.note || ''}
-    : {nome: pre?.nome || '', categoria: CAT[pre?.categoria] ? pre.categoria : 'materia', unita: unitOk(pre?.unita) || 'kg', pesoPz: '', etichetta: '', allergeni: [], conservazione: 'ambiente', scortaMin: '', fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', prezzoVendita: '', note: ''};
+    ? {nome: ex.nome || '', categoria: CAT[ex.categoria] ? ex.categoria : 'materia', unita: unitOk(ex.unita) || 'kg', pesoPz: +ex.pesoPz > 0 ? fmtIn(+ex.pesoPz) : '', etichetta: ex.etichetta || '', allergeni: algSort(ex.allergeni || []), tracce: algSort((ex.tracce || []).filter(k => ALGN[k])), conservazione: CONS[ex.conservazione] ? ex.conservazione : 'ambiente', scortaMin: +ex.scortaMin > 0 ? fmtIn(+ex.scortaMin) : '', fornitoreId: ex.fornitoreId || '', prezzoVendita: +ex.prezzoVendita > 0 ? fmtIn(+ex.prezzoVendita) : '', note: ex.note || ''}
+    : {nome: pre?.nome || '', categoria: CAT[pre?.categoria] ? pre.categoria : 'materia', unita: unitOk(pre?.unita) || 'kg', pesoPz: '', etichetta: '', allergeni: [], tracce: [], conservazione: 'ambiente', scortaMin: '', fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', prezzoVendita: '', note: ''};
   const locked = !!ex && ((drv().artLots.get(id) || []).length > 0 || [...S.data.ricette.values()].some(r => (r.ingredienti || []).some(g => g.tipo !== 'ric' && g.refId === id)));
   /* un articolo nuovo creato da solo (Magazzino, +, Banco) può avere subito la quantità comprata: poi si apre
      l'acquisto già compilato. Dentro un acquisto, una fattura o una scheda la quantità si scrive già lì. */
@@ -58,6 +58,7 @@ function formArticolo(id, onSaved, pre) {
       <label class="fld" id="f-pv" ${st.categoria === 'rivendita' ? '' : 'hidden'}><span>Prezzo di vendita € IVA inclusa, <span id="f-pv-u">${perU(st.unita)}</span></span><input type="text" inputmode="decimal" data-k="prezzoVendita" value="${esc(st.prezzoVendita)}" placeholder="Facoltativo" autocomplete="off"><small class="hint">Compare sul tasto del Banco e fa il totale dello scontrino.</small></label>
       <label class="fld"><span>Nome nell'elenco ingredienti</span><input type="text" data-k="etichetta" value="${esc(st.etichetta)}" placeholder="Es. farina di GRANO tenero tipo 00" autocomplete="off"><small class="hint">Scrivi in MAIUSCOLO la parola dell'allergene. Se lo lasci vuoto viene usato il nome, con l'allergene tra parentesi.</small></label>
       <div class="fld"><span>Allergeni contenuti</span>${algToggles('allergeni', st.allergeni)}</div>
+      <div class="fld"><span>Può contenere tracce di</span>${algToggles('tracce', st.tracce)}<small class="hint">Quello che l’etichetta dice dopo «può contenere»: passa da solo nelle etichette dei prodotti che lo usano.</small></div>
       <div class="g2"><label class="fld"><span>Conservazione</span><select data-k="conservazione">${opt('ambiente', 'Ambiente', st.conservazione)}${opt('frigo', 'Frigorifero', st.conservazione)}${opt('freezer', 'Congelatore', st.conservazione)}</select></label>
       <label class="fld"><span>Scorta minima</span><input type="text" inputmode="decimal" data-k="scortaMin" value="${esc(st.scortaMin)}" placeholder="Nessuna"></label></div>
       <label class="fld"><span>Fornitore abituale</span><select data-k="fornitoreId"><option value="">Nessuno</option>${fornOpts(st.fornitoreId)}</select></label>
@@ -85,7 +86,7 @@ function formArticolo(id, onSaved, pre) {
       if (st.categoria === 'rivendita' && String(st.prezzoVendita).trim()) { pv = pnum(st.prezzoVendita); if (!(pv >= 0)) return ferr(o, 'Prezzo di vendita non valido.'); pv = pv > 0 ? r6(pv) : null; }
       let qa = null;
       if (buy && String(st.qtaAcq).trim()) { qa = pnum(st.qtaAcq); if (!(qa > 0)) return ferr(o, 'Quantità comprata non valida.'); }
-      const doc = {...(ex ? strip(ex) : {}), nome, categoria: st.categoria, unita: locked ? ex.unita : st.unita, pesoPz, etichetta: st.etichetta.trim(), allergeni: algSort(st.allergeni), conservazione: st.conservazione, scortaMin: sm, fornitoreId: st.fornitoreId, prezzoVendita: pv, note: st.note.trim(), archiviato: !!ex?.archiviato, creato: ex?.creato || Date.now()};
+      const doc = {...(ex ? strip(ex) : {}), nome, categoria: st.categoria, unita: locked ? ex.unita : st.unita, pesoPz, etichetta: st.etichetta.trim(), allergeni: algSort(st.allergeni), tracce: algSort(st.tracce.filter(k => !st.allergeni.includes(k))), conservazione: st.conservazione, scortaMin: sm, fornitoreId: st.fornitoreId, prezzoVendita: pv, note: st.note.trim(), archiviato: !!ex?.archiviato, creato: ex?.creato || Date.now()};
       const nid = id || uid();
       if (!(await put('articoli', nid, doc))) return;
       o.dirty = false; closeSheet();
@@ -277,7 +278,7 @@ function formRicetta(id, fromId) {
       <label class="fld"><span>Tipo di scadenza</span><select data-k="tipoScadenza">${opt('preferibilmente', 'Da consumarsi preferibilmente entro', st.tipoScadenza)}${opt('entro', 'Da consumarsi entro', st.tipoScadenza)}</select></label></div>
       <label class="fld"><span>Come si conserva</span><input type="text" data-k="conservazione" value="${esc(st.conservazione)}" placeholder="Es. In frigorifero a 0–4 °C" autocomplete="off"></label>
       <label class="fld"><span>Procedimento</span><textarea data-k="procedimento" rows="6">${esc(st.procedimento)}</textarea></label>
-      <div class="fld"><span>Può contenere tracce di</span>${algToggles('tracce', st.tracce)}<small class="hint">Solo le contaminazioni possibili in laboratorio: gli allergeni degli ingredienti sono calcolati in automatico.</small></div>
+      <div class="fld"><span>Può contenere tracce di</span>${algToggles('tracce', st.tracce)}<small class="hint">Solo le contaminazioni possibili nel tuo laboratorio: allergeni e tracce degli ingredienti si calcolano in automatico.</small></div>
       <div class="g2"><label class="fld"><span>Prezzo di vendita € IVA inclusa, ${perU()}</span><input type="text" inputmode="decimal" data-k="prezzoVendita" value="${esc(st.prezzoVendita)}" placeholder="Facoltativo" autocomplete="off"></label></div>
       <label class="fld"><span>Note</span><textarea data-k="note" rows="3">${esc(st.note)}</textarea></label>
       <div class="preview" id="ricprev">${preview()}</div>

@@ -544,11 +544,14 @@ function recAllergensOf(r, path = []) {
   }
   return out;
 }
-function recTracceOf(r, path = []) {
+function recTracceOf(r, path = []) {   // quelle del laboratorio (sulla scheda) e quelle in etichetta degli ingredienti
   const out = new Set(Array.isArray(r?.tracce) ? r.tracce : []);
-  for (const g of (r?.ingredienti || [])) if (g.tipo === 'ric' && !path.includes(g.refId)) {
-    const s = S.data.ricette.get(g.refId);
-    if (s) recTracceOf(s, [...path, g.refId]).forEach(a => out.add(a));
+  for (const g of (r?.ingredienti || [])) {
+    if (g.tipo === 'ric') {
+      if (path.includes(g.refId)) continue;
+      const s = S.data.ricette.get(g.refId);
+      if (s) recTracceOf(s, [...path, g.refId]).forEach(a => out.add(a));
+    } else (S.data.articoli.get(g.refId)?.tracce || []).forEach(a => out.add(a));
   }
   return out;
 }

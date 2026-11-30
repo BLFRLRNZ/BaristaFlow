@@ -158,7 +158,8 @@ function formDocumento(id, pre) {
   const newRiga = () => ({id: uid(), articoloId: '', qta: '', unita: '', importo: '', lotto: '', scadenza: ''});
   const st = ex
     ? {tipo: TIPI[ex.tipo] ? ex.tipo : 'fattura', numero: ex.numero || '', data: ex.data || today(), fornitoreId: ex.fornitoreId || '', fatturaRif: ex.fatturaRif || '', soloPrezzi: !!ex.soloPrezzi, note: ex.note || '', allegati: clone(ex.allegati || []), righe: (ex.righe || []).map(r => ({id: r.id, articoloId: r.articoloId, qta: fmtIn(+r.qta), unita: unitOk(S.data.articoli.get(r.articoloId)?.unita) || 'kg', importo: r.importo == null || r.importo === '' ? '' : fmtIn(+r.importo), lotto: r.lotto || '', scadenza: r.scadenza || ''}))}
-    : {tipo: TIPI[pre?.tipo] ? pre.tipo : 'fattura', tipoTouched: !!pre?.tipo, numero: '', data: today(), fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', fatturaRif: '', soloPrezzi: false, note: '', allegati: [], righe: pre?.articoloId ? [{...newRiga(), articoloId: pre.articoloId, qta: pre.qta || '', unita: unitOk(pre.unita) || unitOk(S.data.articoli.get(pre.articoloId)?.unita) || 'kg', lotto: String(pre.lotto || '').slice(0, 60), scadenza: validIso(pre.scadenza) ? pre.scadenza : ''}] : [newRiga()]};
+    : {tipo: TIPI[pre?.tipo] ? pre.tipo : 'fattura', tipoTouched: !!pre?.tipo, numero: String(pre?.numero || '').slice(0, 40), data: validIso(pre?.data) ? pre.data : today(), fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', fatturaRif: '', soloPrezzi: false, note: '', allegati: [], righe: Array.isArray(pre?.righe) && pre.righe.length ? pre.righe.filter(r => S.data.articoli.has(r.articoloId)).map(r => ({...newRiga(), articoloId: r.articoloId, qta: String(r.qta || ''), unita: unitOk(r.unita) || unitOk(S.data.articoli.get(r.articoloId)?.unita) || 'kg', importo: String(r.importo ?? ''), lotto: String(r.lotto || '').slice(0, 60), scadenza: validIso(r.scadenza) ? r.scadenza : ''}))
+      : pre?.articoloId ? [{...newRiga(), articoloId: pre.articoloId, qta: pre.qta || '', unita: unitOk(pre.unita) || unitOk(S.data.articoli.get(pre.articoloId)?.unita) || 'kg', lotto: String(pre.lotto || '').slice(0, 60), scadenza: validIso(pre.scadenza) ? pre.scadenza : ''}] : [newRiga()]};
   if (!st.righe.length) st.righe.push(newRiga());
   const priceOnly = () => st.soloPrezzi && st.tipo !== 'inventario';
   const usedLot = rid => { if (!ex) return null; const l = drv().acq.get(`${id}:${rid}`); return l && (l.used.length || l.mov.length) ? l : null; };
@@ -175,7 +176,7 @@ function formDocumento(id, pre) {
   };
   const attHTML = o => `<div class="att">${st.allegati.map((a, i) => `<span class="chip">${esc(a.nome || 'Allegato')}<button type="button" class="attx" data-act="del-att" data-i="${i}" aria-label="Togli ${esc(a.nome || 'allegato')}">×</button></span>`).join('')}</div>
     ${S.assets ? `<label class="btn">${IC.plus}Allega foto o PDF<input type="file" accept="image/*,application/pdf" data-file="att" multiple></label>${o?.uploading ? ' <span class="hint">Caricamento in corso…</span>' : ''}` : '<small class="hint">Gli allegati si possono aggiungere aprendo la pagina su claude.ai come proprietario o editor.</small>'}`;
-  openSheet({form: true, st, dirty: !ex && !!pre?.qta, title: ex ? 'Modifica documento' : 'Registra acquisto',
+  openSheet({form: true, st, dirty: !ex && !!(pre?.qta || pre?.righe?.length), title: ex ? 'Modifica documento' : 'Registra acquisto',
     body: () => { const o = stack.find(x => x.st === st); return `<div class="fld"><span>Tipo di documento</span>${fseg('tipo', st.tipo, [['fattura', 'Fattura'], ['ddt', 'DDT'], ['scontrino', 'Scontrino'], ['inventario', 'Inventario iniziale']])}</div>
       ${st.tipo === 'inventario' ? '<p class="note">«Inventario iniziale» serve a caricare la merce che hai già in magazzino quando cominci a usare Barista Flow.</p>' : ''}
       <div class="g2"><label class="fld"><span>Numero</span><input type="text" data-k="numero" value="${esc(st.numero)}" placeholder="${st.tipo === 'inventario' ? 'Facoltativo' : 'Es. 1187'}" autocomplete="off"></label>
@@ -365,7 +366,7 @@ function formRicetta(id, fromId) {
 function formProduzione(ricId, pre) {
   const recs = [...S.data.ricette.values()].filter(r => !r.archiviato).sort(byName);
   if (!recs.length) { toast('Prima crea una scheda tecnica.', true); return; }
-  const st = {ricettaId: ricId && S.data.ricette.has(ricId) ? ricId : '', data: today(), qta: pre?.qta ? String(pre.qta) : '', scadenza: '', scadTouched: false, operatore: lsGet('bf-operatore') || '', note: '', forza: false, righe: []};
+  const st = {ricettaId: ricId && S.data.ricette.has(ricId) ? ricId : '', data: validIso(pre?.data) && pre.data <= today() ? pre.data : today(), qta: pre?.qta ? String(pre.qta) : '', scadenza: '', scadTouched: false, operatore: lsGet('bf-operatore') || '', note: '', forza: false, righe: []};
   const alloc = rg => {
     let rem = rg.valid ? rg.needBase : 0;
     for (const l of rg.lots) { const q = Math.min(l.res, Math.max(0, rem)); l.q = q > EPS ? fmtIn(q / rg.fct) : ''; rem = r6(rem - q); }
@@ -528,7 +529,7 @@ function formMov(t) {
   const isProd = t.item ? t.tipo === 'ric' : lot.kind === 'prod';
   const types = [['vendita', 'Venduto'], ['scarto', 'Scartato'], ['uso', 'Uso interno']];
   if (!t.item) types.push(['rettifica', 'Rettifica']);
-  const st = {tipo: (isProd || it?.categoria === 'rivendita') ? 'vendita' : 'scarto', qta: '', contata: '', data: today(), nota: ''};
+  const st = {tipo: types.some(x => x[0] === t.motivo) ? t.motivo : (isProd || it?.categoria === 'rivendita') ? 'vendita' : 'scarto', qta: t.qta ? String(t.qta) : '', contata: '', data: today(), nota: ''};
   if (!t.item && lot.res <= EPS) st.tipo = 'rettifica';
   const name = t.item ? it.nome : lotName(lot);
   openSheet({form: true, st, title: `Scarico: ${name}`, totRes, u,

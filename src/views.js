@@ -23,6 +23,7 @@ function renderChrome() {
   // in alto il nome del bar e, sotto, la partita IVA (o l'indirizzo); finché il bar non ha un nome, Barista Flow
   const c = cfg(), nome = String(c.nome || '').trim(), sotto = !nome ? 'Banco e laboratorio' : c.piva ? `P.IVA ${c.piva}` : String(c.indirizzo || '').trim() || 'Barista Flow';
   for (const [n, s] of [['#bizName', '#bizSub'], ['#bizName2', '#bizSub2']]) { $(n).textContent = nome || 'Barista Flow'; $(s).textContent = sotto; }
+  $('#assBtn').hidden = !assOn();
   $('#tbTitle').textContent = r === 'impostazioni' && setSez() ? SEZ_SET[setSez()][0] : TITOLI[r];
   const sy = $('#sync'); let t = '', w = false;
   if (S.mode === 'local') {
@@ -551,6 +552,7 @@ function aiutoBox() {
   const scrivi = a => `mailto:${a}?subject=${encodeURIComponent(`Barista Flow: aiuto${c.nome ? ' per ' + c.nome : ''}`)}&body=${encodeURIComponent(`\n\n—\n${c.nome ? 'Bar: ' + c.nome + '\n' : ''}${ver ? 'Versione dell’app: ' + ver : ''}`)}`;
   const riga = (href, ic, t, s) => href ? `<a class="row" href="${esc(href)}">${av(ic, 'tint')}<span class="m"><b>${t}</b><span>${esc(s)}</span></span></a>` : `<div class="row">${av(ic, 'tint')}<span class="m"><b>${t}</b><span>${esc(s)}</span></span></div>`;
   const righe = [
+    assOn() ? `<button type="button" class="row" data-act="assistente">${av(IC.chat, 'tint')}<span class="m"><b>Chiedi all’assistente</b><span>Come si usa l’app, i dati del bar, una registrazione da preparare</span></span></button>` : '',
     ct ? riga(tel ? `tel:${tel.replace(/[^\d+]/g, '')}` : '', IC.phone, tel ? 'Chiama l’assistenza' : 'Assistenza', (mail && ct.split(/\s*[·|;,]\s*/).filter(x => x && x !== mail).join(' · ')) || ct) : '',
     mail && mail.toLowerCase() !== BF_MAIL ? riga(scrivi(mail), IC.mail, 'Scrivi all’assistenza', mail) : '',
     riga(scrivi(BF_MAIL), IC.mail, 'Scrivi a Barista Flow', BF_MAIL),

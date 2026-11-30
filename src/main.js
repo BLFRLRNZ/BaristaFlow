@@ -202,6 +202,16 @@ const ACT = {
   },
   'edit-prod': b => { if (guard()) formEditProd(b.dataset.id); },
   azioni: b => apriAzioni(b.dataset.k, b.dataset.id),
+  assistente: () => sheetAssistente(),
+  'ass-invia': () => assInvia(),
+  'ass-sugg': b => assChiedi(b.dataset.v),
+  'ass-nuova': () => { if (AS.busy) return; AS.msg = []; AS.vista = []; AS.moduli = []; assDipingi(); $('#ass-q')?.focus(); },
+  'ass-riprova': b => { const v = b.dataset.v; if (AS.vista.at(-1)?.err) AS.vista.pop(); if (AS.vista.at(-1)?.tu === v) AS.vista.pop(); assChiedi(v); },
+  'ass-modulo': b => assApriModulo(AS.moduli[+b.dataset.i]),
+  'ass-tutti': b => {   // le righe trovate dall'assistente, tutte, nella lente con gli stessi filtri
+    const [n, m] = String(b.dataset.v).split('.').map(Number), r = AS.vista[n]?.righe?.[m]; if (!r?.k) return;
+    Object.assign(CERCA, {q: r.f.q, cosa: r.k, doc: r.f.doc, stato: r.f.stato, cat: r.f.cat, per: r.f.per, n: PAG}); sheetSearch();
+  },
   'del-prod': async b => {
     if (!guard()) return;
     const l = drv().prod.get(b.dataset.id); if (!l) return;
@@ -529,7 +539,9 @@ function wire() {
   document.addEventListener('input', e => onFieldEvent(e, 'input'));
   document.addEventListener('change', e => onFieldEvent(e, 'change'));
   document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'cfgForm') saveCfg(e.target); });
+  document.addEventListener('input', e => { if (e.target.id === 'ass-q') assAltezza(e.target); });
   document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && document.activeElement?.id === 'ass-q') { e.preventDefault(); assInvia(); return; }   // Invio manda, Maiuscolo+Invio va a capo
     if (e.key === 'Escape' && stack.length) { e.preventDefault(); requestClose(); return; }
     if (e.key === 'Enter' && bancoEnter(e)) return;
     if (e.key === 'Enter' && document.activeElement?.id === 'q-globale') { e.preventDefault(); document.activeElement.blur(); return; }

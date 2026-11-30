@@ -12,12 +12,16 @@ def font_uri(m):
     return "url(data:font/woff2;base64," + base64.b64encode(data).decode("ascii") + ")"
 css, nfont = re.subn(r"url\((fonts/[\w.-]+\.woff2)\)", font_uri, css)
 assert nfont == 1, "atteso 1 carattere in style.css"
-js = "\n".join((src / f).read_text(encoding="utf-8") for f in ["core.js", "views.js", "details.js", "forms.js", "quick.js", "banco.js", "fatture.js", "posta.js", "qr.js", "notifiche.js", "sincro.js", "claude.js", "servizio.js", "haccp.js", "pdf.js", "esempi.js", "main.js"])
+js = "\n".join((src / f).read_text(encoding="utf-8") for f in ["core.js", "views.js", "details.js", "forms.js", "quick.js", "banco.js", "fatture.js", "posta.js", "qr.js", "notifiche.js", "sincro.js", "claude.js", "servizio.js", "assistente.js", "haccp.js", "pdf.js", "esempi.js", "main.js"])
 logo = re.search(r"const LOGO = `(.*?)`;", js, re.S).group(1)
 # lo script di Google per le fatture dalla posta: l'app lo mostra e lo copia con la chiave del collegamento
 gs = (root / "apps-script" / "fatture-dalla-posta.gs").read_text(encoding="utf-8")
 assert js.count("/*POSTA_GS*/''") == 1 and gs.count("__CHIAVE__") == 1
 js = js.replace("/*POSTA_GS*/''", json.dumps(gs))
+# la guida dell'app: l'assistente la manda a Claude con le domande
+guida = (src / "guida.md").read_text(encoding="utf-8")
+assert js.count("/*GUIDA*/''") == 1
+js = js.replace("/*GUIDA*/''", json.dumps(guida, ensure_ascii=False))
 # i registri HACCP preparati per i bar, cifrati con il nome del bar (vedi registro_pronto.py)
 pronti = json.loads((src / "registri-pronti.json").read_text(encoding="utf-8"))["registri"]
 assert js.count("/*REGISTRI_PRONTI*/[]") == 1

@@ -5,6 +5,7 @@ function sheetQuick() {
   const rep = x => `<button type="button" class="row" data-act="qprod" data-ric="${esc(x.r.id)}" data-qta="${esc(fmtIn(x.qta))}">${av(esc(x.r.sigla || autoSigla(x.r.nome)), 'pri')}<span class="m"><b>${esc(x.r.nome)}</b><span>${x.n === 1 ? `Fatto ${quando(x.last.data)}` : `Fatto ${x.n} volte in sei settimane, l’ultima ${quando(x.last.data)}`}</span></span><span class="s"><span class="q">${fmtQ(x.qta, unitOk(x.r.resaUnita))}</span></span></button>`;
   openSheet({title: 'Nuova registrazione', small: true,
     body: () => { const ab = prodAbituali(); return `<div class="qgrid">
+      ${assOn() ? qa('assistente', IC.chat, 'Assistente', 'Scrivi o detta cosa registrare o cercare', 'ass') : ''}
       ${qa('new-prod', IC.chef, 'Produzione', 'Registra un lotto da una scheda tecnica', 'main')}
       ${ab.length ? `<div class="qrep"><h3>Produci di nuovo</h3><div class="list">${ab.map(rep).join('')}</div></div>` : ''}
       ${qa('new-doc', IC.receipt, 'Acquisto', 'Fattura, DDT o scontrino')}
@@ -71,19 +72,20 @@ const cercaPer = () => CERCA.per && (CERCA.per.da || CERCA.per.a) ? CERCA.per : 
 const nelPer = iso => { const x = cercaPer(); return !x || (validIso(iso) && (!x.da || iso >= x.da) && (!x.a || iso <= x.a)); };
 const contaN = (k, n) => `${n} ${COSA_N[k][n === 1 ? 0 : 1]}`;
 /* tutti i risultati di un tipo, già filtrati e ordinati */
-function cercaTipo(k) {
-  const Dd = drv(), parole = norm(CERCA.q).split(/\s+/).filter(Boolean);
+function cercaTipo(k, F = CERCA) {
+  const Dd = drv(), parole = norm(F.q).split(/\s+/).filter(Boolean);
+  const per = F.per && (F.per.da || F.per.a) ? F.per : null, nelPer = iso => !per || (validIso(iso) && (!per.da || iso >= per.da) && (!per.a || iso <= per.a));
   const ok = (...f) => { if (!parole.length) return true; const h = norm(f.filter(Boolean).join(' ')); return parole.every(w => h.includes(w)); };
-  const stato = l => !CERCA.stato || (CERCA.stato === 'giac' ? l.res > EPS : l.res <= EPS);
+  const stato = l => !F.stato || (F.stato === 'giac' ? l.res > EPS : l.res <= EPS);
   const recenti = (a, b) => String(b.data || '').localeCompare(String(a.data || ''));
   if (k === 'prod') return [...Dd.prod.values()].filter(l => stato(l) && nelPer(l.data) && ok(l.p.lotto, lotName(l), l.p.operatore, l.item?.sigla, quandoTxt(l.data), l.p.note))
     .sort((a, b) => recenti(a, b) || (b.p.creato || 0) - (a.p.creato || 0));
   if (k === 'acq') return [...Dd.acq.values()].filter(l => stato(l) && nelPer(l.data) && ok(l.lottoF, lotName(l), fornName(l.doc.fornitoreId), docName(l.doc), quandoTxt(l.data), l.scad && 'scadenza ' + fmtD(l.scad)))
     .sort((a, b) => recenti(a, b) || (b.doc.creato || 0) - (a.doc.creato || 0));
-  if (k === 'doc') return [...S.data.documenti.values()].filter(d => (!CERCA.doc || d.tipo === CERCA.doc) && nelPer(d.data)
+  if (k === 'doc') return [...S.data.documenti.values()].filter(d => (!F.doc || d.tipo === F.doc) && nelPer(d.data)
       && ok(d.numero, TIPI[d.tipo], fornName(d.fornitoreId), d.fatturaRif, quandoTxt(d.data), d.note, ...(d.righe || []).flatMap(r => [S.data.articoli.get(r.articoloId)?.nome, r.lotto])))
     .sort((a, b) => recenti(a, b) || (b.creato || 0) - (a.creato || 0));
-  if (k === 'art') return [...S.data.articoli.values()].filter(a => (!a.archiviato || parole.length) && (!CERCA.cat || (a.categoria || 'materia') === CERCA.cat) && ok(a.nome, a.etichetta, CAT[a.categoria] || CAT.materia, fornName(a.fornitoreId))).sort(byName);
+  if (k === 'art') return [...S.data.articoli.values()].filter(a => (!a.archiviato || parole.length) && (!F.cat || (a.categoria || 'materia') === F.cat) && ok(a.nome, a.etichetta, CAT[a.categoria] || CAT.materia, fornName(a.fornitoreId))).sort(byName);
   if (k === 'ric') return [...S.data.ricette.values()].filter(r => (!r.archiviato || parole.length) && ok(r.nome, r.sigla, r.categoria, r.semilavorato && 'semilavorato')).sort(byName);
   if (k === 'forn') return [...S.data.fornitori.values()].filter(f => ok(f.nome, f.piva, f.note, f.telefono, f.email)).sort(byName);
   return [];

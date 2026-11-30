@@ -32,7 +32,9 @@ function servSalva(j) {   // null: il ponte non conosce più questo codice
       servizio: {stato: ['attivo', 'limitato', 'sospeso'].includes(s.stato) ? s.stato : 'attivo', fase: String(s.fase || ''), coperto: validIso(s.coperto) ? s.coperto : '',
         entro: validIso(s.entro) ? s.entro : '', giorni: +s.giorni || 0, prossimo: p, primo: !!s.primo, gratis: !!s.gratis, manuale: !!s.manuale},
       avvisi: (Array.isArray(j.avvisi) ? j.avvisi : []).slice(0, 5).map(a => ({id: String(a?.id || '').slice(0, 40), testo: String(a?.testo || '').slice(0, 280), importante: !!a?.importante})).filter(a => a.id && a.testo),
-      contatto: String(j.contatto || '').slice(0, 140), t: Date.now()}));
+      contatto: String(j.contatto || '').slice(0, 140), t: Date.now(),
+      // l'assistente: c'è dal ponte versione 8, con il servizio attivo e un tetto di domande al mese
+      assistente: j.assistente === true, assistenteTetto: +j.assistenteTetto || 0, assistenteRimaste: Number.isFinite(+j.assistenteRimaste) ? +j.assistenteRimaste : null}));
   }
   servApplica();
 }

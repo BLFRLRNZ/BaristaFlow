@@ -132,7 +132,7 @@ function formFornitore(id, onSaved) {
   const ex = id ? S.data.fornitori.get(id) : null;
   const st = {nome: ex?.nome || '', piva: ex?.piva || '', telefono: ex?.telefono || '', email: ex?.email || '', note: ex?.note || ''};
   const docs = ex ? [...S.data.documenti.values()].filter(d => d.fornitoreId === id).sort((a, b) => String(b.data).localeCompare(String(a.data))) : [];
-  openSheet({form: true, st, title: ex ? ex.nome || 'Fornitore' : 'Nuovo fornitore',
+  openSheet({form: true, st, cosa: ex ? 'forn:' + id : '', title: ex ? ex.nome || 'Fornitore' : 'Nuovo fornitore',
     body: () => `<label class="fld"><span>Ragione sociale</span><input type="text" data-k="nome" value="${esc(st.nome)}" placeholder="Es. Molino del Borgo" autocomplete="off" ${S.ro ? 'disabled' : ''}></label>
       <div class="g2"><label class="fld"><span>Partita IVA</span><input type="text" data-k="piva" value="${esc(st.piva)}" inputmode="numeric" autocomplete="off" ${S.ro ? 'disabled' : ''}></label>
       <label class="fld"><span>Telefono</span><input type="text" data-k="telefono" value="${esc(st.telefono)}" inputmode="tel" autocomplete="off" ${S.ro ? 'disabled' : ''}></label></div>

@@ -97,7 +97,7 @@ main{display:block;padding:6px 16px calc(124px + env(safe-area-inset-bottom));ma
   .app{display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100dvh}
   .tabs{position:sticky;top:0;grid-row:1/3;grid-column:1;height:100dvh;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:22px 16px 18px;background:var(--side);color:var(--side-ink);border-top:0;border-right:1px solid light-dark(transparent,var(--line));backdrop-filter:none;-webkit-backdrop-filter:none}
   .tabs .side-brand{display:flex;align-items:center;gap:12px;margin:0 6px 26px}
-  .tabs .side-brand .tb-names b{font-size:19px}
+  .tabs .side-brand .tb-names b{font-size:19px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-wrap:balance}
   .tabs .side-brand .tb-names small{color:var(--side-ink2)}
   .tabs .newbtn{display:flex;margin:0 0 18px;justify-content:flex-start}
   .tabs .btn.newbtn{background:var(--champ);color:#13241e}
@@ -277,6 +277,31 @@ button.row::after{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 0;bor
 .row .mc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .row .mc:empty{display:none}
 .row.has-act{padding:0 14px 0 0;cursor:default}
+/* righe con le azioni: ⋮ a sinistra; sul telefono la riga trascinata a sinistra mostra Modifica ed Elimina */
+.row.az{display:block;padding:0;overflow:hidden;touch-action:pan-y;cursor:default}
+.az-fronte{position:relative;z-index:1;display:flex;align-items:stretch;background:var(--surf);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.row.az:hover .az-fronte{background:color-mix(in srgb,var(--ink) 2.5%,var(--surf))}
+.az-piu{flex:none;display:grid;place-items:center;width:40px;margin:0;padding:0 0 0 6px;border:0;background:none;color:var(--ink3);cursor:pointer;-webkit-appearance:none;appearance:none}
+.az-piu svg.i{width:20px;height:20px}
+.az-piu:hover{color:var(--ink)}
+.az-piu:focus-visible,.row.az .row-main:focus-visible{outline-offset:-3px}
+.row.az .row-main{padding:12px 16px 12px 2px}
+.row.az .row-main::after{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 0;border-top:1.5px solid var(--ink3);border-right:1.5px solid var(--ink3);transform:rotate(45deg)}
+.row+.row.az::before{content:none}
+.row+.row.az .az-fronte::before{content:"";position:absolute;top:0;right:0;left:94px;border-top:1px solid var(--line)}
+.az-dietro{position:absolute;top:0;right:0;bottom:0;display:flex}
+.az-b{display:grid;place-content:center;justify-items:center;gap:5px;width:84px;margin:0;padding:0 6px;border:0;background:var(--pri);color:var(--onpri);font:600 13px/1.2 var(--f);cursor:pointer;-webkit-appearance:none;appearance:none}
+.az-b.dan{background:var(--red);color:var(--surf)}
+.az-b svg.i{width:21px;height:21px}
+.az-b:focus-visible{outline-offset:-4px;outline-color:currentColor}
+.az-menu .row{min-height:56px}
+.az-menu .row::after{content:none}
+.az-menu .row.dan .m b{color:var(--red)}
+.rc-w{position:relative;display:grid}
+.rc-w .rc-h{padding-right:34px}
+.rc-piu{position:absolute;top:10px;right:6px;width:40px;height:40px;padding:0;border-radius:12px}
+.rc-piu:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+@media (prefers-reduced-motion:reduce){.az-fronte{transition:none}}
 .row-main{flex:1;display:flex;align-items:center;gap:14px;min-width:0;min-height:66px;padding:12px 0 12px 16px;border:0;background:none;text-align:left;color:inherit;cursor:pointer}
 .q{font-weight:600;font-size:15.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .q small{font-weight:500;color:var(--ink2);font-size:13px}
@@ -505,6 +530,8 @@ a.row:hover{background:color-mix(in srgb,var(--ink) 2.5%,transparent)}
 .setlead{margin:-8px 4px 20px;max-width:62ch;font-size:15px;line-height:1.5}
 .setsub{margin:30px 4px 12px;font:600 17px/1.3 var(--f);letter-spacing:-.01em;color:var(--ink)}
 .setabout{margin-top:8px}
+.setaiuto{margin-top:8px}
+.setaiuto .about{margin:14px 4px 0}
 @media(min-width:960px){#v-impostazioni{max-width:760px}}
 .setgrp>h2{margin:0 4px 10px;font:550 13.5px/1.3 var(--f);color:var(--ink2)}
 .setgrp .card{padding:16px}

@@ -2,7 +2,7 @@
 let raf = 0;
 function bump() { S.ver++; schedule(); notifSoon(); }
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
-function paint() { servApplica(true); renderChrome(); renderMain(); refreshSheets(); }   // prima, se l'attivazione serve o non serve più
+function paint() { servApplica(true); renderChrome(); renderMain(); refreshSheets(); cercaAggiorna(); }   // prima, se l'attivazione serve o non serve più
 const VIEWS = {oggi: vOggi, banco: vBanco, produzione: vProduzione, schede: vSchede, magazzino: vMagazzino, acquisti: vAcquisti, prezzi: vPrezzi, fornitori: vFornitori, impostazioni: vImpostazioni, haccp: vHaccp};
 const TITOLI = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: "Prezzi d'acquisto", fornitori: 'Fornitori', impostazioni: 'Impostazioni', haccp: 'Registro HACCP'};
 const TAB = {schede: 'produzione', prezzi: 'acquisti', fornitori: 'acquisti'};
@@ -20,8 +20,9 @@ function renderChrome() {
   $('#tabs a[data-tab=banco]').hidden = !vendite();
   $('#tabs a[data-tab=haccp]').hidden = !hc; $('#tabs').classList.toggle('t5', hc);   // cinque sezioni: sul telefono il + si stacca dalla barra
   const cl = $('#cfgLink'); if (tab === 'impostazioni') cl.setAttribute('aria-current', 'page'); else cl.removeAttribute('aria-current');
-  const sub = cfg().nome || 'Banco e laboratorio';
-  $('#bizName').textContent = sub; $('#bizName2').textContent = sub;
+  // in alto il nome del bar e, sotto, la partita IVA (o l'indirizzo); finché il bar non ha un nome, Barista Flow
+  const c = cfg(), nome = String(c.nome || '').trim(), sotto = !nome ? 'Banco e laboratorio' : c.piva ? `P.IVA ${c.piva}` : String(c.indirizzo || '').trim() || 'Barista Flow';
+  for (const [n, s] of [['#bizName', '#bizSub'], ['#bizName2', '#bizSub2']]) { $(n).textContent = nome || 'Barista Flow'; $(s).textContent = sotto; }
   $('#tbTitle').textContent = r === 'impostazioni' && setSez() ? SEZ_SET[setSez()][0] : TITOLI[r];
   const sy = $('#sync'); let t = '', w = false;
   if (S.mode === 'local') {
@@ -121,6 +122,12 @@ function labelCard(l) {
     <span class="lab-body"><span class="lab-name">${esc(lotName(l))}</span><span class="lab-lot">${esc(p.lotto)}</span>
     <span class="lab-grid"><span><small>Prodotto</small><b>${fmtDs(p.data)}</b></span><span><small>${p.tipoScadenza === 'entro' ? 'Scade' : 'Pref. entro'}</small><b>${fmtDs(l.scad)}</b></span><span><small>${l.vetrina ? 'Prodotti' : 'Residuo'}</small><b>${fmtQ(l.vetrina ? l.qta : l.res, u)}</b></span></span></span></button>`;
 }
+/* una riga con le sue azioni: ⋮ a sinistra apre il menu (Modifica, Archivia, Elimina…); sul telefono la riga
+   trascinata a sinistra mostra Modifica ed Elimina. In sola lettura resta una riga semplice. */
+function rigaAz(k, id, act, inner, nome) {
+  if (S.ro) return `<button type="button" class="row" data-act="${act}" data-id="${esc(id)}">${inner}</button>`;
+  return `<div class="row az" data-az="${k}" data-id="${esc(id)}"><span class="az-fronte"><button type="button" class="az-piu" data-act="azioni" data-k="${k}" data-id="${esc(id)}" aria-label="Azioni per ${esc(nome)}" title="Azioni">${IC.dots}</button><button type="button" class="row-main" data-act="${act}" data-id="${esc(id)}">${inner}</button></span></div>`;
+}
 function lotInner(l) {
   const s = st(l);
   const sub = l.kind === 'prod' ? `Lotto ${l.p.lotto} · prodotto il ${fmtD(l.data)}` : `${l.lottoF ? 'Lotto ' + l.lottoF + ' · ' : ''}${docName(l.doc)}`;
@@ -134,9 +141,9 @@ function lotRow(l, action) {
 }
 function prodRow(l) {
   const s = st(l), u = lotUnit(l);
-  return `<button type="button" class="row" data-act="open-lotto" data-id="${esc(l.key)}">${av(sigOf(l), s.c)}
+  return rigaAz('prod', l.key, 'open-lotto', `${av(sigOf(l), s.c)}
     <span class="m"><b>${esc(lotName(l))}</b><span>${esc(l.p.lotto)} · ${fmtD(l.data)}${l.p.operatore ? ' · ' + esc(l.p.operatore) : ''}</span><span class="mc"><span class="chip ${s.c}">${esc(s.t)}</span></span></span>
-    <span class="s"><span class="q">${fmtQ(l.vetrina ? l.qta : l.res, u)}</span><small class="muted">${l.vetrina ? 'prodotti' : 'su ' + fmtQ(l.qta, u)}</small></span></button>`;
+    <span class="s"><span class="q">${fmtQ(l.vetrina ? l.qta : l.res, u)}</span><small class="muted">${l.vetrina ? 'prodotti' : 'su ' + fmtQ(l.qta, u)}</small></span>`, `${lotName(l)}, lotto ${l.p.lotto}`);
 }
 function underRow(a) {
   const s = artStock(a.id);
@@ -264,11 +271,12 @@ function vProduzione() {
 function ricCard(r) {
   const al = algSort([...recAllergensOf(r, [r.id])]);
   const c = recCostOf(r, [r.id]), rq = +r.resaQta, s = ricStock(r.id), u = unitOk(r.resaUnita);
-  return `<button type="button" class="rc" data-act="open-ric" data-id="${esc(r.id)}">
+  const card = `<button type="button" class="rc" data-act="open-ric" data-id="${esc(r.id)}">
     <span class="rc-h"><b>${esc(r.nome)}</b><span class="chip">${esc(r.sigla || '')}</span></span>
     <span class="rc-m">${esc(r.categoria || 'Senza categoria')}${r.semilavorato ? ' · semilavorato' : ''} · resa ${fmtQ(rq, u)} · ${esc(shelfTxt(r))}</span>
     ${algChips(al, [])}
     <span class="rc-f"><span>Costo ${rq > 0 && !c.miss.length ? EUR(c.tot / rq) : '—'} ${u === 'pz' ? 'al pezzo' : 'al ' + u}</span><span>${vendite() || r.semilavorato ? `In giacenza ${fmtQ(s.usable, u)}` : s.n ? `In vetrina: ${s.n === 1 ? '1 lotto' : s.n + ' lotti'}` : 'Niente in vetrina'}</span></span></button>`;
+  return S.ro ? card : `<div class="rc-w">${card}<button type="button" class="az-piu rc-piu" data-act="azioni" data-k="ric" data-id="${esc(r.id)}" aria-label="Azioni per ${esc(r.nome)}" title="Azioni">${IC.dots}</button></div>`;
 }
 function vSchede() {
   let rs = [...S.data.ricette.values()].filter(r => !!r.archiviato === UI.schArch);
@@ -295,9 +303,9 @@ function vMagazzino() {
 function artRow(a) {
   if (soloAcquisti(a)) {
     const cost = drv().lastCost.get(a.id);
-    return `<button type="button" class="row" data-act="open-art" data-id="${esc(a.id)}">${av(catIc(a.categoria))}
+    return rigaAz('art', a.id, 'open-art', `${av(catIc(a.categoria))}
       <span class="m"><b>${esc(a.nome)}</b><span>${esc(CAT.rivendita)} · solo acquisti e prezzi</span></span>
-      <span class="s">${cost != null ? `<span class="q">${EUR(cost)}</span><small class="muted">${perU(a.unita)}</small>` : ''}</span></button>`;
+      <span class="s">${cost != null ? `<span class="q">${EUR(cost)}</span><small class="muted">${perU(a.unita)}</small>` : ''}</span>`, a.nome);
   }
   const s = artStock(a.id), chips = [];
   let tone = '';
@@ -308,9 +316,9 @@ function artRow(a) {
     else chips.push(`<span class="chip">Scade il ${fmtDs(s.next)}</span>`);
   }
   if (+a.scortaMin > 0 && s.usable < +a.scortaMin) { chips.push(`<span class="chip amb">Sotto scorta</span>`); tone ||= 'amb'; }
-  return `<button type="button" class="row" data-act="open-art" data-id="${esc(a.id)}">${av(catIc(a.categoria), tone)}
+  return rigaAz('art', a.id, 'open-art', `${av(catIc(a.categoria), tone)}
     <span class="m"><b>${esc(a.nome)}</b><span>${esc(CAT[a.categoria] || CAT.materia)} · ${s.n === 1 ? '1 lotto' : `${s.n} lotti`} in giacenza</span><span class="mc">${chips.join('')}</span></span>
-    <span class="s"><span class="q">${fmtQ(s.usable, a.unita)}</span></span></button>`;
+    <span class="s"><span class="q">${fmtQ(s.usable, a.unita)}</span></span>`, a.nome);
 }
 function magAcq() {
   let arts = [...S.data.articoli.values()].filter(a => !a.archiviato);
@@ -336,12 +344,12 @@ const DOCAB = {fattura: 'FT', ddt: 'DDT', scontrino: 'SC', inventario: 'INV'};
 function docRow(d) {
   const n = (d.righe || []).length, att = (d.allegati || []).length;
   const noPrice = d.tipo !== 'inventario' && (d.righe || []).some(r => r.importo == null || r.importo === '');
-  return `<button type="button" class="row" data-act="open-doc" data-id="${esc(d.id)}">${av(DOCAB[d.tipo] || 'DOC', noPrice ? 'amb' : '')}<span class="m"><b>${esc(docName(d))}</b><span>${esc(fornName(d.fornitoreId) || (d.tipo === 'inventario' ? 'Merce già in magazzino' : 'Fornitore non indicato'))} · ${n === 1 ? '1 riga' : `${n} righe`}${att ? ` · ${att === 1 ? '1 allegato' : `${att} allegati`}` : ''}${d.tipo === 'ddt' && d.fatturaRif ? ` · fattura ${esc(d.fatturaRif)}` : ''}</span><span class="mc">${d.soloPrezzi ? '<span class="chip">Solo storico prezzi</span>' : ''}${noPrice ? '<span class="chip amb">Prezzi da inserire</span>' : ''}</span></span><span class="s"><span class="q">${EUR(docTot(d))}</span></span></button>`;
+  return rigaAz('doc', d.id, 'open-doc', `${av(DOCAB[d.tipo] || 'DOC', noPrice ? 'amb' : '')}<span class="m"><b>${esc(docName(d))}</b><span>${esc(fornName(d.fornitoreId) || (d.tipo === 'inventario' ? 'Merce già in magazzino' : 'Fornitore non indicato'))} · ${n === 1 ? '1 riga' : `${n} righe`}${att ? ` · ${att === 1 ? '1 allegato' : `${att} allegati`}` : ''}${d.tipo === 'ddt' && d.fatturaRif ? ` · fattura ${esc(d.fatturaRif)}` : ''}</span><span class="mc">${d.soloPrezzi ? '<span class="chip">Solo storico prezzi</span>' : ''}${noPrice ? '<span class="chip amb">Prezzi da inserire</span>' : ''}</span></span><span class="s"><span class="q">${EUR(docTot(d))}</span></span>`, docName(d));
 }
-const ricRow = r => `<button type="button" class="row" data-act="open-ric" data-id="${esc(r.id)}">${av(esc(r.sigla || autoSigla(r.nome)), 'pri')}<span class="m"><b>${esc(r.nome)}</b><span>${esc(r.categoria || 'Senza categoria')}${r.semilavorato ? ' · semilavorato' : ''}${r.archiviato ? ' · archiviata' : ''}</span></span></button>`;
+const ricRow = r => rigaAz('ric', r.id, 'open-ric', `${av(esc(r.sigla || autoSigla(r.nome)), 'pri')}<span class="m"><b>${esc(r.nome)}</b><span>${esc(r.categoria || 'Senza categoria')}${r.semilavorato ? ' · semilavorato' : ''}${r.archiviato ? ' · archiviata' : ''}</span></span>`, r.nome);
 function fornRow(f) {
   const mine = [...S.data.documenti.values()].filter(d => d.fornitoreId === f.id), last = mine.map(d => d.data).sort().pop(), tot = mine.reduce((t, d) => t + docTot(d), 0);
-  return `<button type="button" class="row" data-act="open-forn" data-id="${esc(f.id)}">${av(initials(f.nome))}<span class="m"><b>${esc(f.nome)}</b><span>${mine.length === 1 ? '1 documento' : `${mine.length} documenti`}${last ? ' · ultimo ' + fmtD(last) : ''}${f.note ? ' · ' + esc(f.note) : ''}</span></span><span class="s"><span class="q">${EUR(tot)}</span></span></button>`;
+  return rigaAz('forn', f.id, 'open-forn', `${av(initials(f.nome))}<span class="m"><b>${esc(f.nome)}</b><span>${mine.length === 1 ? '1 documento' : `${mine.length} documenti`}${last ? ' · ultimo ' + fmtD(last) : ''}${f.note ? ' · ' + esc(f.note) : ''}</span></span><span class="s"><span class="q">${EUR(tot)}</span></span>`, f.nome);
 }
 function vAcquisti() {
   const docs = [...S.data.documenti.values()].sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || (b.creato || 0) - (a.creato || 0));
@@ -532,7 +540,23 @@ function vImpostazioni() {
   return `<section id="v-impostazioni"><div class="ph"><div><h1>Impostazioni</h1><p>${esc(impDove())}</p></div></div>
     ${attivaBox()}
     <nav class="list setidx" aria-label="Sezioni delle impostazioni">${righe}</nav>
-    <div class="setgrp setabout"><div class="about"><span class="logo">${LOGO}</span><span><b>Barista Flow</b><br>Schede tecniche, lotti, scadenze, giacenze e prezzi.</span></div></div></section>`;
+    ${aiutoBox()}</section>`;
+}
+/* Aiuto, in fondo alle Impostazioni: il contatto dell'assistenza scritto nella console (BF Admin), con il numero da
+   chiamare e la mail se ci sono, e la mail di Barista Flow; la mail parte già con il nome del bar e la versione dell'app */
+const BF_MAIL = 'barista.flow.io@gmail.com';
+function aiutoBox() {
+  const ct = String(servCache()?.contatto || '').trim(), tel = (ct.match(/\+?\d[\d .\/-]{5,}\d/) || [''])[0], mail = (ct.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/) || [''])[0];
+  const c = cfg(), ver = appVersione();
+  const scrivi = a => `mailto:${a}?subject=${encodeURIComponent(`Barista Flow: aiuto${c.nome ? ' per ' + c.nome : ''}`)}&body=${encodeURIComponent(`\n\n—\n${c.nome ? 'Bar: ' + c.nome + '\n' : ''}${ver ? 'Versione dell’app: ' + ver : ''}`)}`;
+  const riga = (href, ic, t, s) => href ? `<a class="row" href="${esc(href)}">${av(ic, 'tint')}<span class="m"><b>${t}</b><span>${esc(s)}</span></span></a>` : `<div class="row">${av(ic, 'tint')}<span class="m"><b>${t}</b><span>${esc(s)}</span></span></div>`;
+  const righe = [
+    ct ? riga(tel ? `tel:${tel.replace(/[^\d+]/g, '')}` : '', IC.phone, tel ? 'Chiama l’assistenza' : 'Assistenza', (mail && ct.split(/\s*[·|;,]\s*/).filter(x => x && x !== mail).join(' · ')) || ct) : '',
+    mail && mail.toLowerCase() !== BF_MAIL ? riga(scrivi(mail), IC.mail, 'Scrivi all’assistenza', mail) : '',
+    riga(scrivi(BF_MAIL), IC.mail, 'Scrivi a Barista Flow', BF_MAIL),
+  ].join('');
+  return `<div class="setgrp setaiuto"><h2>Aiuto</h2><div class="list">${righe}</div>
+    <p class="about"><span class="logo">${LOGO}</span><span><b>Barista Flow</b>${ver ? ` · versione ${esc(ver)}` : ''}<br>Schede tecniche, lotti, scadenze, giacenze e prezzi.</span></p></div>`;
 }
 // Il tuo bar: nome, indirizzo e partita IVA, vendite, avvisi e calcoli; si salvano insieme
 function impBar() {

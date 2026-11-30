@@ -131,6 +131,11 @@ function cercaDipingi() {
   const o = stack.find(x => x.isSearch); if (!o) return;
   const b = $('.sh-body', o.el), y = b.scrollTop; paintSheet(o); b.scrollTop = y;
 }
+/* i dati sono cambiati (per esempio una cosa eliminata dal menu ⋮): la ricerca aperta aggiorna i risultati, il campo resta com'è */
+function cercaAggiorna() {
+  const o = stack.find(x => x.isSearch), r = o && $('.sres', o.el); if (!r) return;
+  const h = cercaRisultati(); if (o._sres !== h) { o._sres = h; r.innerHTML = h; }
+}
 function cercaImposta(ch) { Object.assign(CERCA, ch, {n: PAG}); const o = stack.find(x => x.isSearch); if (o) { $('.sh-body', o.el).scrollTop = 0; paintSheet(o); } }
 
 /* carosello delle etichette */

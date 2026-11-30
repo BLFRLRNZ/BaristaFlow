@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="38690a5fe49f">
+<meta name="barista-versione" content="5cf0258492fb">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -114,7 +114,7 @@ main{display:block;padding:6px 16px calc(124px + env(safe-area-inset-bottom));ma
   .app{display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100dvh}
   .tabs{position:sticky;top:0;grid-row:1/3;grid-column:1;height:100dvh;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:22px 16px 18px;background:var(--side);color:var(--side-ink);border-top:0;border-right:1px solid light-dark(transparent,var(--line));backdrop-filter:none;-webkit-backdrop-filter:none}
   .tabs .side-brand{display:flex;align-items:center;gap:12px;margin:0 6px 26px}
-  .tabs .side-brand .tb-names b{font-size:19px}
+  .tabs .side-brand .tb-names b{font-size:19px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-wrap:balance}
   .tabs .side-brand .tb-names small{color:var(--side-ink2)}
   .tabs .newbtn{display:flex;margin:0 0 18px;justify-content:flex-start}
   .tabs .btn.newbtn{background:var(--champ);color:#13241e}
@@ -294,6 +294,31 @@ button.row::after{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 0;bor
 .row .mc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .row .mc:empty{display:none}
 .row.has-act{padding:0 14px 0 0;cursor:default}
+/* righe con le azioni: ⋮ a sinistra; sul telefono la riga trascinata a sinistra mostra Modifica ed Elimina */
+.row.az{display:block;padding:0;overflow:hidden;touch-action:pan-y;cursor:default}
+.az-fronte{position:relative;z-index:1;display:flex;align-items:stretch;background:var(--surf);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.row.az:hover .az-fronte{background:color-mix(in srgb,var(--ink) 2.5%,var(--surf))}
+.az-piu{flex:none;display:grid;place-items:center;width:40px;margin:0;padding:0 0 0 6px;border:0;background:none;color:var(--ink3);cursor:pointer;-webkit-appearance:none;appearance:none}
+.az-piu svg.i{width:20px;height:20px}
+.az-piu:hover{color:var(--ink)}
+.az-piu:focus-visible,.row.az .row-main:focus-visible{outline-offset:-3px}
+.row.az .row-main{padding:12px 16px 12px 2px}
+.row.az .row-main::after{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 0;border-top:1.5px solid var(--ink3);border-right:1.5px solid var(--ink3);transform:rotate(45deg)}
+.row+.row.az::before{content:none}
+.row+.row.az .az-fronte::before{content:"";position:absolute;top:0;right:0;left:94px;border-top:1px solid var(--line)}
+.az-dietro{position:absolute;top:0;right:0;bottom:0;display:flex}
+.az-b{display:grid;place-content:center;justify-items:center;gap:5px;width:84px;margin:0;padding:0 6px;border:0;background:var(--pri);color:var(--onpri);font:600 13px/1.2 var(--f);cursor:pointer;-webkit-appearance:none;appearance:none}
+.az-b.dan{background:var(--red);color:var(--surf)}
+.az-b svg.i{width:21px;height:21px}
+.az-b:focus-visible{outline-offset:-4px;outline-color:currentColor}
+.az-menu .row{min-height:56px}
+.az-menu .row::after{content:none}
+.az-menu .row.dan .m b{color:var(--red)}
+.rc-w{position:relative;display:grid}
+.rc-w .rc-h{padding-right:34px}
+.rc-piu{position:absolute;top:10px;right:6px;width:40px;height:40px;padding:0;border-radius:12px}
+.rc-piu:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+@media (prefers-reduced-motion:reduce){.az-fronte{transition:none}}
 .row-main{flex:1;display:flex;align-items:center;gap:14px;min-width:0;min-height:66px;padding:12px 0 12px 16px;border:0;background:none;text-align:left;color:inherit;cursor:pointer}
 .q{font-weight:600;font-size:15.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .q small{font-weight:500;color:var(--ink2);font-size:13px}
@@ -522,6 +547,8 @@ a.row:hover{background:color-mix(in srgb,var(--ink) 2.5%,transparent)}
 .setlead{margin:-8px 4px 20px;max-width:62ch;font-size:15px;line-height:1.5}
 .setsub{margin:30px 4px 12px;font:600 17px/1.3 var(--f);letter-spacing:-.01em;color:var(--ink)}
 .setabout{margin-top:8px}
+.setaiuto{margin-top:8px}
+.setaiuto .about{margin:14px 4px 0}
 @media(min-width:960px){#v-impostazioni{max-width:760px}}
 .setgrp>h2{margin:0 4px 10px;font:550 13.5px/1.3 var(--f);color:var(--ink2)}
 .setgrp .card{padding:16px}
@@ -742,7 +769,7 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 <body class="nodl">
 <div class="app">
   <header class="topbar" id="topbar">
-    <div class="tb-brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0"/><path d="M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="#d4b47c"/></svg></span><span class="tb-names"><b>Barista Flow</b><small id="bizName">Banco e laboratorio</small></span></div>
+    <div class="tb-brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0"/><path d="M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="#d4b47c"/></svg></span><span class="tb-names"><b id="bizName">Barista Flow</b><small id="bizSub">Banco e laboratorio</small></span></div>
     <div class="tb-title" id="tbTitle" aria-hidden="true"></div>
     <button type="button" class="searchbox" data-act="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>Cerca lotti, prodotti, fatture…<kbd>/</kbd></button>
     <span class="sync" id="sync" role="status"></span>
@@ -751,7 +778,7 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
     <a class="iconbtn" href="#impostazioni" id="cfgLink" aria-label="Impostazioni"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></a>
   </header>
   <nav class="tabs" id="tabs" aria-label="Sezioni">
-    <div class="side-brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0"/><path d="M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="#d4b47c"/></svg></span><span class="tb-names"><b>Barista Flow</b><small id="bizName2">Banco e laboratorio</small></span></div>
+    <div class="side-brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0"/><path d="M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="#d4b47c"/></svg></span><span class="tb-names"><b id="bizName2">Barista Flow</b><small id="bizSub2">Banco e laboratorio</small></span></div>
     <button type="button" class="btn pri newbtn w" data-act="quick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuova registrazione</button>
     <a href="#oggi" data-tab="oggi"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-3.5v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg></span><span>Oggi</span></a>
     <a href="#banco" data-tab="banco" class="side-nav"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5h17M5 12.5V20h14v-7.5M5 16.2h14"/><path d="M8.6 5.8h5.6v1.7a2.8 2.8 0 0 1-5.6 0z"/><path d="M14.2 6.4h.9a1.2 1.2 0 0 1 0 2.4h-1.1"/></svg></span><span>Banco</span></a>
@@ -805,6 +832,10 @@ const IC = {
   bag: svg('<path d="M5 8h14l-1 12.5H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>'),
   wheat: svg('<path d="M12 21V9"/><path d="M12 13c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4zM12 13c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4zM12 9c-2 0-3.2-1.2-3.2-3.2C10.8 5.8 12 7 12 9zM12 9c2 0 3.2-1.2 3.2-3.2C13.2 5.8 12 7 12 9z"/>'),
   check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  phone: svg('<path d="M7 3.5h2.6l1.6 4.2-2.1 1.5a11.5 11.5 0 0 0 5.7 5.7l1.5-2.1 4.2 1.6V17a2 2 0 0 1-2 2A15.5 15.5 0 0 1 5 5.5a2 2 0 0 1 2-2z"/>'),
+  dots: svg('<circle cx="12" cy="5.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.6" fill="currentColor" stroke="none"/>'),
+  pen: svg('<path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z"/><path d="m13 7 4 4"/>'),
+  arch: svg('<rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>'),
   trash: svg('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>'),
   sell: svg('<path d="M4 7h16l-1.5 10.5h-13z"/><path d="M9 11v3M15 11v3"/>'),
   info: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.2"/>'),
@@ -1503,7 +1534,7 @@ const perU = u => u === 'pz' ? 'al pezzo' : u === 'l' ? 'al litro' : 'al kg';
 let raf = 0;
 function bump() { S.ver++; schedule(); notifSoon(); }
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
-function paint() { servApplica(true); renderChrome(); renderMain(); refreshSheets(); }   // prima, se l'attivazione serve o non serve più
+function paint() { servApplica(true); renderChrome(); renderMain(); refreshSheets(); cercaAggiorna(); }   // prima, se l'attivazione serve o non serve più
 const VIEWS = {oggi: vOggi, banco: vBanco, produzione: vProduzione, schede: vSchede, magazzino: vMagazzino, acquisti: vAcquisti, prezzi: vPrezzi, fornitori: vFornitori, impostazioni: vImpostazioni, haccp: vHaccp};
 const TITOLI = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: "Prezzi d'acquisto", fornitori: 'Fornitori', impostazioni: 'Impostazioni', haccp: 'Registro HACCP'};
 const TAB = {schede: 'produzione', prezzi: 'acquisti', fornitori: 'acquisti'};
@@ -1521,8 +1552,9 @@ function renderChrome() {
   $('#tabs a[data-tab=banco]').hidden = !vendite();
   $('#tabs a[data-tab=haccp]').hidden = !hc; $('#tabs').classList.toggle('t5', hc);   // cinque sezioni: sul telefono il + si stacca dalla barra
   const cl = $('#cfgLink'); if (tab === 'impostazioni') cl.setAttribute('aria-current', 'page'); else cl.removeAttribute('aria-current');
-  const sub = cfg().nome || 'Banco e laboratorio';
-  $('#bizName').textContent = sub; $('#bizName2').textContent = sub;
+  // in alto il nome del bar e, sotto, la partita IVA (o l'indirizzo); finché il bar non ha un nome, Barista Flow
+  const c = cfg(), nome = String(c.nome || '').trim(), sotto = !nome ? 'Banco e laboratorio' : c.piva ? `P.IVA ${c.piva}` : String(c.indirizzo || '').trim() || 'Barista Flow';
+  for (const [n, s] of [['#bizName', '#bizSub'], ['#bizName2', '#bizSub2']]) { $(n).textContent = nome || 'Barista Flow'; $(s).textContent = sotto; }
   $('#tbTitle').textContent = r === 'impostazioni' && setSez() ? SEZ_SET[setSez()][0] : TITOLI[r];
   const sy = $('#sync'); let t = '', w = false;
   if (S.mode === 'local') {
@@ -1622,6 +1654,12 @@ function labelCard(l) {
     <span class="lab-body"><span class="lab-name">${esc(lotName(l))}</span><span class="lab-lot">${esc(p.lotto)}</span>
     <span class="lab-grid"><span><small>Prodotto</small><b>${fmtDs(p.data)}</b></span><span><small>${p.tipoScadenza === 'entro' ? 'Scade' : 'Pref. entro'}</small><b>${fmtDs(l.scad)}</b></span><span><small>${l.vetrina ? 'Prodotti' : 'Residuo'}</small><b>${fmtQ(l.vetrina ? l.qta : l.res, u)}</b></span></span></span></button>`;
 }
+/* una riga con le sue azioni: ⋮ a sinistra apre il menu (Modifica, Archivia, Elimina…); sul telefono la riga
+   trascinata a sinistra mostra Modifica ed Elimina. In sola lettura resta una riga semplice. */
+function rigaAz(k, id, act, inner, nome) {
+  if (S.ro) return `<button type="button" class="row" data-act="${act}" data-id="${esc(id)}">${inner}</button>`;
+  return `<div class="row az" data-az="${k}" data-id="${esc(id)}"><span class="az-fronte"><button type="button" class="az-piu" data-act="azioni" data-k="${k}" data-id="${esc(id)}" aria-label="Azioni per ${esc(nome)}" title="Azioni">${IC.dots}</button><button type="button" class="row-main" data-act="${act}" data-id="${esc(id)}">${inner}</button></span></div>`;
+}
 function lotInner(l) {
   const s = st(l);
   const sub = l.kind === 'prod' ? `Lotto ${l.p.lotto} · prodotto il ${fmtD(l.data)}` : `${l.lottoF ? 'Lotto ' + l.lottoF + ' · ' : ''}${docName(l.doc)}`;
@@ -1635,9 +1673,9 @@ function lotRow(l, action) {
 }
 function prodRow(l) {
   const s = st(l), u = lotUnit(l);
-  return `<button type="button" class="row" data-act="open-lotto" data-id="${esc(l.key)}">${av(sigOf(l), s.c)}
+  return rigaAz('prod', l.key, 'open-lotto', `${av(sigOf(l), s.c)}
     <span class="m"><b>${esc(lotName(l))}</b><span>${esc(l.p.lotto)} · ${fmtD(l.data)}${l.p.operatore ? ' · ' + esc(l.p.operatore) : ''}</span><span class="mc"><span class="chip ${s.c}">${esc(s.t)}</span></span></span>
-    <span class="s"><span class="q">${fmtQ(l.vetrina ? l.qta : l.res, u)}</span><small class="muted">${l.vetrina ? 'prodotti' : 'su ' + fmtQ(l.qta, u)}</small></span></button>`;
+    <span class="s"><span class="q">${fmtQ(l.vetrina ? l.qta : l.res, u)}</span><small class="muted">${l.vetrina ? 'prodotti' : 'su ' + fmtQ(l.qta, u)}</small></span>`, `${lotName(l)}, lotto ${l.p.lotto}`);
 }
 function underRow(a) {
   const s = artStock(a.id);
@@ -1765,11 +1803,12 @@ function vProduzione() {
 function ricCard(r) {
   const al = algSort([...recAllergensOf(r, [r.id])]);
   const c = recCostOf(r, [r.id]), rq = +r.resaQta, s = ricStock(r.id), u = unitOk(r.resaUnita);
-  return `<button type="button" class="rc" data-act="open-ric" data-id="${esc(r.id)}">
+  const card = `<button type="button" class="rc" data-act="open-ric" data-id="${esc(r.id)}">
     <span class="rc-h"><b>${esc(r.nome)}</b><span class="chip">${esc(r.sigla || '')}</span></span>
     <span class="rc-m">${esc(r.categoria || 'Senza categoria')}${r.semilavorato ? ' · semilavorato' : ''} · resa ${fmtQ(rq, u)} · ${esc(shelfTxt(r))}</span>
     ${algChips(al, [])}
     <span class="rc-f"><span>Costo ${rq > 0 && !c.miss.length ? EUR(c.tot / rq) : '—'} ${u === 'pz' ? 'al pezzo' : 'al ' + u}</span><span>${vendite() || r.semilavorato ? `In giacenza ${fmtQ(s.usable, u)}` : s.n ? `In vetrina: ${s.n === 1 ? '1 lotto' : s.n + ' lotti'}` : 'Niente in vetrina'}</span></span></button>`;
+  return S.ro ? card : `<div class="rc-w">${card}<button type="button" class="az-piu rc-piu" data-act="azioni" data-k="ric" data-id="${esc(r.id)}" aria-label="Azioni per ${esc(r.nome)}" title="Azioni">${IC.dots}</button></div>`;
 }
 function vSchede() {
   let rs = [...S.data.ricette.values()].filter(r => !!r.archiviato === UI.schArch);
@@ -1796,9 +1835,9 @@ function vMagazzino() {
 function artRow(a) {
   if (soloAcquisti(a)) {
     const cost = drv().lastCost.get(a.id);
-    return `<button type="button" class="row" data-act="open-art" data-id="${esc(a.id)}">${av(catIc(a.categoria))}
+    return rigaAz('art', a.id, 'open-art', `${av(catIc(a.categoria))}
       <span class="m"><b>${esc(a.nome)}</b><span>${esc(CAT.rivendita)} · solo acquisti e prezzi</span></span>
-      <span class="s">${cost != null ? `<span class="q">${EUR(cost)}</span><small class="muted">${perU(a.unita)}</small>` : ''}</span></button>`;
+      <span class="s">${cost != null ? `<span class="q">${EUR(cost)}</span><small class="muted">${perU(a.unita)}</small>` : ''}</span>`, a.nome);
   }
   const s = artStock(a.id), chips = [];
   let tone = '';
@@ -1809,9 +1848,9 @@ function artRow(a) {
     else chips.push(`<span class="chip">Scade il ${fmtDs(s.next)}</span>`);
   }
   if (+a.scortaMin > 0 && s.usable < +a.scortaMin) { chips.push(`<span class="chip amb">Sotto scorta</span>`); tone ||= 'amb'; }
-  return `<button type="button" class="row" data-act="open-art" data-id="${esc(a.id)}">${av(catIc(a.categoria), tone)}
+  return rigaAz('art', a.id, 'open-art', `${av(catIc(a.categoria), tone)}
     <span class="m"><b>${esc(a.nome)}</b><span>${esc(CAT[a.categoria] || CAT.materia)} · ${s.n === 1 ? '1 lotto' : `${s.n} lotti`} in giacenza</span><span class="mc">${chips.join('')}</span></span>
-    <span class="s"><span class="q">${fmtQ(s.usable, a.unita)}</span></span></button>`;
+    <span class="s"><span class="q">${fmtQ(s.usable, a.unita)}</span></span>`, a.nome);
 }
 function magAcq() {
   let arts = [...S.data.articoli.values()].filter(a => !a.archiviato);
@@ -1837,12 +1876,12 @@ const DOCAB = {fattura: 'FT', ddt: 'DDT', scontrino: 'SC', inventario: 'INV'};
 function docRow(d) {
   const n = (d.righe || []).length, att = (d.allegati || []).length;
   const noPrice = d.tipo !== 'inventario' && (d.righe || []).some(r => r.importo == null || r.importo === '');
-  return `<button type="button" class="row" data-act="open-doc" data-id="${esc(d.id)}">${av(DOCAB[d.tipo] || 'DOC', noPrice ? 'amb' : '')}<span class="m"><b>${esc(docName(d))}</b><span>${esc(fornName(d.fornitoreId) || (d.tipo === 'inventario' ? 'Merce già in magazzino' : 'Fornitore non indicato'))} · ${n === 1 ? '1 riga' : `${n} righe`}${att ? ` · ${att === 1 ? '1 allegato' : `${att} allegati`}` : ''}${d.tipo === 'ddt' && d.fatturaRif ? ` · fattura ${esc(d.fatturaRif)}` : ''}</span><span class="mc">${d.soloPrezzi ? '<span class="chip">Solo storico prezzi</span>' : ''}${noPrice ? '<span class="chip amb">Prezzi da inserire</span>' : ''}</span></span><span class="s"><span class="q">${EUR(docTot(d))}</span></span></button>`;
+  return rigaAz('doc', d.id, 'open-doc', `${av(DOCAB[d.tipo] || 'DOC', noPrice ? 'amb' : '')}<span class="m"><b>${esc(docName(d))}</b><span>${esc(fornName(d.fornitoreId) || (d.tipo === 'inventario' ? 'Merce già in magazzino' : 'Fornitore non indicato'))} · ${n === 1 ? '1 riga' : `${n} righe`}${att ? ` · ${att === 1 ? '1 allegato' : `${att} allegati`}` : ''}${d.tipo === 'ddt' && d.fatturaRif ? ` · fattura ${esc(d.fatturaRif)}` : ''}</span><span class="mc">${d.soloPrezzi ? '<span class="chip">Solo storico prezzi</span>' : ''}${noPrice ? '<span class="chip amb">Prezzi da inserire</span>' : ''}</span></span><span class="s"><span class="q">${EUR(docTot(d))}</span></span>`, docName(d));
 }
-const ricRow = r => `<button type="button" class="row" data-act="open-ric" data-id="${esc(r.id)}">${av(esc(r.sigla || autoSigla(r.nome)), 'pri')}<span class="m"><b>${esc(r.nome)}</b><span>${esc(r.categoria || 'Senza categoria')}${r.semilavorato ? ' · semilavorato' : ''}${r.archiviato ? ' · archiviata' : ''}</span></span></button>`;
+const ricRow = r => rigaAz('ric', r.id, 'open-ric', `${av(esc(r.sigla || autoSigla(r.nome)), 'pri')}<span class="m"><b>${esc(r.nome)}</b><span>${esc(r.categoria || 'Senza categoria')}${r.semilavorato ? ' · semilavorato' : ''}${r.archiviato ? ' · archiviata' : ''}</span></span>`, r.nome);
 function fornRow(f) {
   const mine = [...S.data.documenti.values()].filter(d => d.fornitoreId === f.id), last = mine.map(d => d.data).sort().pop(), tot = mine.reduce((t, d) => t + docTot(d), 0);
-  return `<button type="button" class="row" data-act="open-forn" data-id="${esc(f.id)}">${av(initials(f.nome))}<span class="m"><b>${esc(f.nome)}</b><span>${mine.length === 1 ? '1 documento' : `${mine.length} documenti`}${last ? ' · ultimo ' + fmtD(last) : ''}${f.note ? ' · ' + esc(f.note) : ''}</span></span><span class="s"><span class="q">${EUR(tot)}</span></span></button>`;
+  return rigaAz('forn', f.id, 'open-forn', `${av(initials(f.nome))}<span class="m"><b>${esc(f.nome)}</b><span>${mine.length === 1 ? '1 documento' : `${mine.length} documenti`}${last ? ' · ultimo ' + fmtD(last) : ''}${f.note ? ' · ' + esc(f.note) : ''}</span></span><span class="s"><span class="q">${EUR(tot)}</span></span>`, f.nome);
 }
 function vAcquisti() {
   const docs = [...S.data.documenti.values()].sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || (b.creato || 0) - (a.creato || 0));
@@ -2033,7 +2072,23 @@ function vImpostazioni() {
   return `<section id="v-impostazioni"><div class="ph"><div><h1>Impostazioni</h1><p>${esc(impDove())}</p></div></div>
     ${attivaBox()}
     <nav class="list setidx" aria-label="Sezioni delle impostazioni">${righe}</nav>
-    <div class="setgrp setabout"><div class="about"><span class="logo">${LOGO}</span><span><b>Barista Flow</b><br>Schede tecniche, lotti, scadenze, giacenze e prezzi.</span></div></div></section>`;
+    ${aiutoBox()}</section>`;
+}
+/* Aiuto, in fondo alle Impostazioni: il contatto dell'assistenza scritto nella console (BF Admin), con il numero da
+   chiamare e la mail se ci sono, e la mail di Barista Flow; la mail parte già con il nome del bar e la versione dell'app */
+const BF_MAIL = 'barista.flow.io@gmail.com';
+function aiutoBox() {
+  const ct = String(servCache()?.contatto || '').trim(), tel = (ct.match(/\+?\d[\d .\/-]{5,}\d/) || [''])[0], mail = (ct.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/) || [''])[0];
+  const c = cfg(), ver = appVersione();
+  const scrivi = a => `mailto:${a}?subject=${encodeURIComponent(`Barista Flow: aiuto${c.nome ? ' per ' + c.nome : ''}`)}&body=${encodeURIComponent(`\n\n—\n${c.nome ? 'Bar: ' + c.nome + '\n' : ''}${ver ? 'Versione dell’app: ' + ver : ''}`)}`;
+  const riga = (href, ic, t, s) => href ? `<a class="row" href="${esc(href)}">${av(ic, 'tint')}<span class="m"><b>${t}</b><span>${esc(s)}</span></span></a>` : `<div class="row">${av(ic, 'tint')}<span class="m"><b>${t}</b><span>${esc(s)}</span></span></div>`;
+  const righe = [
+    ct ? riga(tel ? `tel:${tel.replace(/[^\d+]/g, '')}` : '', IC.phone, tel ? 'Chiama l’assistenza' : 'Assistenza', (mail && ct.split(/\s*[·|;,]\s*/).filter(x => x && x !== mail).join(' · ')) || ct) : '',
+    mail && mail.toLowerCase() !== BF_MAIL ? riga(scrivi(mail), IC.mail, 'Scrivi all’assistenza', mail) : '',
+    riga(scrivi(BF_MAIL), IC.mail, 'Scrivi a Barista Flow', BF_MAIL),
+  ].join('');
+  return `<div class="setgrp setaiuto"><h2>Aiuto</h2><div class="list">${righe}</div>
+    <p class="about"><span class="logo">${LOGO}</span><span><b>Barista Flow</b>${ver ? ` · versione ${esc(ver)}` : ''}<br>Schede tecniche, lotti, scadenze, giacenze e prezzi.</span></p></div>`;
 }
 // Il tuo bar: nome, indirizzo e partita IVA, vendite, avvisi e calcoli; si salvano insieme
 function impBar() {
@@ -2252,7 +2307,7 @@ function fwdTree(l, depth = 0) {
 
 /* ---------- dettaglio lotto di produzione (tracciabilità) ---------- */
 function sheetLotto(id) {
-  openSheet({live: true, title: () => { const p = S.data.produzioni.get(id); return p ? `Lotto ${p.lotto}` : 'Lotto'; }, body: () => lottoBody(id), foot: () => lottoFoot(id)});
+  openSheet({live: true, cosa: 'prod:' + id, title: () => { const p = S.data.produzioni.get(id); return p ? `Lotto ${p.lotto}` : 'Lotto'; }, body: () => lottoBody(id), foot: () => lottoFoot(id)});
 }
 function lottoBody(id) {
   const l = drv().prod.get(id); if (!l) return empty('Questo lotto non esiste più.');
@@ -2307,7 +2362,7 @@ function acqFoot(key) {
 
 /* ---------- dettaglio articolo ---------- */
 function sheetArticolo(id) {
-  openSheet({live: true, title: () => S.data.articoli.get(id)?.nome || 'Articolo', body: () => artBody(id), foot: () => artFoot(id)});
+  openSheet({live: true, cosa: 'art:' + id, title: () => S.data.articoli.get(id)?.nome || 'Articolo', body: () => artBody(id), foot: () => artFoot(id)});
 }
 function artBody(id) {
   const a = S.data.articoli.get(id); if (!a) return empty('Questo articolo non esiste più.');
@@ -2483,7 +2538,7 @@ function wireFig(fig) {
 
 /* ---------- dettaglio scheda tecnica ---------- */
 function sheetScheda(id) {
-  openSheet({live: true, title: () => S.data.ricette.get(id)?.nome || 'Scheda tecnica', body: () => schedaBody(id), foot: () => schedaFoot(id)});
+  openSheet({live: true, cosa: 'ric:' + id, title: () => S.data.ricette.get(id)?.nome || 'Scheda tecnica', body: () => schedaBody(id), foot: () => schedaFoot(id)});
 }
 function schedaBody(id) {
   const r = S.data.ricette.get(id); if (!r) return empty('Questa scheda non esiste più.');
@@ -2517,7 +2572,7 @@ function schedaFoot(id) {
 
 /* ---------- dettaglio documento d'acquisto ---------- */
 function sheetDocumento(id) {
-  openSheet({live: true, title: () => { const d = S.data.documenti.get(id); return d ? docName(d) : 'Documento'; }, body: () => docBody(id), foot: () => docFoot(id)});
+  openSheet({live: true, cosa: 'doc:' + id, title: () => { const d = S.data.documenti.get(id); return d ? docName(d) : 'Documento'; }, body: () => docBody(id), foot: () => docFoot(id)});
 }
 function docBody(id) {
   const d = S.data.documenti.get(id); if (!d) return empty('Questo documento non esiste più.');
@@ -2679,7 +2734,7 @@ function formFornitore(id, onSaved) {
   const ex = id ? S.data.fornitori.get(id) : null;
   const st = {nome: ex?.nome || '', piva: ex?.piva || '', telefono: ex?.telefono || '', email: ex?.email || '', note: ex?.note || ''};
   const docs = ex ? [...S.data.documenti.values()].filter(d => d.fornitoreId === id).sort((a, b) => String(b.data).localeCompare(String(a.data))) : [];
-  openSheet({form: true, st, title: ex ? ex.nome || 'Fornitore' : 'Nuovo fornitore',
+  openSheet({form: true, st, cosa: ex ? 'forn:' + id : '', title: ex ? ex.nome || 'Fornitore' : 'Nuovo fornitore',
     body: () => `<label class="fld"><span>Ragione sociale</span><input type="text" data-k="nome" value="${esc(st.nome)}" placeholder="Es. Molino del Borgo" autocomplete="off" ${S.ro ? 'disabled' : ''}></label>
       <div class="g2"><label class="fld"><span>Partita IVA</span><input type="text" data-k="piva" value="${esc(st.piva)}" inputmode="numeric" autocomplete="off" ${S.ro ? 'disabled' : ''}></label>
       <label class="fld"><span>Telefono</span><input type="text" data-k="telefono" value="${esc(st.telefono)}" inputmode="tel" autocomplete="off" ${S.ro ? 'disabled' : ''}></label></div>
@@ -3247,6 +3302,11 @@ function sheetSearch() {
 function cercaDipingi() {
   const o = stack.find(x => x.isSearch); if (!o) return;
   const b = $('.sh-body', o.el), y = b.scrollTop; paintSheet(o); b.scrollTop = y;
+}
+/* i dati sono cambiati (per esempio una cosa eliminata dal menu ⋮): la ricerca aperta aggiorna i risultati, il campo resta com'è */
+function cercaAggiorna() {
+  const o = stack.find(x => x.isSearch), r = o && $('.sres', o.el); if (!r) return;
+  const h = cercaRisultati(); if (o._sres !== h) { o._sres = h; r.innerHTML = h; }
 }
 function cercaImposta(ch) { Object.assign(CERCA, ch, {n: PAG}); const o = stack.find(x => x.isSearch); if (o) { $('.sh-body', o.el).scrollTop = 0; paintSheet(o); } }
 
@@ -6961,60 +7021,67 @@ const ACT = {
     if (await del('movimenti', b.dataset.id)) toast('Movimento eliminato');
   },
   'edit-prod': b => { if (guard()) formEditProd(b.dataset.id); },
+  azioni: b => apriAzioni(b.dataset.k, b.dataset.id),
   'del-prod': async b => {
     if (!guard()) return;
     const l = drv().prod.get(b.dataset.id); if (!l) return;
-    if (l.used.length) { toast(`Questo lotto è ingrediente di ${l.used.length === 1 ? 'un altro lotto' : l.used.length + ' lotti'}: elimina prima quelli.`, true); return; }
+    if (l.used.length) { await nonSi(`Il lotto ${l.p.lotto} è ingrediente di ${l.used.length === 1 ? 'un altro lotto' : l.used.length + ' lotti'}: per eliminarlo elimina prima ${l.used.length === 1 ? 'quello' : 'quelli'}.`); return; }
     if (!(await ask(`Elimino il lotto ${l.p.lotto}? Gli ingredienti usati tornano disponibili in magazzino.`, 'Elimina lotto', true))) return;
     for (const m of l.mov) await del('movimenti', m.id, true);
-    if (await del('produzioni', l.key)) { if (top()?.live) closeSheet(); toast(`Lotto ${l.p.lotto} eliminato`); }
+    if (await del('produzioni', l.key)) { chiudiSe('prod:' + l.key); toast(`Lotto ${l.p.lotto} eliminato`); }
   },
   'edit-ric': b => { if (guard()) formRicetta(b.dataset.id); },
   'dup-ric': b => { if (guard()) formRicetta(null, b.dataset.id); },
-  'arch-ric': async b => {
-    if (!guard()) return;
-    const r = S.data.ricette.get(b.dataset.id); if (!r) return;
-    if (await put('ricette', r.id, {...strip(r), archiviato: !r.archiviato})) toast(r.archiviato ? 'Scheda ripristinata' : 'Scheda archiviata: non compare più tra i prodotti da produrre');
-  },
+  'arch-ric': async b => { if (!guard()) return; const r = S.data.ricette.get(b.dataset.id); if (r) await archivia('ric', r); },
   'del-ric': async b => {
     if (!guard()) return;
     const r = S.data.ricette.get(b.dataset.id); if (!r) return;
     const prods = (drv().ricLots.get(r.id) || []).length, users = [...S.data.ricette.values()].filter(x => x.id !== r.id && (x.ingredienti || []).some(g => g.tipo === 'ric' && g.refId === r.id));
-    if (prods || users.length) { toast(prods ? 'Ci sono lotti prodotti con questa scheda: puoi archiviarla, non eliminarla.' : `È ingrediente di ${users.map(x => x.nome).join(', ')}: puoi archiviarla.`, true); return; }
-    if (!(await ask(`Elimino la scheda «${r.nome}»?`, 'Elimina scheda', true))) return;
-    if (await del('ricette', r.id)) { if (top()?.live) closeSheet(); toast('Scheda eliminata'); }
+    const arch = !r.archiviato, n = `«${r.nome}»`;
+    const no = users.length ? `${n} è ingrediente di ${nomiE(users.map(x => `«${x.nome}»`))}: per eliminarla toglila prima da ${users.length === 1 ? 'quella scheda' : 'quelle schede'}${arch ? ', oppure archiviala' : ''}.`
+      : prods ? `Con ${n} ${prods === 1 ? 'è stato prodotto un lotto, che resta' : `sono stati prodotti ${prods} lotti, che restano`} nello storico. ${arch ? 'Puoi archiviarla: non compare più tra i prodotti da produrre. ' : ''}Per eliminarla, elimina prima ${prods === 1 ? 'il lotto' : 'i lotti'} dalla Produzione.` : '';
+    if (no) { if (await nonSi(no, arch)) await archivia('ric', r); return; }
+    if (!(await ask(`Elimino la scheda ${n}?`, 'Elimina scheda', true))) return;
+    if (await del('ricette', r.id)) { chiudiSe('ric:' + r.id); toast('Scheda eliminata'); }
   },
   'edit-art': b => { if (guard()) formArticolo(b.dataset.id); },
-  'arch-art': async b => {
-    if (!guard()) return;
-    const a = S.data.articoli.get(b.dataset.id); if (!a) return;
-    if (await put('articoli', a.id, {...strip(a), archiviato: !a.archiviato})) toast(a.archiviato ? 'Articolo ripristinato' : 'Articolo archiviato');
-  },
+  'arch-art': async b => { if (!guard()) return; const a = S.data.articoli.get(b.dataset.id); if (a) await archivia('art', a); },
+  /* un articolo si elimina con i suoi acquisti quando quei documenti sono solo suoi e la merce non è stata toccata;
+     se è in una scheda, in un documento con altri articoli o la merce è già usata, si dice perché e si propone l'archivio */
   'del-art': async b => {
     if (!guard()) return;
     const a = S.data.articoli.get(b.dataset.id); if (!a) return;
-    const inDocs = (drv().artLots.get(a.id) || []).length, inRec = [...S.data.ricette.values()].some(r => (r.ingredienti || []).some(g => g.tipo !== 'ric' && g.refId === a.id));
-    if (inDocs || inRec) { toast('L’articolo compare in acquisti o schede: puoi archiviarlo, non eliminarlo.', true); return; }
-    if (!(await ask(`Elimino l'articolo «${a.nome}»?`, 'Elimina articolo', true))) return;
-    if (await del('articoli', a.id)) { if (top()?.live) closeSheet(); toast('Articolo eliminato'); }
+    const Dd = drv(), id = a.id, n = `«${a.nome}»`, arch = !a.archiviato, alt = arch ? ', oppure archivialo: sparisce dagli elenchi e resta nello storico' : '';
+    const schede = [...S.data.ricette.values()].filter(r => (r.ingredienti || []).some(g => g.tipo !== 'ric' && g.refId === id));
+    const docs = [...S.data.documenti.values()].filter(d => (d.righe || []).some(r => r.articoloId === id));
+    const lots = docs.flatMap(d => (d.righe || []).filter(r => r.articoloId === id).map(r => Dd.acq.get(`${d.id}:${r.id}`)).filter(Boolean));
+    const misto = docs.find(d => d.righe.some(r => r.articoloId !== id));
+    const no = schede.length ? `${n} è ingrediente di ${nomiE(schede.map(r => `«${r.nome}»`))}: per eliminarlo toglilo prima ${schede.length === 1 ? 'dalla scheda' : 'dalle schede'}${alt}.`
+      : lots.some(l => l.used.length || l.mov.length) ? `La merce di ${n} è già stata usata o scaricata e resta nello storico dei lotti, quindi l’articolo non si può eliminare.${arch ? ' Puoi archiviarlo: sparisce dagli elenchi.' : ''}`
+      : misto ? `${n} è in ${docName(misto)} insieme ad altri articoli: per eliminarlo togli prima la sua riga dal documento${alt}.` : '';
+    if (no) { if (await nonSi(no, arch)) await archivia('art', a); return; }
+    const msg = !docs.length ? `Elimino l'articolo ${n}?`
+      : `Elimino ${n} e ${docs.length === 1 ? `il suo acquisto (${docName(docs[0])})` : `i suoi ${docs.length} acquisti`}? ${lots.length ? 'La merce esce dal magazzino.' : ''}`;
+    if (!(await ask(msg.trim(), docs.length ? 'Elimina tutto' : 'Elimina articolo', true))) return;
+    for (const d of docs) if (!(await cancellaDoc(d))) return;
+    if (await del('articoli', id)) { chiudiSe('art:' + id); toast(docs.length ? (docs.length === 1 ? 'Articolo e acquisto eliminati' : 'Articolo e acquisti eliminati') : 'Articolo eliminato'); }
   },
   'edit-doc': b => { if (guard()) formDocumento(b.dataset.id); },
   'del-doc': async b => {
     if (!guard()) return;
     const d = S.data.documenti.get(b.dataset.id); if (!d) return;
     const busy = (d.righe || []).some(r => { const l = drv().acq.get(`${d.id}:${r.id}`); return l && (l.used.length || l.mov.length); });
-    if (busy) { toast('Alcuni lotti di questo documento sono già stati usati o scaricati: non si può eliminare.', true); return; }
+    if (busy) { await nonSi(`Alcuni lotti di ${docName(d)} sono già stati usati o scaricati e restano nello storico: il documento non si può eliminare.`); return; }
     if (!(await ask(`Elimino ${docName(d)}? Le sue righe escono dal magazzino.`, 'Elimina documento', true))) return;
-    if (await del('documenti', d.id)) {
-      if (S.assets) for (const a of (d.allegati || [])) { try { await S.assets.delete(a.id); } catch { /* resta orfano */ } }
-      if (top()?.live) closeSheet(); toast('Documento eliminato');
-    }
+    if (await cancellaDoc(d)) { chiudiSe('doc:' + d.id); toast('Documento eliminato'); }
   },
   'del-forn': async b => {
     if (!guard()) return;
     const f = S.data.fornitori.get(b.dataset.id); if (!f) return;
+    const nd = [...S.data.documenti.values()].filter(d => d.fornitoreId === f.id).length;
+    if (nd) { await nonSi(`«${f.nome}» ha ${nd === 1 ? 'un documento' : nd + ' documenti'} d’acquisto, che restano nello storico: si elimina solo un fornitore senza documenti.`); return; }
     if (!(await ask(`Elimino il fornitore «${f.nome}»?`, 'Elimina fornitore', true))) return;
-    if (await del('fornitori', f.id)) { const o = top(); if (o) { o.dirty = false; closeSheet(); } toast('Fornitore eliminato'); }
+    if (await del('fornitori', f.id)) { chiudiSe('forn:' + f.id); toast('Fornitore eliminato'); }
   },
   'copy-ing': async b => {
     const r = S.data.ricette.get(b.dataset.id); if (!r) return;
@@ -7100,6 +7167,93 @@ async function movsWithUndo(ms, msg) {
   if (ids.length) { buzz(); toast(msg, false, {label: 'Annulla', fn: async () => { let ok = true; for (const id of ids) ok = (await del('movimenti', id)) && ok; if (ok) toast('Operazione annullata'); }}); }
   return ids.length === ms.length;
 }
+/* ---------- le azioni delle righe: il menu ⋮ e, sul telefono, la riga trascinata a sinistra ---------- */
+const AZ = {   // per ogni tipo: il nome e le voci [azione, etichetta, icona, classe]
+  art: id => { const a = S.data.articoli.get(id); return a && {nome: a.nome, voci: [['edit-art', 'Modifica', IC.pen], ['arch-art', a.archiviato ? 'Ripristina' : 'Archivia', IC.arch], ['del-art', 'Elimina', IC.trash, 'dan']]}; },
+  ric: id => { const r = S.data.ricette.get(id); return r && {nome: r.nome, voci: [['edit-ric', 'Modifica', IC.pen], ['dup-ric', 'Duplica', IC.copy], ['arch-ric', r.archiviato ? 'Ripristina' : 'Archivia', IC.arch], ['del-ric', 'Elimina', IC.trash, 'dan']]}; },
+  doc: id => { const d = S.data.documenti.get(id); return d && {nome: docName(d), voci: [['edit-doc', 'Modifica', IC.pen], ['del-doc', 'Elimina', IC.trash, 'dan']]}; },
+  prod: id => { const l = drv().prod.get(id); return l && {nome: `${lotName(l)}, lotto ${l.p.lotto}`, voci: [['edit-prod', 'Modifica', IC.pen], ['del-prod', 'Elimina', IC.trash, 'dan']]}; },
+  forn: id => { const f = S.data.fornitori.get(id); return f && {nome: f.nome, voci: [['open-forn', 'Modifica', IC.pen], ['del-forn', 'Elimina', IC.trash, 'dan']]}; },
+};
+function apriAzioni(k, id) {
+  const v = AZ[k]?.(id); if (!v) return;
+  swChiudi(false);
+  openSheet({title: v.nome, small: true, body: () => `<div class="list plain az-menu">${v.voci.map(([act, t, ic, c]) => `<button type="button" class="row${c ? ' ' + c : ''}" data-act="${act}" data-id="${esc(id)}">${av(ic, c ? 'red' : 'tint')}<span class="m"><b>${t}</b></span></button>`).join('')}</div>`});
+}
+const SW = {aperta: null, zitto: null};   // la riga aperta; la riga appena trascinata, il cui clic finale non deve aprirla
+function swChiudi(anim = true) {
+  const r = SW.aperta; SW.aperta = null; if (!r) return;
+  const f = $('.az-fronte', r); if (f) { f.style.transition = anim ? '' : 'none'; f.style.transform = ''; }
+  const d = $('.az-dietro', r); if (d) { d.setAttribute('aria-hidden', 'true'); $$('button', d).forEach(x => { x.tabIndex = -1; }); }
+}
+function swDietro(r) {   // dietro la riga: Modifica ed Elimina, creati al primo trascinamento
+  let d = $('.az-dietro', r); if (d) return d;
+  const v = AZ[r.dataset.az]?.(r.dataset.id); if (!v) return null;
+  const voci = [v.voci[0], v.voci.find(x => x[3] === 'dan')].filter(Boolean);
+  r.insertAdjacentHTML('afterbegin', `<span class="az-dietro" aria-hidden="true">${voci.map(([act, t, ic, c]) => `<button type="button" class="az-b${c ? ' ' + c : ''}" tabindex="-1" data-act="${act}" data-id="${esc(r.dataset.id)}">${ic}<span>${t}</span></button>`).join('')}</span>`);
+  return $('.az-dietro', r);
+}
+function swipeRighe() {
+  let r = null, f = null, x0 = 0, y0 = 0, base = 0, dx = 0, modo = '', larg = 0, pid = null;
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || !e.isPrimary) return;
+    const riga = e.target.closest?.('.row.az');
+    if (SW.aperta && riga !== SW.aperta) swChiudi();
+    r = null;
+    if (!riga || S.ro || e.target.closest('.az-dietro')) return;
+    r = riga; f = $('.az-fronte', r); x0 = e.clientX; y0 = e.clientY; dx = 0; modo = ''; pid = e.pointerId;
+    base = r === SW.aperta ? -($('.az-dietro', r)?.offsetWidth || 0) : 0;
+  });
+  document.addEventListener('pointermove', e => {
+    if (!r || e.pointerId !== pid) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!modo) {
+      if (Math.hypot(mx, my) < 10) return;
+      if (Math.abs(mx) < Math.abs(my) * 1.3 || (!base && mx > 0)) { r = null; return; }   // in verticale scorre la pagina; a destra non c'è niente
+      const d = swDietro(r); if (!d) { r = null; return; }
+      larg = d.offsetWidth; modo = 'x'; f.style.transition = 'none';
+      try { r.setPointerCapture(pid); } catch { /* il dito è già uscito */ }
+    }
+    let x = Math.min(0, base + mx);
+    if (x < -larg) x = -larg - Math.pow(-x - larg, .75);   // oltre i pulsanti, con resistenza
+    dx = x; f.style.transform = `translateX(${x}px)`;
+  });
+  const fine = e => {
+    if (!r || e.pointerId !== pid) return;
+    const riga = r; r = null;
+    if (modo !== 'x') return;
+    SW.zitto = {r: riga, t: e.timeStamp};
+    f.style.transition = '';
+    if (e.type === 'pointerup' && dx < -larg * .4) {
+      f.style.transform = `translateX(${-larg}px)`; SW.aperta = riga;
+      const d = $('.az-dietro', riga); d.removeAttribute('aria-hidden'); $$('button', d).forEach(x => { x.tabIndex = 0; });
+    } else { SW.aperta = riga; swChiudi(); }
+  };
+  document.addEventListener('pointerup', fine);
+  document.addEventListener('pointercancel', fine);
+  document.addEventListener('click', e => {
+    const riga = e.target.closest?.('.row.az');
+    if (!riga || e.target.closest('.az-dietro')) return;
+    const z = SW.zitto; SW.zitto = null;
+    if (z && z.r === riga && e.timeStamp - z.t < 300) { e.preventDefault(); e.stopPropagation(); return; }   // il clic con cui il browser chiude un trascinamento
+    if (riga === SW.aperta) { e.preventDefault(); e.stopPropagation(); swChiudi(); }   // riga aperta: un tocco la richiude
+  }, true);
+}
+/* eliminare: si chiede conferma; se non si può, si dice perché e, se c'è, si propone l'archivio */
+const nomiE = xs => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`;
+const chiudiSe = cosa => { const o = top(); if (cosa && o?.cosa === cosa) { o.dirty = false; closeSheet(); } };
+async function nonSi(msg, arch) { return (await scegli('Non si può eliminare', `<p>${esc(msg)}</p>`, arch ? [['', 'Annulla'], ['arch', 'Archivia', 'pri']] : [['', 'Ho capito', 'pri']])) === 'arch'; }
+async function cancellaDoc(d) {   // il documento e i suoi allegati
+  if (!(await del('documenti', d.id))) return false;
+  if (S.assets) for (const a of (d.allegati || [])) { try { await S.assets.delete(a.id); } catch { /* resta orfano */ } }
+  return true;
+}
+async function archivia(k, x) {   // archivia o ripristina un articolo o una scheda; archiviando, «Annulla» lo riporta com'era
+  const col = k === 'art' ? 'articoli' : 'ricette', v = !x.archiviato;
+  if (!(await put(col, x.id, {...strip(x), archiviato: v}))) return;
+  const msg = k === 'art' ? (v ? 'Articolo archiviato' : 'Articolo ripristinato') : (v ? 'Scheda archiviata: non compare più tra i prodotti da produrre' : 'Scheda ripristinata');
+  toast(msg, false, v ? {label: 'Annulla', fn: async () => { const y = S.data[col].get(x.id); if (y && await put(col, y.id, {...strip(y), archiviato: false})) toast(k === 'art' ? 'Articolo ripristinato' : 'Scheda ripristinata'); }} : undefined);
+}
 /* la riga (o il gruppo) esce di lato e si richiude: quando i dati cambiano, l'elenco è già al suo posto */
 function rowOut(el) {
   if (!el || !el.animate || calm()) return null;
@@ -7119,6 +7273,8 @@ function onClick(e) {
   if (!b || b.disabled) return;
   const f = ACT[b.dataset.act]; if (!f) return;
   e.preventDefault();
+  if (b.closest('.az-menu')) { const o = sheetOf(b); if (o && top() === o) closeSheet(); }
+  if (b.closest('.az-dietro')) swChiudi(false);
   f(b, e);
 }
 function onFieldEvent(e, kind) {
@@ -7184,7 +7340,12 @@ async function saveCfg(f) {
     : lotNuovi ? `Impostazioni salvate: il prossimo lotto sarà ${lotCode(x.r, today(), lotCfg(lotti))}` : 'Impostazioni salvate');
 }
 function wire() {
+  swipeRighe();
   document.addEventListener('click', onClick);
+  document.addEventListener('contextmenu', e => {   // col mouse, il tasto destro su una riga apre il suo menu
+    const r = e.target.closest?.('.row.az'); if (!r || S.ro || e.pointerType === 'touch') return;
+    e.preventDefault(); apriAzioni(r.dataset.az, r.dataset.id);
+  });
   document.addEventListener('input', e => onFieldEvent(e, 'input'));
   document.addEventListener('change', e => onFieldEvent(e, 'change'));
   document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'cfgForm') saveCfg(e.target); });

@@ -74,11 +74,11 @@ with sync_playwright() as p:
         shot(pg, "e_" + name)
     section("produzione", "main .list .row", "produzione", 8)
     pg.locator("main .seg button", has_text="Tutti").click(); pg.wait_for_timeout(150)
-    check(pg.locator("main .list .row[data-act=open-lotto]").count() == 40 and pg.locator("#prod-altri").count() == 1, "produzione: tutti i lotti, i più recenti per primi e «Mostra altri»")
+    check(pg.locator("main .list [data-act=open-lotto]").count() == 40 and pg.locator("#prod-altri").count() == 1, "produzione: tutti i lotti, i più recenti per primi e «Mostra altri»")
     for _ in range(10):
         if not pg.locator("#prod-altri").count(): break
         pg.locator("#prod-altri").click(); pg.wait_for_timeout(150)
-    check(pg.locator("main .list .row[data-act=open-lotto]").count() > 60, "produzione: tutti i lotti delle quattro settimane")
+    check(pg.locator("main .list [data-act=open-lotto]").count() > 60, "produzione: tutti i lotti delle quattro settimane")
     section("schede", "main .rc", "schede", 9)
     cats = [T(x) for x in pg.locator("main .bar .seg button").all_inner_texts()]
     check(cats == ["Tutte", "Dolci da forno", "Pasticceria fresca", "Salato", "Semilavorati"], f"categorie delle schede {cats}")
@@ -90,11 +90,11 @@ with sync_playwright() as p:
     check(pg.locator("main .grp").count() >= 5, "magazzino: prodotti in giacenza")
     section("acquisti", "main .list .row", "acquisti", 40)
     # i documenti più recenti, gli altri a gruppi di 40: la pagina resta leggera anche con un anno di fatture
-    check(pg.locator("main .list .row[data-act=open-doc]").count() == 40 and pg.locator("#acq-altri").count() == 1, "acquisti: i 40 documenti più recenti e «Mostra altri»")
+    check(pg.locator("main .list [data-act=open-doc]").count() == 40 and pg.locator("#acq-altri").count() == 1, "acquisti: i 40 documenti più recenti e «Mostra altri»")
     for _ in range(10):
         if not pg.locator("#acq-altri").count(): break
         pg.locator("#acq-altri").click(); pg.wait_for_timeout(150)
-    check(pg.locator("main .list .row[data-act=open-doc]").count() >= 120 and pg.locator("#acq-altri").count() == 0, "acquisti: con «Mostra altri» arrivano tutti")
+    check(pg.locator("main .list [data-act=open-doc]").count() >= 120 and pg.locator("#acq-altri").count() == 0, "acquisti: con «Mostra altri» arrivano tutti")
     acq = T(pg.locator("main .list").inner_text())
     check("Prezzi da inserire" in acq and "Solo storico prezzi" in acq and "Inventario iniziale" in acq and "Scontrino" in acq and "fattura n. " in acq, "acquisti: DDT senza prezzi, storico, inventario, scontrini, fattura collegata")
     section("prezzi", "main .list .row", "prezzi", 25)
@@ -155,6 +155,7 @@ with sync_playwright() as p:
     g = pg.evaluate("window.__store.impostazioni.generale")
     check(g["nome"] == "Bar Aurora" and g["indirizzo"] == "Via Roma 1, Cittanova" and g["piva"] == "01234567890" and g["registrato"] > 0, f"impostazioni registrate {g}")
     check(T(pg.locator("#bizName").inner_text()) == "Bar Aurora" and pg.locator("#demoPill").is_hidden() and pg.locator(".demo").count() == 0, "dopo la registrazione: nome in alto, niente prova")
+    check(T(pg.locator("#bizSub").inner_text()) == "P.IVA 01234567890" and pg.locator("#topbar .tb-names b").bounding_box()["height"] < 26, f"in alto il nome del bar e sotto la partita IVA ({T(pg.locator('#bizSub').inner_text())!r})")
     tb = pg.locator(".toast").last.bounding_box()
     check(tb is not None and tb["x"] >= 0 and tb["x"] + tb["width"] <= 390, f"l'avviso lungo resta dentro lo schermo {tb}")
     steps = pg.locator(".steps .row b").all_inner_texts()

@@ -201,60 +201,67 @@ const ACT = {
     if (await del('movimenti', b.dataset.id)) toast('Movimento eliminato');
   },
   'edit-prod': b => { if (guard()) formEditProd(b.dataset.id); },
+  azioni: b => apriAzioni(b.dataset.k, b.dataset.id),
   'del-prod': async b => {
     if (!guard()) return;
     const l = drv().prod.get(b.dataset.id); if (!l) return;
-    if (l.used.length) { toast(`Questo lotto è ingrediente di ${l.used.length === 1 ? 'un altro lotto' : l.used.length + ' lotti'}: elimina prima quelli.`, true); return; }
+    if (l.used.length) { await nonSi(`Il lotto ${l.p.lotto} è ingrediente di ${l.used.length === 1 ? 'un altro lotto' : l.used.length + ' lotti'}: per eliminarlo elimina prima ${l.used.length === 1 ? 'quello' : 'quelli'}.`); return; }
     if (!(await ask(`Elimino il lotto ${l.p.lotto}? Gli ingredienti usati tornano disponibili in magazzino.`, 'Elimina lotto', true))) return;
     for (const m of l.mov) await del('movimenti', m.id, true);
-    if (await del('produzioni', l.key)) { if (top()?.live) closeSheet(); toast(`Lotto ${l.p.lotto} eliminato`); }
+    if (await del('produzioni', l.key)) { chiudiSe('prod:' + l.key); toast(`Lotto ${l.p.lotto} eliminato`); }
   },
   'edit-ric': b => { if (guard()) formRicetta(b.dataset.id); },
   'dup-ric': b => { if (guard()) formRicetta(null, b.dataset.id); },
-  'arch-ric': async b => {
-    if (!guard()) return;
-    const r = S.data.ricette.get(b.dataset.id); if (!r) return;
-    if (await put('ricette', r.id, {...strip(r), archiviato: !r.archiviato})) toast(r.archiviato ? 'Scheda ripristinata' : 'Scheda archiviata: non compare più tra i prodotti da produrre');
-  },
+  'arch-ric': async b => { if (!guard()) return; const r = S.data.ricette.get(b.dataset.id); if (r) await archivia('ric', r); },
   'del-ric': async b => {
     if (!guard()) return;
     const r = S.data.ricette.get(b.dataset.id); if (!r) return;
     const prods = (drv().ricLots.get(r.id) || []).length, users = [...S.data.ricette.values()].filter(x => x.id !== r.id && (x.ingredienti || []).some(g => g.tipo === 'ric' && g.refId === r.id));
-    if (prods || users.length) { toast(prods ? 'Ci sono lotti prodotti con questa scheda: puoi archiviarla, non eliminarla.' : `È ingrediente di ${users.map(x => x.nome).join(', ')}: puoi archiviarla.`, true); return; }
-    if (!(await ask(`Elimino la scheda «${r.nome}»?`, 'Elimina scheda', true))) return;
-    if (await del('ricette', r.id)) { if (top()?.live) closeSheet(); toast('Scheda eliminata'); }
+    const arch = !r.archiviato, n = `«${r.nome}»`;
+    const no = users.length ? `${n} è ingrediente di ${nomiE(users.map(x => `«${x.nome}»`))}: per eliminarla toglila prima da ${users.length === 1 ? 'quella scheda' : 'quelle schede'}${arch ? ', oppure archiviala' : ''}.`
+      : prods ? `Con ${n} ${prods === 1 ? 'è stato prodotto un lotto, che resta' : `sono stati prodotti ${prods} lotti, che restano`} nello storico. ${arch ? 'Puoi archiviarla: non compare più tra i prodotti da produrre. ' : ''}Per eliminarla, elimina prima ${prods === 1 ? 'il lotto' : 'i lotti'} dalla Produzione.` : '';
+    if (no) { if (await nonSi(no, arch)) await archivia('ric', r); return; }
+    if (!(await ask(`Elimino la scheda ${n}?`, 'Elimina scheda', true))) return;
+    if (await del('ricette', r.id)) { chiudiSe('ric:' + r.id); toast('Scheda eliminata'); }
   },
   'edit-art': b => { if (guard()) formArticolo(b.dataset.id); },
-  'arch-art': async b => {
-    if (!guard()) return;
-    const a = S.data.articoli.get(b.dataset.id); if (!a) return;
-    if (await put('articoli', a.id, {...strip(a), archiviato: !a.archiviato})) toast(a.archiviato ? 'Articolo ripristinato' : 'Articolo archiviato');
-  },
+  'arch-art': async b => { if (!guard()) return; const a = S.data.articoli.get(b.dataset.id); if (a) await archivia('art', a); },
+  /* un articolo si elimina con i suoi acquisti quando quei documenti sono solo suoi e la merce non è stata toccata;
+     se è in una scheda, in un documento con altri articoli o la merce è già usata, si dice perché e si propone l'archivio */
   'del-art': async b => {
     if (!guard()) return;
     const a = S.data.articoli.get(b.dataset.id); if (!a) return;
-    const inDocs = (drv().artLots.get(a.id) || []).length, inRec = [...S.data.ricette.values()].some(r => (r.ingredienti || []).some(g => g.tipo !== 'ric' && g.refId === a.id));
-    if (inDocs || inRec) { toast('L’articolo compare in acquisti o schede: puoi archiviarlo, non eliminarlo.', true); return; }
-    if (!(await ask(`Elimino l'articolo «${a.nome}»?`, 'Elimina articolo', true))) return;
-    if (await del('articoli', a.id)) { if (top()?.live) closeSheet(); toast('Articolo eliminato'); }
+    const Dd = drv(), id = a.id, n = `«${a.nome}»`, arch = !a.archiviato, alt = arch ? ', oppure archivialo: sparisce dagli elenchi e resta nello storico' : '';
+    const schede = [...S.data.ricette.values()].filter(r => (r.ingredienti || []).some(g => g.tipo !== 'ric' && g.refId === id));
+    const docs = [...S.data.documenti.values()].filter(d => (d.righe || []).some(r => r.articoloId === id));
+    const lots = docs.flatMap(d => (d.righe || []).filter(r => r.articoloId === id).map(r => Dd.acq.get(`${d.id}:${r.id}`)).filter(Boolean));
+    const misto = docs.find(d => d.righe.some(r => r.articoloId !== id));
+    const no = schede.length ? `${n} è ingrediente di ${nomiE(schede.map(r => `«${r.nome}»`))}: per eliminarlo toglilo prima ${schede.length === 1 ? 'dalla scheda' : 'dalle schede'}${alt}.`
+      : lots.some(l => l.used.length || l.mov.length) ? `La merce di ${n} è già stata usata o scaricata e resta nello storico dei lotti, quindi l’articolo non si può eliminare.${arch ? ' Puoi archiviarlo: sparisce dagli elenchi.' : ''}`
+      : misto ? `${n} è in ${docName(misto)} insieme ad altri articoli: per eliminarlo togli prima la sua riga dal documento${alt}.` : '';
+    if (no) { if (await nonSi(no, arch)) await archivia('art', a); return; }
+    const msg = !docs.length ? `Elimino l'articolo ${n}?`
+      : `Elimino ${n} e ${docs.length === 1 ? `il suo acquisto (${docName(docs[0])})` : `i suoi ${docs.length} acquisti`}? ${lots.length ? 'La merce esce dal magazzino.' : ''}`;
+    if (!(await ask(msg.trim(), docs.length ? 'Elimina tutto' : 'Elimina articolo', true))) return;
+    for (const d of docs) if (!(await cancellaDoc(d))) return;
+    if (await del('articoli', id)) { chiudiSe('art:' + id); toast(docs.length ? (docs.length === 1 ? 'Articolo e acquisto eliminati' : 'Articolo e acquisti eliminati') : 'Articolo eliminato'); }
   },
   'edit-doc': b => { if (guard()) formDocumento(b.dataset.id); },
   'del-doc': async b => {
     if (!guard()) return;
     const d = S.data.documenti.get(b.dataset.id); if (!d) return;
     const busy = (d.righe || []).some(r => { const l = drv().acq.get(`${d.id}:${r.id}`); return l && (l.used.length || l.mov.length); });
-    if (busy) { toast('Alcuni lotti di questo documento sono già stati usati o scaricati: non si può eliminare.', true); return; }
+    if (busy) { await nonSi(`Alcuni lotti di ${docName(d)} sono già stati usati o scaricati e restano nello storico: il documento non si può eliminare.`); return; }
     if (!(await ask(`Elimino ${docName(d)}? Le sue righe escono dal magazzino.`, 'Elimina documento', true))) return;
-    if (await del('documenti', d.id)) {
-      if (S.assets) for (const a of (d.allegati || [])) { try { await S.assets.delete(a.id); } catch { /* resta orfano */ } }
-      if (top()?.live) closeSheet(); toast('Documento eliminato');
-    }
+    if (await cancellaDoc(d)) { chiudiSe('doc:' + d.id); toast('Documento eliminato'); }
   },
   'del-forn': async b => {
     if (!guard()) return;
     const f = S.data.fornitori.get(b.dataset.id); if (!f) return;
+    const nd = [...S.data.documenti.values()].filter(d => d.fornitoreId === f.id).length;
+    if (nd) { await nonSi(`«${f.nome}» ha ${nd === 1 ? 'un documento' : nd + ' documenti'} d’acquisto, che restano nello storico: si elimina solo un fornitore senza documenti.`); return; }
     if (!(await ask(`Elimino il fornitore «${f.nome}»?`, 'Elimina fornitore', true))) return;
-    if (await del('fornitori', f.id)) { const o = top(); if (o) { o.dirty = false; closeSheet(); } toast('Fornitore eliminato'); }
+    if (await del('fornitori', f.id)) { chiudiSe('forn:' + f.id); toast('Fornitore eliminato'); }
   },
   'copy-ing': async b => {
     const r = S.data.ricette.get(b.dataset.id); if (!r) return;
@@ -340,6 +347,93 @@ async function movsWithUndo(ms, msg) {
   if (ids.length) { buzz(); toast(msg, false, {label: 'Annulla', fn: async () => { let ok = true; for (const id of ids) ok = (await del('movimenti', id)) && ok; if (ok) toast('Operazione annullata'); }}); }
   return ids.length === ms.length;
 }
+/* ---------- le azioni delle righe: il menu ⋮ e, sul telefono, la riga trascinata a sinistra ---------- */
+const AZ = {   // per ogni tipo: il nome e le voci [azione, etichetta, icona, classe]
+  art: id => { const a = S.data.articoli.get(id); return a && {nome: a.nome, voci: [['edit-art', 'Modifica', IC.pen], ['arch-art', a.archiviato ? 'Ripristina' : 'Archivia', IC.arch], ['del-art', 'Elimina', IC.trash, 'dan']]}; },
+  ric: id => { const r = S.data.ricette.get(id); return r && {nome: r.nome, voci: [['edit-ric', 'Modifica', IC.pen], ['dup-ric', 'Duplica', IC.copy], ['arch-ric', r.archiviato ? 'Ripristina' : 'Archivia', IC.arch], ['del-ric', 'Elimina', IC.trash, 'dan']]}; },
+  doc: id => { const d = S.data.documenti.get(id); return d && {nome: docName(d), voci: [['edit-doc', 'Modifica', IC.pen], ['del-doc', 'Elimina', IC.trash, 'dan']]}; },
+  prod: id => { const l = drv().prod.get(id); return l && {nome: `${lotName(l)}, lotto ${l.p.lotto}`, voci: [['edit-prod', 'Modifica', IC.pen], ['del-prod', 'Elimina', IC.trash, 'dan']]}; },
+  forn: id => { const f = S.data.fornitori.get(id); return f && {nome: f.nome, voci: [['open-forn', 'Modifica', IC.pen], ['del-forn', 'Elimina', IC.trash, 'dan']]}; },
+};
+function apriAzioni(k, id) {
+  const v = AZ[k]?.(id); if (!v) return;
+  swChiudi(false);
+  openSheet({title: v.nome, small: true, body: () => `<div class="list plain az-menu">${v.voci.map(([act, t, ic, c]) => `<button type="button" class="row${c ? ' ' + c : ''}" data-act="${act}" data-id="${esc(id)}">${av(ic, c ? 'red' : 'tint')}<span class="m"><b>${t}</b></span></button>`).join('')}</div>`});
+}
+const SW = {aperta: null, zitto: null};   // la riga aperta; la riga appena trascinata, il cui clic finale non deve aprirla
+function swChiudi(anim = true) {
+  const r = SW.aperta; SW.aperta = null; if (!r) return;
+  const f = $('.az-fronte', r); if (f) { f.style.transition = anim ? '' : 'none'; f.style.transform = ''; }
+  const d = $('.az-dietro', r); if (d) { d.setAttribute('aria-hidden', 'true'); $$('button', d).forEach(x => { x.tabIndex = -1; }); }
+}
+function swDietro(r) {   // dietro la riga: Modifica ed Elimina, creati al primo trascinamento
+  let d = $('.az-dietro', r); if (d) return d;
+  const v = AZ[r.dataset.az]?.(r.dataset.id); if (!v) return null;
+  const voci = [v.voci[0], v.voci.find(x => x[3] === 'dan')].filter(Boolean);
+  r.insertAdjacentHTML('afterbegin', `<span class="az-dietro" aria-hidden="true">${voci.map(([act, t, ic, c]) => `<button type="button" class="az-b${c ? ' ' + c : ''}" tabindex="-1" data-act="${act}" data-id="${esc(r.dataset.id)}">${ic}<span>${t}</span></button>`).join('')}</span>`);
+  return $('.az-dietro', r);
+}
+function swipeRighe() {
+  let r = null, f = null, x0 = 0, y0 = 0, base = 0, dx = 0, modo = '', larg = 0, pid = null;
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || !e.isPrimary) return;
+    const riga = e.target.closest?.('.row.az');
+    if (SW.aperta && riga !== SW.aperta) swChiudi();
+    r = null;
+    if (!riga || S.ro || e.target.closest('.az-dietro')) return;
+    r = riga; f = $('.az-fronte', r); x0 = e.clientX; y0 = e.clientY; dx = 0; modo = ''; pid = e.pointerId;
+    base = r === SW.aperta ? -($('.az-dietro', r)?.offsetWidth || 0) : 0;
+  });
+  document.addEventListener('pointermove', e => {
+    if (!r || e.pointerId !== pid) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!modo) {
+      if (Math.hypot(mx, my) < 10) return;
+      if (Math.abs(mx) < Math.abs(my) * 1.3 || (!base && mx > 0)) { r = null; return; }   // in verticale scorre la pagina; a destra non c'è niente
+      const d = swDietro(r); if (!d) { r = null; return; }
+      larg = d.offsetWidth; modo = 'x'; f.style.transition = 'none';
+      try { r.setPointerCapture(pid); } catch { /* il dito è già uscito */ }
+    }
+    let x = Math.min(0, base + mx);
+    if (x < -larg) x = -larg - Math.pow(-x - larg, .75);   // oltre i pulsanti, con resistenza
+    dx = x; f.style.transform = `translateX(${x}px)`;
+  });
+  const fine = e => {
+    if (!r || e.pointerId !== pid) return;
+    const riga = r; r = null;
+    if (modo !== 'x') return;
+    SW.zitto = {r: riga, t: e.timeStamp};
+    f.style.transition = '';
+    if (e.type === 'pointerup' && dx < -larg * .4) {
+      f.style.transform = `translateX(${-larg}px)`; SW.aperta = riga;
+      const d = $('.az-dietro', riga); d.removeAttribute('aria-hidden'); $$('button', d).forEach(x => { x.tabIndex = 0; });
+    } else { SW.aperta = riga; swChiudi(); }
+  };
+  document.addEventListener('pointerup', fine);
+  document.addEventListener('pointercancel', fine);
+  document.addEventListener('click', e => {
+    const riga = e.target.closest?.('.row.az');
+    if (!riga || e.target.closest('.az-dietro')) return;
+    const z = SW.zitto; SW.zitto = null;
+    if (z && z.r === riga && e.timeStamp - z.t < 300) { e.preventDefault(); e.stopPropagation(); return; }   // il clic con cui il browser chiude un trascinamento
+    if (riga === SW.aperta) { e.preventDefault(); e.stopPropagation(); swChiudi(); }   // riga aperta: un tocco la richiude
+  }, true);
+}
+/* eliminare: si chiede conferma; se non si può, si dice perché e, se c'è, si propone l'archivio */
+const nomiE = xs => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`;
+const chiudiSe = cosa => { const o = top(); if (cosa && o?.cosa === cosa) { o.dirty = false; closeSheet(); } };
+async function nonSi(msg, arch) { return (await scegli('Non si può eliminare', `<p>${esc(msg)}</p>`, arch ? [['', 'Annulla'], ['arch', 'Archivia', 'pri']] : [['', 'Ho capito', 'pri']])) === 'arch'; }
+async function cancellaDoc(d) {   // il documento e i suoi allegati
+  if (!(await del('documenti', d.id))) return false;
+  if (S.assets) for (const a of (d.allegati || [])) { try { await S.assets.delete(a.id); } catch { /* resta orfano */ } }
+  return true;
+}
+async function archivia(k, x) {   // archivia o ripristina un articolo o una scheda; archiviando, «Annulla» lo riporta com'era
+  const col = k === 'art' ? 'articoli' : 'ricette', v = !x.archiviato;
+  if (!(await put(col, x.id, {...strip(x), archiviato: v}))) return;
+  const msg = k === 'art' ? (v ? 'Articolo archiviato' : 'Articolo ripristinato') : (v ? 'Scheda archiviata: non compare più tra i prodotti da produrre' : 'Scheda ripristinata');
+  toast(msg, false, v ? {label: 'Annulla', fn: async () => { const y = S.data[col].get(x.id); if (y && await put(col, y.id, {...strip(y), archiviato: false})) toast(k === 'art' ? 'Articolo ripristinato' : 'Scheda ripristinata'); }} : undefined);
+}
 /* la riga (o il gruppo) esce di lato e si richiude: quando i dati cambiano, l'elenco è già al suo posto */
 function rowOut(el) {
   if (!el || !el.animate || calm()) return null;
@@ -359,6 +453,8 @@ function onClick(e) {
   if (!b || b.disabled) return;
   const f = ACT[b.dataset.act]; if (!f) return;
   e.preventDefault();
+  if (b.closest('.az-menu')) { const o = sheetOf(b); if (o && top() === o) closeSheet(); }
+  if (b.closest('.az-dietro')) swChiudi(false);
   f(b, e);
 }
 function onFieldEvent(e, kind) {
@@ -424,7 +520,12 @@ async function saveCfg(f) {
     : lotNuovi ? `Impostazioni salvate: il prossimo lotto sarà ${lotCode(x.r, today(), lotCfg(lotti))}` : 'Impostazioni salvate');
 }
 function wire() {
+  swipeRighe();
   document.addEventListener('click', onClick);
+  document.addEventListener('contextmenu', e => {   // col mouse, il tasto destro su una riga apre il suo menu
+    const r = e.target.closest?.('.row.az'); if (!r || S.ro || e.pointerType === 'touch') return;
+    e.preventDefault(); apriAzioni(r.dataset.az, r.dataset.id);
+  });
   document.addEventListener('input', e => onFieldEvent(e, 'input'));
   document.addEventListener('change', e => onFieldEvent(e, 'change'));
   document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'cfgForm') saveCfg(e.target); });

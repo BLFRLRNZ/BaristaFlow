@@ -166,7 +166,7 @@ function fwdTree(l, depth = 0) {
 
 /* ---------- dettaglio lotto di produzione (tracciabilità) ---------- */
 function sheetLotto(id) {
-  openSheet({live: true, title: () => { const p = S.data.produzioni.get(id); return p ? `Lotto ${p.lotto}` : 'Lotto'; }, body: () => lottoBody(id), foot: () => lottoFoot(id)});
+  openSheet({live: true, cosa: 'prod:' + id, title: () => { const p = S.data.produzioni.get(id); return p ? `Lotto ${p.lotto}` : 'Lotto'; }, body: () => lottoBody(id), foot: () => lottoFoot(id)});
 }
 function lottoBody(id) {
   const l = drv().prod.get(id); if (!l) return empty('Questo lotto non esiste più.');
@@ -221,7 +221,7 @@ function acqFoot(key) {
 
 /* ---------- dettaglio articolo ---------- */
 function sheetArticolo(id) {
-  openSheet({live: true, title: () => S.data.articoli.get(id)?.nome || 'Articolo', body: () => artBody(id), foot: () => artFoot(id)});
+  openSheet({live: true, cosa: 'art:' + id, title: () => S.data.articoli.get(id)?.nome || 'Articolo', body: () => artBody(id), foot: () => artFoot(id)});
 }
 function artBody(id) {
   const a = S.data.articoli.get(id); if (!a) return empty('Questo articolo non esiste più.');
@@ -397,7 +397,7 @@ function wireFig(fig) {
 
 /* ---------- dettaglio scheda tecnica ---------- */
 function sheetScheda(id) {
-  openSheet({live: true, title: () => S.data.ricette.get(id)?.nome || 'Scheda tecnica', body: () => schedaBody(id), foot: () => schedaFoot(id)});
+  openSheet({live: true, cosa: 'ric:' + id, title: () => S.data.ricette.get(id)?.nome || 'Scheda tecnica', body: () => schedaBody(id), foot: () => schedaFoot(id)});
 }
 function schedaBody(id) {
   const r = S.data.ricette.get(id); if (!r) return empty('Questa scheda non esiste più.');
@@ -431,7 +431,7 @@ function schedaFoot(id) {
 
 /* ---------- dettaglio documento d'acquisto ---------- */
 function sheetDocumento(id) {
-  openSheet({live: true, title: () => { const d = S.data.documenti.get(id); return d ? docName(d) : 'Documento'; }, body: () => docBody(id), foot: () => docFoot(id)});
+  openSheet({live: true, cosa: 'doc:' + id, title: () => { const d = S.data.documenti.get(id); return d ? docName(d) : 'Documento'; }, body: () => docBody(id), foot: () => docFoot(id)});
 }
 function docBody(id) {
   const d = S.data.documenti.get(id); if (!d) return empty('Questo documento non esiste più.');

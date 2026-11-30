@@ -55,7 +55,7 @@ with sync_playwright() as p:
     check("LV-3211" in res and "LV-3240" in res, "trova i lotti del fornitore per codice")
     pg.fill("#q-globale", "889"); pg.wait_for_timeout(300)
     check("Fattura n. 889" in pg.locator(".sheet .sres").inner_text(), "trova la fattura per numero")
-    pg.locator(".sheet .sres .row[data-act=open-doc]", has_text="Fattura n. 889").click(); pg.wait_for_timeout(250)
+    pg.locator(".sheet .sres [data-act=open-doc]", has_text="Fattura n. 889").click(); pg.wait_for_timeout(250)
     check(pg.locator(".sheet-wrap").count() == 2, "il dettaglio si apre sopra la ricerca")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
     check(pg.locator(".sheet-wrap").count() == 1 and pg.locator("#q-globale").input_value() == "889", "chiudendo il dettaglio torni ai risultati")

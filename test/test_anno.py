@@ -46,7 +46,7 @@ with sync_playwright() as p:
 
     # 2. Acquisti: i 40 più recenti, gli altri a gruppi
     pg.evaluate("location.hash = 'acquisti'"); pg.wait_for_selector("#v-acquisti"); pg.wait_for_timeout(500)
-    docs = lambda: pg.locator("#v-acquisti .row[data-act=open-doc]").count()
+    docs = lambda: pg.locator("#v-acquisti [data-act=open-doc]").count()
     h = pg.evaluate("document.documentElement.scrollHeight")
     check(ndocs > 500 and docs() == 40 and h < 7000, f"{ndocs} documenti, ne compaiono 40 e la pagina resta corta ({h}px)")
     check(f"Ne restano {ndocs - 40} più vecchi" in pg.locator("#acq-altri").inner_text(), "la riga dice quanti ne restano")
@@ -57,7 +57,7 @@ with sync_playwright() as p:
     check(pg.locator("#q-acq").count() == 0, "in Acquisti non c'è più una ricerca a parte: si cerca dalla lente")
     pg.locator(".topbar .iconbtn.search").click(); pg.wait_for_timeout(300)
     pg.locator(".cerca-cosa .dchip", has_text="Documenti").click(); pg.wait_for_timeout(300)
-    check(pg.locator(".sheet .sres .list > .row[data-act=open-doc]").count() == 40 and "Mostra altri 40" in pg.locator("#cerca-altri").inner_text(), "dalla lente, senza scrivere, tutti i documenti a gruppi di 40")
+    check(pg.locator(".sheet .sres .list > .row [data-act=open-doc]").count() == 40 and "Mostra altri 40" in pg.locator("#cerca-altri").inner_text(), "dalla lente, senza scrivere, tutti i documenti a gruppi di 40")
     pg.fill("#q-globale", num); pg.wait_for_timeout(400)
     check(num in pg.locator(".sheet .sres").inner_text(), f"la lente trova il documento più vecchio ({num}, {old[1]['data']})")
     pg.fill("#q-globale", ""); pg.wait_for_timeout(300)
@@ -66,7 +66,7 @@ with sync_playwright() as p:
     # 3. Produzione, tutti i lotti
     pg.evaluate("location.hash = 'produzione'"); pg.wait_for_selector("#v-produzione"); pg.wait_for_timeout(300)
     pg.locator("main .seg button", has_text="Tutti").click(); pg.wait_for_timeout(200)
-    lots = lambda: pg.locator("#v-produzione .row[data-act=open-lotto]").count()
+    lots = lambda: pg.locator("#v-produzione [data-act=open-lotto]").count()
     check(lots() == 40 and pg.locator("#prod-altri").count() == 1, "tutti i lotti: i 40 più recenti e «Mostra altri»")
     pg.locator("main .seg button", has_text="Con giacenza").click(); pg.wait_for_timeout(200)
     check(pg.locator("#prod-altri").count() == 0, "con giacenza: l'elenco è corto e tutto intero")

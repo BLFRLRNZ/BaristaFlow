@@ -117,7 +117,7 @@ Lo stesso script del bar tiene insieme i suoi dispositivi: quello che si registr
 - **Se i file nel Drive spariscono** (per esempio la cartella cancellata), lo script se ne accorge alla prima modifica e riparte da capo: i dispositivi, che hanno tutti i dati, glieli rimandano.
 - «Smetti su questo dispositivo» ferma la sincronizzazione lì; riattivandola, partono le modifiche fatte nel frattempo e arrivano quelle degli altri.
 
-## Lettura con Claude: lotto e scadenza dall'etichetta
+## Lettura con Claude: articoli, lotti e scadenze dall'etichetta
 
 Nelle righe di un acquisto, sotto «Lotto del fornitore» e «Scadenza», c'è **Leggi l'etichetta**: si fotografa la confezione (fino a tre foto, per esempio fronte e timbro) e Claude scrive lotto e scadenza nella riga. Si controlla e si salva come sempre. C'è anche nelle righe delle fatture importate, dove lotto e scadenza servono.
 
@@ -125,6 +125,13 @@ Nelle righe di un acquisto, sotto «Lotto del fornitore» e «Scadenza», c'è *
 - La nota avvisa quando qualcosa non torna: lotto o scadenza letti con dubbio, foto senza un'etichetta leggibile, etichetta senza timbro, etichetta che sembra di un altro prodotto rispetto all'articolo della riga, poche foto rimaste nel mese.
 - Le foto si rimpiccioliscono sul telefono (lato lungo 2000 pixel, JPEG) prima di partire; né l'app né il ponte le conservano.
 - Funziona dall'app pubblicata sul sito (GitHub Pages); su claude.ai la pagina non può chiamare servizi esterni.
+
+**Un articolo nuovo da una foto.** In cima al modulo «Nuovo articolo» c'è **Fotografa l'etichetta**; nel Magazzino, accanto a «Nuovo articolo», la fotocamera apre il modulo e subito la foto, in un tocco. Claude legge nome, contenuto, ingredienti, allergeni e conservazione (il ponte con `cosa: 'articolo'`) e compila il modulo; si controlla e si salva.
+
+- Le foto si sommano: dal fronte nome e confezione, dal retro ingredienti e allergeni. Ogni foto riempie solo i campi che non hai cambiato a mano; gli allergeni letti si aggiungono.
+- Nome: com'è in etichetta (il TUTTO MAIUSCOLO diventa Maiuscola iniziale). Nome nell'elenco ingredienti: l'unico ingrediente, o il nome con gli ingredienti tra parentesi, con le parole degli allergeni letti in MAIUSCOLO. Conservazione: frigorifero o congelatore se lo dice l'etichetta prima dell'apertura, altrimenti ambiente. Nelle note: marca, confezione, EAN, «può contenere» e il testo della conservazione.
+- Lotto e scadenza della stessa foto non si perdono: con la quantità comprata e «Crea e continua» l'acquisto si apre con lotto e scadenza; se l'articolo nasce da «+ Nuovo articolo…» nella riga di un acquisto, tornano in quella riga.
+- La nota dice cosa ha compilato, se manca il retro con gli ingredienti, se qualcosa è letto con dubbio e se fra gli articoli ce n'è già uno con lo stesso nome. Modificando un articolo che c'è già la fotocamera non c'è.
 
 Funziona con il servizio attivo (vedi qui sotto): nessun collegamento in più.
 
@@ -296,7 +303,7 @@ src/
   qr.js               codice QR in SVG (per «Collega un altro dispositivo»)
   notifiche.js        notifiche sul telefono: iscrizione, ora e temi, riepilogo di scadenze e scorte per lo script
   sincro.js           dispositivi del bar: modifiche mandate e ricevute attraverso lo script, primo collegamento, codici di lotto doppi
-  claude.js           attivazione del servizio e lettura con Claude: foto rimpicciolite, lotto e scadenza nelle righe d'acquisto
+  claude.js           attivazione del servizio e lettura con Claude: foto rimpicciolite, lotto e scadenza nelle righe d'acquisto, articolo nuovo dalla foto
   servizio.js         attivazione obbligatoria dopo la prova e abbonamento: stato chiesto al ponte, promemoria e avvisi, limiti e sola lettura
   haccp.js            registro HACCP: temperature e pulizie di ogni giorno, registro del mese, PDF come le schede di carta
   registri-pronti.json  i registri HACCP preparati per i bar, cifrati (li scrive registro_pronto.py)

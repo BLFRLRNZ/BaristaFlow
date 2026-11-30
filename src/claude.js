@@ -110,6 +110,117 @@ async function claudeLeggi(o, ds, files) {
   CLAUDE.note.set(riga, nota);
   if (stack.includes(o)) paintSheet(o);
 }
+/* --- in un articolo nuovo: «Fotografa l'etichetta» compila nome, unità, ingredienti, allergeni e conservazione ---
+   Il ponte legge con cosa: 'articolo'. Le foto si sommano (il fronte per il nome, il retro per ingredienti e allergeni):
+   quello che si legge riempie i campi che non hai cambiato a mano, e gli allergeni letti si aggiungono. Lotto e
+   scadenza vanno nell'acquisto: con «Crea e continua», o nella riga da cui hai creato l'articolo. */
+const ALG_PAROLE = {   // le parole che, fra gli ingredienti, indicano un allergene: si scrivono in maiuscolo
+  glutine: ['grano', 'frumento', 'farro', 'kamut', 'orzo', 'segale', 'avena', 'glutine', 'malto'], crostacei: ['crostacei', 'gamberi', 'gamberetti', 'scampi', 'granchio', 'aragosta'],
+  uova: ['uova', 'uovo', 'tuorlo', 'tuorli', 'albume'], pesce: ['pesce', 'tonno', 'acciughe', 'alici', 'salmone', 'merluzzo'], arachidi: ['arachidi', 'arachide'], soia: ['soia'],
+  latte: ['latte', 'lattosio', 'burro', 'panna', 'formaggio', 'formaggi', 'siero', 'mascarpone', 'ricotta', 'yogurt', 'caseina', 'caseinato'],
+  frutta_guscio: ['mandorle', 'mandorla', 'nocciole', 'nocciola', 'noci', 'noce', 'pistacchi', 'pistacchio', 'anacardi', 'pecan', 'macadamia'],
+  sedano: ['sedano'], senape: ['senape'], sesamo: ['sesamo'], solfiti: ['solfiti', 'anidride solforosa', 'metabisolfito'], lupini: ['lupini', 'lupino'], molluschi: ['molluschi', 'cozze', 'vongole', 'calamari', 'polpo', 'seppie']};
+function claudeMaiuscole(t, al) {
+  for (const k of al) for (const w of ALG_PAROLE[k] || []) t = t.replace(new RegExp(`(^|[^\\p{L}])(${w})(?=$|[^\\p{L}])`, 'giu'), (m, a, b) => a + b.toUpperCase());
+  return t;
+}
+const claudeNome = s => { s = String(s || '').replace(/\s+/g, ' ').trim().slice(0, 80); return /\p{Ll}/u.test(s) ? s : s.charAt(0) + s.slice(1).toLowerCase(); };   // TUTTO MAIUSCOLO → Maiuscola iniziale
+function claudeCons(t) {   // il testo della conservazione → ambiente, frigo, congelatore (conta quello prima dell'apertura)
+  t = norm(t).split(/dopo l.?apertura|una volta apert/)[0];
+  if (!t.trim()) return '';
+  if (/surgel|congel|freezer|-\s?18/.test(t)) return 'freezer';
+  if (/frigo|refriger|[0-8]\s?°\s?c|tra 0 e|da 0 a/.test(t)) return 'frigo';
+  return 'ambiente';
+}
+function claudeEtichettaArt(nome, ing, al) {   // il nome nell'elenco ingredienti: più ingredienti tra parentesi dopo il nome
+  let t = String(ing || '').replace(/\s+/g, ' ').trim().replace(/^ingredienti\s*:?\s*/i, '').replace(/\.$/, '');
+  if (!t) return '';
+  t = claudeMaiuscole(t, al);
+  if (/[,;]/.test(t) && nome) t = `${lc1(nome)} (${t})`;
+  return t.slice(0, 300);
+}
+function claudeNoteArt(d) {
+  const r = [];
+  if (d.marca) r.push(`Marca: ${d.marca}`);
+  if (d.quantita > 0 && d.unita) r.push(`Confezione: ${fmtIn(d.quantita)} ${d.unita}`);
+  if (d.ean) r.push(`EAN: ${d.ean}`);
+  if (d.tracce.length) r.push(`Può contenere: ${d.tracce.map(k => ALGN[k].toLowerCase()).join(', ')}`);
+  if (d.conservazione) r.push(`Conservazione: ${d.conservazione}`);
+  return r.length ? ['Dall’etichetta:', ...r].join('\n') : '';
+}
+function claudeArticolo(st) {
+  if (!claudeOn()) return '';
+  const busy = CLAUDE.busy.has(st), nota = CLAUDE.note.get(st);
+  return `<div class="leggi leggi-art">${busy ? `<span class="btn w" aria-busy="true">${IC.cam}Sto leggendo l’etichetta…</span>`
+    : `<label class="btn w${nota ? '' : ' pri'}">${IC.cam}${nota ? 'Fotografa un’altra parte dell’etichetta' : 'Fotografa l’etichetta'}<input type="file" accept="image/*" multiple data-file="etichetta-art"></label>`}
+    ${nota ? `<p class="note${nota.warn ? ' warn' : ''}">${nota.warn ? IC.alert : IC.check}<span>${nota.html}</span></p>`
+      : '<p class="hint">Claude legge nome, contenuto, ingredienti, allergeni e conservazione e compila il modulo: poi controlli e salvi. Con il retro della confezione legge anche gli ingredienti.</p>'}</div>`;
+}
+// quello che la foto ha letto, sommato alle foto di prima, va nei campi che non hai cambiato a mano
+function claudeCompilaArt(st, d, ctx) {
+  const L = st._letto || (st._letto = {prodotto: '', marca: '', ean: '', quantita: 0, unita: '', ingredienti: '', allergeni: [], tracce: [], conservazione: '', lotto: '', scadenza: '', dubbi: []});
+  for (const k of ['prodotto', 'marca', 'ean', 'unita', 'ingredienti', 'conservazione', 'lotto']) if (!L[k] && d[k]) L[k] = String(d[k]);
+  if (!L.scadenza && validIso(d.scadenza)) L.scadenza = d.scadenza;
+  if (!(L.quantita > 0) && +d.quantita > 0) L.quantita = +d.quantita;
+  for (const k of ['allergeni', 'tracce', 'dubbi']) for (const x of d[k] || []) if (!L[k].includes(x) && (k === 'dubbi' || ALGN[x])) L[k].push(x);
+  L.tracce = L.tracce.filter(x => !L.allergeni.includes(x));
+  const nome = claudeNome(L.prodotto), al = algSort(L.allergeni);
+  const val = {nome, unita: ['kg', 'l', 'pz'].includes(L.unita) ? L.unita : '', etichetta: claudeEtichettaArt(nome || st.nome, L.ingredienti, al), allergeni: al, conservazione: claudeCons(L.conservazione), note: claudeNoteArt(L)};
+  const ini = st._iniziali || {}, scritti = st._scritti || (st._scritti = {}), uguale = (a, b) => JSON.stringify(a) === JSON.stringify(b), fatti = [];
+  for (const [k, v] of Object.entries(val)) {
+    if (!(Array.isArray(v) ? v.length : v)) continue;
+    const libero = uguale(st[k], ini[k]) || (k in scritti && uguale(st[k], scritti[k]));   // non l'hai cambiato a mano
+    if (!libero || uguale(st[k], v)) continue;
+    if (k === 'unita' && ctx.locked) continue;
+    st[k] = Array.isArray(v) ? [...v] : v; scritti[k] = Array.isArray(v) ? [...v] : v; fatti.push(k);
+    if (k === 'unita' && 'unitaAcq' in st) st.unitaAcq = v;
+  }
+  return fatti;
+}
+function claudeNotaArt(st, d, fatti, ctx, rimaste) {
+  if (d.leggibile === false) return {warn: true, html: 'In questa foto non riesco a leggere un’etichetta: rifalla più vicina, dritta e con più luce.'};
+  const L = st._letto, out = [], NOMI = {nome: 'nome', unita: 'unità', etichetta: 'nome negli ingredienti', allergeni: 'allergeni', conservazione: 'conservazione', note: 'note'};
+  let warn = false;
+  out.push(fatti.length ? `Compilati dall’etichetta: ${fatti.map(k => NOMI[k]).join(', ')}. Controlla prima di salvare.` : 'Niente di nuovo da questa foto: i campi erano già compilati.');
+  if (L.ingredienti) out.push(L.allergeni.length ? `Allergeni: ${L.allergeni.map(k => ALGN[k].toLowerCase()).join(', ')}.` : 'Fra gli ingredienti nessuno dei 14 allergeni.');
+  else out.push('Per ingredienti e allergeni fotografa il retro della confezione.');
+  const dub = L.dubbi.filter(x => ['prodotto', 'quantita', 'ingredienti', 'allergeni'].includes(x));
+  if (dub.length) { warn = true; out.push('Qualche dato è letto con dubbio: confrontalo con la confezione.'); }
+  const gia = st.nome.trim() && [...S.data.articoli.values()].find(a => norm(a.nome).trim() === norm(st.nome).trim());
+  if (gia) { warn = true; out.push(`Fra gli articoli c’è già «${esc(gia.nome)}»: se è lo stesso prodotto, non serve crearne un altro.`); }
+  if (L.lotto || L.scadenza) {
+    const ls = [L.lotto ? `lotto <b>${esc(L.lotto)}</b>` : '', L.scadenza ? `scadenza <b>${esc(fmtD(L.scadenza))}</b>` : ''].filter(Boolean).join(', ');
+    if (ctx.riga) out.push(`Anche ${ls}: vanno nella riga dell’acquisto quando crei l’articolo.`);
+    else if (ctx.buy) out.push(`Anche ${ls}: scrivi la quantità comprata e con «Crea e continua» li trovi già nell’acquisto.`);
+  }
+  if (rimaste != null && rimaste <= 10) out.push(rimaste ? `Restano ${rimaste} foto questo mese.` : 'Le foto di questo mese sono finite.');
+  return {warn, html: out.join(' ')};
+}
+async function claudeLeggiArt(o, files) {
+  const c = claudeCfg(), st = o.st;
+  if (!claudeOn() || !st || CLAUDE.busy.has(st)) return;
+  const fs = files.filter(f => !f.type || /^image\//.test(f.type)).slice(0, 3);
+  if (!fs.length) { toast('Scegli una foto dell’etichetta.', true); return; }
+  CLAUDE.busy.add(st); paintSheet(o);
+  let nota;
+  try {
+    const foto = [];
+    for (const f of fs) foto.push(await claudeFoto(f));
+    const j = await claudeReq(c, {cosa: 'articolo', foto, articolo: st.nome.trim(), fornitore: S.data.fornitori.get(st.fornitoreId)?.nome || ''});
+    const d = j.dati || {}, ctx = o.leggiCtx || {};
+    const fatti = d.leggibile === false ? [] : claudeCompilaArt(st, d, ctx);
+    if (fatti.length) o.dirty = true;
+    nota = claudeNotaArt(st, d, fatti, ctx, j.rimaste);
+    claudeConta(j);
+  } catch (e) {
+    nota = {warn: true, html: esc(claudeErr(e))};
+    if (e?.code === 'limitato' || e?.code === 'sospeso') servCheck(true);
+    if (e?.j?.rimaste != null) claudeConta(e.j);
+  } finally { CLAUDE.busy.delete(st); }
+  CLAUDE.note.set(st, nota);
+  if (stack.includes(o)) paintSheet(o);
+}
+
 function claudeConta(j) {   // quante foto restano: si vede in Impostazioni
   const c = claudeCfg(); if (!c || j?.rimaste == null) return;
   put('impostazioni', 'claude', {...strip(c), rimaste: +j.rimaste, tetto: +j.tetto || c.tetto || null, aggiornato: Date.now()}, true);

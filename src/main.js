@@ -128,6 +128,8 @@ const ACT = {
   'new-doc': () => { if (guard()) formDocumento(); },
   'new-ric': () => { if (guard()) formRicetta(); },
   'new-art': () => { if (guard()) formArticolo(); },
+  // dalla fotocamera del Magazzino: il modulo dell'articolo nuovo e subito la foto (nello stesso tocco, come vuole Safari)
+  'new-art-foto': () => { if (!guard()) return; formArticolo(); $('.sheet-wrap:last-child input[data-file=etichetta-art]')?.click(); },
   'new-forn': () => { if (guard()) formFornitore(); },
   'open-lotto': b => sheetLotto(b.dataset.id),
   'open-acq': b => sheetLottoAcq(b.dataset.id),
@@ -392,6 +394,7 @@ function onFile(t) {
   else if (t.dataset.file === 'att') { const o = sheetOf(t); if (o) uploadAtt(o, files); }
   else if (t.dataset.file === 'fe') { const o = sheetOf(t); if (o) feAddFiles(o, files); }
   else if (t.dataset.file === 'etichetta') { const o = sheetOf(t); if (o) claudeLeggi(o, {...t.dataset}, files); }
+  else if (t.dataset.file === 'etichetta-art') { const o = sheetOf(t); if (o) claudeLeggiArt(o, files); }
   else if (t.dataset.file === 'haccp') hcImporta(files[0]);
 }
 async function saveCfg(f) {

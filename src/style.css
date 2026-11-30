@@ -678,6 +678,9 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 /* lettura con Claude: pulsante sotto lotto e scadenza, esito dell'ultima lettura */
 .leggi{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:-2px 0 6px}
 .leggi .note{margin:0;width:100%}
+.leggi-art{align-items:stretch;margin:0 0 16px;padding:14px;border-radius:16px;background:var(--pritint)}
+.leggi-art .hint{margin:0}
+.leggi-art .btn svg.i{width:20px;height:20px}
 .leggi .btn[aria-busy=true]{opacity:.7;pointer-events:none}
 .leggi .btn[aria-busy=true] svg.i{animation:leggip 1s ease-in-out infinite alternate}
 @keyframes leggip{from{opacity:.35}to{opacity:1}}

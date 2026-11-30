@@ -287,7 +287,7 @@ function vSchede() {
 /* ---------- Magazzino ---------- */
 function vMagazzino() {
   return `<section id="v-magazzino"><div class="ph"><div><h1>Magazzino</h1><p>Giacenze calcolate dai lotti: caricate con gli acquisti, scalate da produzioni e scarichi.</p></div>
-    <div class="acts"><button type="button" class="btn w" data-act="new-art">${IC.plus}Nuovo articolo</button><button type="button" class="btn dl" data-act="dl-csv">${IC.down}Esporta CSV</button></div></div>
+    <div class="acts"><button type="button" class="btn w" data-act="new-art">${IC.plus}Nuovo articolo</button>${claudeOn() ? `<button type="button" class="btn icon cam" data-act="new-art-foto" aria-label="Nuovo articolo da una foto dell’etichetta" title="Nuovo articolo da una foto dell’etichetta">${IC.cam}</button>` : ''}<button type="button" class="btn dl" data-act="dl-csv">${IC.down}Esporta CSV</button></div></div>
     <div class="subnav">${seg('magSeg', [['acq', 'Acquistati'], ['prod', 'Prodotti']])}</div>
     ${UI.magSeg === 'acq' ? `<div class="bar">${seg('magCat', [['tutti', 'Tutti'], ['materia', 'Materie prime'], ['rivendita', 'Rivendita'], ['imballaggio', 'Imballaggi']])}</div>` : ''}
     ${UI.magSeg === 'acq' ? magAcq() : magProd()}</section>`;

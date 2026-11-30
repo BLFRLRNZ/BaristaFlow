@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="147f0b355894">
+<meta name="barista-versione" content="2d0de9b95c3f">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -695,6 +695,9 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 /* lettura con Claude: pulsante sotto lotto e scadenza, esito dell'ultima lettura */
 .leggi{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:-2px 0 6px}
 .leggi .note{margin:0;width:100%}
+.leggi-art{align-items:stretch;margin:0 0 16px;padding:14px;border-radius:16px;background:var(--pritint)}
+.leggi-art .hint{margin:0}
+.leggi-art .btn svg.i{width:20px;height:20px}
 .leggi .btn[aria-busy=true]{opacity:.7;pointer-events:none}
 .leggi .btn[aria-busy=true] svg.i{animation:leggip 1s ease-in-out infinite alternate}
 @keyframes leggip{from{opacity:.35}to{opacity:1}}
@@ -1781,7 +1784,7 @@ function vSchede() {
 /* ---------- Magazzino ---------- */
 function vMagazzino() {
   return `<section id="v-magazzino"><div class="ph"><div><h1>Magazzino</h1><p>Giacenze calcolate dai lotti: caricate con gli acquisti, scalate da produzioni e scarichi.</p></div>
-    <div class="acts"><button type="button" class="btn w" data-act="new-art">${IC.plus}Nuovo articolo</button><button type="button" class="btn dl" data-act="dl-csv">${IC.down}Esporta CSV</button></div></div>
+    <div class="acts"><button type="button" class="btn w" data-act="new-art">${IC.plus}Nuovo articolo</button>${claudeOn() ? `<button type="button" class="btn icon cam" data-act="new-art-foto" aria-label="Nuovo articolo da una foto dell’etichetta" title="Nuovo articolo da una foto dell’etichetta">${IC.cam}</button>` : ''}<button type="button" class="btn dl" data-act="dl-csv">${IC.down}Esporta CSV</button></div></div>
     <div class="subnav">${seg('magSeg', [['acq', 'Acquistati'], ['prod', 'Prodotti']])}</div>
     ${UI.magSeg === 'acq' ? `<div class="bar">${seg('magCat', [['tutti', 'Tutti'], ['materia', 'Materie prime'], ['rivendita', 'Rivendita'], ['imballaggio', 'Imballaggi']])}</div>` : ''}
     ${UI.magSeg === 'acq' ? magAcq() : magProd()}</section>`;
@@ -2584,12 +2587,13 @@ function formArticolo(id, onSaved, pre) {
      l'acquisto già compilato. Dentro un acquisto, una fattura o una scheda la quantità si scrive già lì. */
   const buy = !ex && !onSaved;
   if (buy) { st.qtaAcq = ''; st.unitaAcq = st.unita; }
+  if (!ex) st._iniziali = clone(st);   // per la lettura con Claude: i campi che non hai ancora cambiato
   const qtaRow = () => buy ? `<div class="g2"><label class="fld"><span>Quantità comprata</span><input type="text" inputmode="decimal" data-k="qtaAcq" value="${esc(st.qtaAcq)}" placeholder="Facoltativa" autocomplete="off"></label>
       <label class="fld"><span>Unità</span><select data-k="unitaAcq" id="f-qu">${buyUnits(st.unita).map(u => opt(u, u, st.unitaAcq)).join('')}</select></label></div>
       <p class="hint" style="margin:-6px 0 14px">Se la scrivi, con «Crea e continua» si apre l’acquisto già compilato: aggiungi fornitore, prezzo, lotto e scadenza.</p>` : '';
   const label = () => ex ? 'Salva modifiche' : buy && String(st.qtaAcq).trim() ? 'Crea e continua' : 'Crea articolo';
-  openSheet({form: true, st, title: ex ? 'Modifica articolo' : 'Nuovo articolo',
-    body: () => `<label class="fld"><span>Nome</span><input type="text" data-k="nome" value="${esc(st.nome)}" placeholder="Es. Farina 00" autocomplete="off"></label>
+  openSheet({form: true, st, title: ex ? 'Modifica articolo' : 'Nuovo articolo', leggiCtx: {buy, riga: !!onSaved && !!pre?.riga, locked},
+    body: () => `${ex ? '' : claudeArticolo(st)}<label class="fld"><span>Nome</span><input type="text" data-k="nome" value="${esc(st.nome)}" placeholder="Es. Farina 00" autocomplete="off"></label>
       <div class="fld"><span>Tipo di articolo</span>${fseg('categoria', st.categoria, [['materia', 'Materia prima'], ['rivendita', 'Rivendita'], ['imballaggio', 'Imballaggio']])}</div>
       <div class="g2"><label class="fld"><span>Unità di giacenza</span><select data-k="unita" ${locked ? 'disabled' : ''}>${opt('kg', 'Chili (kg)', st.unita)}${opt('l', 'Litri (l)', st.unita)}${opt('pz', 'Pezzi (pz)', st.unita)}</select>${locked ? '<small class="hint">Bloccata: l’articolo ha già lotti o è in una scheda.</small>' : ''}</label>
       <label class="fld" id="f-pz" ${st.unita === 'pz' ? '' : 'hidden'}><span>Peso di un pezzo (g)</span><input type="text" inputmode="decimal" data-k="pesoPz" value="${esc(st.pesoPz)}" placeholder="Es. 55"><small class="hint">Permette di usarlo in grammi nelle ricette.</small></label></div>
@@ -2629,8 +2633,9 @@ function formArticolo(id, onSaved, pre) {
       if (!(await put('articoli', nid, doc))) return;
       o.dirty = false; closeSheet();
       toast(ex ? 'Articolo aggiornato' : qa ? `Articolo «${nome}» creato: completa l’acquisto` : `Articolo «${nome}» creato`);
-      onSaved?.(nid);
-      if (qa) formDocumento(null, {fornitoreId: st.fornitoreId, articoloId: nid, qta: fmtIn(qa), unita: st.unitaAcq});
+      const letto = {lotto: st._letto?.lotto || '', scadenza: st._letto?.scadenza || ''};   // dalla foto dell'etichetta, se c'era
+      onSaved?.(nid, letto);
+      if (qa) formDocumento(null, {fornitoreId: st.fornitoreId, articoloId: nid, qta: fmtIn(qa), unita: st.unitaAcq, ...letto});
     }});
 }
 
@@ -2665,7 +2670,7 @@ function formDocumento(id, pre) {
   const newRiga = () => ({id: uid(), articoloId: '', qta: '', unita: '', importo: '', lotto: '', scadenza: ''});
   const st = ex
     ? {tipo: TIPI[ex.tipo] ? ex.tipo : 'fattura', numero: ex.numero || '', data: ex.data || today(), fornitoreId: ex.fornitoreId || '', fatturaRif: ex.fatturaRif || '', soloPrezzi: !!ex.soloPrezzi, note: ex.note || '', allegati: clone(ex.allegati || []), righe: (ex.righe || []).map(r => ({id: r.id, articoloId: r.articoloId, qta: fmtIn(+r.qta), unita: unitOk(S.data.articoli.get(r.articoloId)?.unita) || 'kg', importo: r.importo == null || r.importo === '' ? '' : fmtIn(+r.importo), lotto: r.lotto || '', scadenza: r.scadenza || ''}))}
-    : {tipo: TIPI[pre?.tipo] ? pre.tipo : 'fattura', tipoTouched: !!pre?.tipo, numero: '', data: today(), fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', fatturaRif: '', soloPrezzi: false, note: '', allegati: [], righe: pre?.articoloId ? [{...newRiga(), articoloId: pre.articoloId, qta: pre.qta || '', unita: unitOk(pre.unita) || unitOk(S.data.articoli.get(pre.articoloId)?.unita) || 'kg'}] : [newRiga()]};
+    : {tipo: TIPI[pre?.tipo] ? pre.tipo : 'fattura', tipoTouched: !!pre?.tipo, numero: '', data: today(), fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', fatturaRif: '', soloPrezzi: false, note: '', allegati: [], righe: pre?.articoloId ? [{...newRiga(), articoloId: pre.articoloId, qta: pre.qta || '', unita: unitOk(pre.unita) || unitOk(S.data.articoli.get(pre.articoloId)?.unita) || 'kg', lotto: String(pre.lotto || '').slice(0, 60), scadenza: validIso(pre.scadenza) ? pre.scadenza : ''}] : [newRiga()]};
   if (!st.righe.length) st.righe.push(newRiga());
   const priceOnly = () => st.soloPrezzi && st.tipo !== 'inventario';
   const usedLot = rid => { if (!ex) return null; const l = drv().acq.get(`${id}:${rid}`); return l && (l.used.length || l.mov.length) ? l : null; };
@@ -2702,7 +2707,16 @@ function formDocumento(id, pre) {
       const m = k.match(/^righe\.(\d+)\.articoloId$/);
       if (m) {
         const r = st.righe[+m[1]];
-        if (r.articoloId === '__new') { r.articoloId = ''; el.value = ''; formArticolo(null, nid => { r.articoloId = nid; r.unita = unitOk(S.data.articoli.get(nid)?.unita) || 'kg'; paintSheet(o); }); return; }
+        if (r.articoloId === '__new') {
+          r.articoloId = ''; el.value = '';
+          formArticolo(null, (nid, letto) => {
+            r.articoloId = nid; r.unita = unitOk(S.data.articoli.get(nid)?.unita) || 'kg';
+            if (letto?.lotto && !r.lotto) r.lotto = String(letto.lotto).slice(0, 60);   // letti dalla foto dell'etichetta
+            if (validIso(letto?.scadenza) && !r.scadenza) r.scadenza = letto.scadenza;
+            paintSheet(o);
+          }, {riga: true});
+          return;
+        }
         r.unita = unitOk(S.data.articoli.get(r.articoloId)?.unita) || 'kg'; paintSheet(o); return;
       }
       if (k === 'fornitoreId' && st.fornitoreId === '__new') { st.fornitoreId = ''; el.value = ''; formFornitore(null, nid => { st.fornitoreId = nid; paintSheet(o); }); return; }
@@ -5203,6 +5217,117 @@ async function claudeLeggi(o, ds, files) {
   CLAUDE.note.set(riga, nota);
   if (stack.includes(o)) paintSheet(o);
 }
+/* --- in un articolo nuovo: «Fotografa l'etichetta» compila nome, unità, ingredienti, allergeni e conservazione ---
+   Il ponte legge con cosa: 'articolo'. Le foto si sommano (il fronte per il nome, il retro per ingredienti e allergeni):
+   quello che si legge riempie i campi che non hai cambiato a mano, e gli allergeni letti si aggiungono. Lotto e
+   scadenza vanno nell'acquisto: con «Crea e continua», o nella riga da cui hai creato l'articolo. */
+const ALG_PAROLE = {   // le parole che, fra gli ingredienti, indicano un allergene: si scrivono in maiuscolo
+  glutine: ['grano', 'frumento', 'farro', 'kamut', 'orzo', 'segale', 'avena', 'glutine', 'malto'], crostacei: ['crostacei', 'gamberi', 'gamberetti', 'scampi', 'granchio', 'aragosta'],
+  uova: ['uova', 'uovo', 'tuorlo', 'tuorli', 'albume'], pesce: ['pesce', 'tonno', 'acciughe', 'alici', 'salmone', 'merluzzo'], arachidi: ['arachidi', 'arachide'], soia: ['soia'],
+  latte: ['latte', 'lattosio', 'burro', 'panna', 'formaggio', 'formaggi', 'siero', 'mascarpone', 'ricotta', 'yogurt', 'caseina', 'caseinato'],
+  frutta_guscio: ['mandorle', 'mandorla', 'nocciole', 'nocciola', 'noci', 'noce', 'pistacchi', 'pistacchio', 'anacardi', 'pecan', 'macadamia'],
+  sedano: ['sedano'], senape: ['senape'], sesamo: ['sesamo'], solfiti: ['solfiti', 'anidride solforosa', 'metabisolfito'], lupini: ['lupini', 'lupino'], molluschi: ['molluschi', 'cozze', 'vongole', 'calamari', 'polpo', 'seppie']};
+function claudeMaiuscole(t, al) {
+  for (const k of al) for (const w of ALG_PAROLE[k] || []) t = t.replace(new RegExp(`(^|[^\\p{L}])(${w})(?=$|[^\\p{L}])`, 'giu'), (m, a, b) => a + b.toUpperCase());
+  return t;
+}
+const claudeNome = s => { s = String(s || '').replace(/\s+/g, ' ').trim().slice(0, 80); return /\p{Ll}/u.test(s) ? s : s.charAt(0) + s.slice(1).toLowerCase(); };   // TUTTO MAIUSCOLO → Maiuscola iniziale
+function claudeCons(t) {   // il testo della conservazione → ambiente, frigo, congelatore (conta quello prima dell'apertura)
+  t = norm(t).split(/dopo l.?apertura|una volta apert/)[0];
+  if (!t.trim()) return '';
+  if (/surgel|congel|freezer|-\s?18/.test(t)) return 'freezer';
+  if (/frigo|refriger|[0-8]\s?°\s?c|tra 0 e|da 0 a/.test(t)) return 'frigo';
+  return 'ambiente';
+}
+function claudeEtichettaArt(nome, ing, al) {   // il nome nell'elenco ingredienti: più ingredienti tra parentesi dopo il nome
+  let t = String(ing || '').replace(/\s+/g, ' ').trim().replace(/^ingredienti\s*:?\s*/i, '').replace(/\.$/, '');
+  if (!t) return '';
+  t = claudeMaiuscole(t, al);
+  if (/[,;]/.test(t) && nome) t = `${lc1(nome)} (${t})`;
+  return t.slice(0, 300);
+}
+function claudeNoteArt(d) {
+  const r = [];
+  if (d.marca) r.push(`Marca: ${d.marca}`);
+  if (d.quantita > 0 && d.unita) r.push(`Confezione: ${fmtIn(d.quantita)} ${d.unita}`);
+  if (d.ean) r.push(`EAN: ${d.ean}`);
+  if (d.tracce.length) r.push(`Può contenere: ${d.tracce.map(k => ALGN[k].toLowerCase()).join(', ')}`);
+  if (d.conservazione) r.push(`Conservazione: ${d.conservazione}`);
+  return r.length ? ['Dall’etichetta:', ...r].join('\n') : '';
+}
+function claudeArticolo(st) {
+  if (!claudeOn()) return '';
+  const busy = CLAUDE.busy.has(st), nota = CLAUDE.note.get(st);
+  return `<div class="leggi leggi-art">${busy ? `<span class="btn w" aria-busy="true">${IC.cam}Sto leggendo l’etichetta…</span>`
+    : `<label class="btn w${nota ? '' : ' pri'}">${IC.cam}${nota ? 'Fotografa un’altra parte dell’etichetta' : 'Fotografa l’etichetta'}<input type="file" accept="image/*" multiple data-file="etichetta-art"></label>`}
+    ${nota ? `<p class="note${nota.warn ? ' warn' : ''}">${nota.warn ? IC.alert : IC.check}<span>${nota.html}</span></p>`
+      : '<p class="hint">Claude legge nome, contenuto, ingredienti, allergeni e conservazione e compila il modulo: poi controlli e salvi. Con il retro della confezione legge anche gli ingredienti.</p>'}</div>`;
+}
+// quello che la foto ha letto, sommato alle foto di prima, va nei campi che non hai cambiato a mano
+function claudeCompilaArt(st, d, ctx) {
+  const L = st._letto || (st._letto = {prodotto: '', marca: '', ean: '', quantita: 0, unita: '', ingredienti: '', allergeni: [], tracce: [], conservazione: '', lotto: '', scadenza: '', dubbi: []});
+  for (const k of ['prodotto', 'marca', 'ean', 'unita', 'ingredienti', 'conservazione', 'lotto']) if (!L[k] && d[k]) L[k] = String(d[k]);
+  if (!L.scadenza && validIso(d.scadenza)) L.scadenza = d.scadenza;
+  if (!(L.quantita > 0) && +d.quantita > 0) L.quantita = +d.quantita;
+  for (const k of ['allergeni', 'tracce', 'dubbi']) for (const x of d[k] || []) if (!L[k].includes(x) && (k === 'dubbi' || ALGN[x])) L[k].push(x);
+  L.tracce = L.tracce.filter(x => !L.allergeni.includes(x));
+  const nome = claudeNome(L.prodotto), al = algSort(L.allergeni);
+  const val = {nome, unita: ['kg', 'l', 'pz'].includes(L.unita) ? L.unita : '', etichetta: claudeEtichettaArt(nome || st.nome, L.ingredienti, al), allergeni: al, conservazione: claudeCons(L.conservazione), note: claudeNoteArt(L)};
+  const ini = st._iniziali || {}, scritti = st._scritti || (st._scritti = {}), uguale = (a, b) => JSON.stringify(a) === JSON.stringify(b), fatti = [];
+  for (const [k, v] of Object.entries(val)) {
+    if (!(Array.isArray(v) ? v.length : v)) continue;
+    const libero = uguale(st[k], ini[k]) || (k in scritti && uguale(st[k], scritti[k]));   // non l'hai cambiato a mano
+    if (!libero || uguale(st[k], v)) continue;
+    if (k === 'unita' && ctx.locked) continue;
+    st[k] = Array.isArray(v) ? [...v] : v; scritti[k] = Array.isArray(v) ? [...v] : v; fatti.push(k);
+    if (k === 'unita' && 'unitaAcq' in st) st.unitaAcq = v;
+  }
+  return fatti;
+}
+function claudeNotaArt(st, d, fatti, ctx, rimaste) {
+  if (d.leggibile === false) return {warn: true, html: 'In questa foto non riesco a leggere un’etichetta: rifalla più vicina, dritta e con più luce.'};
+  const L = st._letto, out = [], NOMI = {nome: 'nome', unita: 'unità', etichetta: 'nome negli ingredienti', allergeni: 'allergeni', conservazione: 'conservazione', note: 'note'};
+  let warn = false;
+  out.push(fatti.length ? `Compilati dall’etichetta: ${fatti.map(k => NOMI[k]).join(', ')}. Controlla prima di salvare.` : 'Niente di nuovo da questa foto: i campi erano già compilati.');
+  if (L.ingredienti) out.push(L.allergeni.length ? `Allergeni: ${L.allergeni.map(k => ALGN[k].toLowerCase()).join(', ')}.` : 'Fra gli ingredienti nessuno dei 14 allergeni.');
+  else out.push('Per ingredienti e allergeni fotografa il retro della confezione.');
+  const dub = L.dubbi.filter(x => ['prodotto', 'quantita', 'ingredienti', 'allergeni'].includes(x));
+  if (dub.length) { warn = true; out.push('Qualche dato è letto con dubbio: confrontalo con la confezione.'); }
+  const gia = st.nome.trim() && [...S.data.articoli.values()].find(a => norm(a.nome).trim() === norm(st.nome).trim());
+  if (gia) { warn = true; out.push(`Fra gli articoli c’è già «${esc(gia.nome)}»: se è lo stesso prodotto, non serve crearne un altro.`); }
+  if (L.lotto || L.scadenza) {
+    const ls = [L.lotto ? `lotto <b>${esc(L.lotto)}</b>` : '', L.scadenza ? `scadenza <b>${esc(fmtD(L.scadenza))}</b>` : ''].filter(Boolean).join(', ');
+    if (ctx.riga) out.push(`Anche ${ls}: vanno nella riga dell’acquisto quando crei l’articolo.`);
+    else if (ctx.buy) out.push(`Anche ${ls}: scrivi la quantità comprata e con «Crea e continua» li trovi già nell’acquisto.`);
+  }
+  if (rimaste != null && rimaste <= 10) out.push(rimaste ? `Restano ${rimaste} foto questo mese.` : 'Le foto di questo mese sono finite.');
+  return {warn, html: out.join(' ')};
+}
+async function claudeLeggiArt(o, files) {
+  const c = claudeCfg(), st = o.st;
+  if (!claudeOn() || !st || CLAUDE.busy.has(st)) return;
+  const fs = files.filter(f => !f.type || /^image\//.test(f.type)).slice(0, 3);
+  if (!fs.length) { toast('Scegli una foto dell’etichetta.', true); return; }
+  CLAUDE.busy.add(st); paintSheet(o);
+  let nota;
+  try {
+    const foto = [];
+    for (const f of fs) foto.push(await claudeFoto(f));
+    const j = await claudeReq(c, {cosa: 'articolo', foto, articolo: st.nome.trim(), fornitore: S.data.fornitori.get(st.fornitoreId)?.nome || ''});
+    const d = j.dati || {}, ctx = o.leggiCtx || {};
+    const fatti = d.leggibile === false ? [] : claudeCompilaArt(st, d, ctx);
+    if (fatti.length) o.dirty = true;
+    nota = claudeNotaArt(st, d, fatti, ctx, j.rimaste);
+    claudeConta(j);
+  } catch (e) {
+    nota = {warn: true, html: esc(claudeErr(e))};
+    if (e?.code === 'limitato' || e?.code === 'sospeso') servCheck(true);
+    if (e?.j?.rimaste != null) claudeConta(e.j);
+  } finally { CLAUDE.busy.delete(st); }
+  CLAUDE.note.set(st, nota);
+  if (stack.includes(o)) paintSheet(o);
+}
+
 function claudeConta(j) {   // quante foto restano: si vede in Impostazioni
   const c = claudeCfg(); if (!c || j?.rimaste == null) return;
   put('impostazioni', 'claude', {...strip(c), rimaste: +j.rimaste, tetto: +j.tetto || c.tetto || null, aggiornato: Date.now()}, true);
@@ -6726,6 +6851,8 @@ const ACT = {
   'new-doc': () => { if (guard()) formDocumento(); },
   'new-ric': () => { if (guard()) formRicetta(); },
   'new-art': () => { if (guard()) formArticolo(); },
+  // dalla fotocamera del Magazzino: il modulo dell'articolo nuovo e subito la foto (nello stesso tocco, come vuole Safari)
+  'new-art-foto': () => { if (!guard()) return; formArticolo(); $('.sheet-wrap:last-child input[data-file=etichetta-art]')?.click(); },
   'new-forn': () => { if (guard()) formFornitore(); },
   'open-lotto': b => sheetLotto(b.dataset.id),
   'open-acq': b => sheetLottoAcq(b.dataset.id),
@@ -6990,6 +7117,7 @@ function onFile(t) {
   else if (t.dataset.file === 'att') { const o = sheetOf(t); if (o) uploadAtt(o, files); }
   else if (t.dataset.file === 'fe') { const o = sheetOf(t); if (o) feAddFiles(o, files); }
   else if (t.dataset.file === 'etichetta') { const o = sheetOf(t); if (o) claudeLeggi(o, {...t.dataset}, files); }
+  else if (t.dataset.file === 'etichetta-art') { const o = sheetOf(t); if (o) claudeLeggiArt(o, files); }
   else if (t.dataset.file === 'haccp') hcImporta(files[0]);
 }
 async function saveCfg(f) {

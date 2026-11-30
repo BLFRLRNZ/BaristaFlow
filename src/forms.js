@@ -44,12 +44,13 @@ function formArticolo(id, onSaved, pre) {
      l'acquisto già compilato. Dentro un acquisto, una fattura o una scheda la quantità si scrive già lì. */
   const buy = !ex && !onSaved;
   if (buy) { st.qtaAcq = ''; st.unitaAcq = st.unita; }
+  if (!ex) st._iniziali = clone(st);   // per la lettura con Claude: i campi che non hai ancora cambiato
   const qtaRow = () => buy ? `<div class="g2"><label class="fld"><span>Quantità comprata</span><input type="text" inputmode="decimal" data-k="qtaAcq" value="${esc(st.qtaAcq)}" placeholder="Facoltativa" autocomplete="off"></label>
       <label class="fld"><span>Unità</span><select data-k="unitaAcq" id="f-qu">${buyUnits(st.unita).map(u => opt(u, u, st.unitaAcq)).join('')}</select></label></div>
       <p class="hint" style="margin:-6px 0 14px">Se la scrivi, con «Crea e continua» si apre l’acquisto già compilato: aggiungi fornitore, prezzo, lotto e scadenza.</p>` : '';
   const label = () => ex ? 'Salva modifiche' : buy && String(st.qtaAcq).trim() ? 'Crea e continua' : 'Crea articolo';
-  openSheet({form: true, st, title: ex ? 'Modifica articolo' : 'Nuovo articolo',
-    body: () => `<label class="fld"><span>Nome</span><input type="text" data-k="nome" value="${esc(st.nome)}" placeholder="Es. Farina 00" autocomplete="off"></label>
+  openSheet({form: true, st, title: ex ? 'Modifica articolo' : 'Nuovo articolo', leggiCtx: {buy, riga: !!onSaved && !!pre?.riga, locked},
+    body: () => `${ex ? '' : claudeArticolo(st)}<label class="fld"><span>Nome</span><input type="text" data-k="nome" value="${esc(st.nome)}" placeholder="Es. Farina 00" autocomplete="off"></label>
       <div class="fld"><span>Tipo di articolo</span>${fseg('categoria', st.categoria, [['materia', 'Materia prima'], ['rivendita', 'Rivendita'], ['imballaggio', 'Imballaggio']])}</div>
       <div class="g2"><label class="fld"><span>Unità di giacenza</span><select data-k="unita" ${locked ? 'disabled' : ''}>${opt('kg', 'Chili (kg)', st.unita)}${opt('l', 'Litri (l)', st.unita)}${opt('pz', 'Pezzi (pz)', st.unita)}</select>${locked ? '<small class="hint">Bloccata: l’articolo ha già lotti o è in una scheda.</small>' : ''}</label>
       <label class="fld" id="f-pz" ${st.unita === 'pz' ? '' : 'hidden'}><span>Peso di un pezzo (g)</span><input type="text" inputmode="decimal" data-k="pesoPz" value="${esc(st.pesoPz)}" placeholder="Es. 55"><small class="hint">Permette di usarlo in grammi nelle ricette.</small></label></div>
@@ -89,8 +90,9 @@ function formArticolo(id, onSaved, pre) {
       if (!(await put('articoli', nid, doc))) return;
       o.dirty = false; closeSheet();
       toast(ex ? 'Articolo aggiornato' : qa ? `Articolo «${nome}» creato: completa l’acquisto` : `Articolo «${nome}» creato`);
-      onSaved?.(nid);
-      if (qa) formDocumento(null, {fornitoreId: st.fornitoreId, articoloId: nid, qta: fmtIn(qa), unita: st.unitaAcq});
+      const letto = {lotto: st._letto?.lotto || '', scadenza: st._letto?.scadenza || ''};   // dalla foto dell'etichetta, se c'era
+      onSaved?.(nid, letto);
+      if (qa) formDocumento(null, {fornitoreId: st.fornitoreId, articoloId: nid, qta: fmtIn(qa), unita: st.unitaAcq, ...letto});
     }});
 }
 
@@ -125,7 +127,7 @@ function formDocumento(id, pre) {
   const newRiga = () => ({id: uid(), articoloId: '', qta: '', unita: '', importo: '', lotto: '', scadenza: ''});
   const st = ex
     ? {tipo: TIPI[ex.tipo] ? ex.tipo : 'fattura', numero: ex.numero || '', data: ex.data || today(), fornitoreId: ex.fornitoreId || '', fatturaRif: ex.fatturaRif || '', soloPrezzi: !!ex.soloPrezzi, note: ex.note || '', allegati: clone(ex.allegati || []), righe: (ex.righe || []).map(r => ({id: r.id, articoloId: r.articoloId, qta: fmtIn(+r.qta), unita: unitOk(S.data.articoli.get(r.articoloId)?.unita) || 'kg', importo: r.importo == null || r.importo === '' ? '' : fmtIn(+r.importo), lotto: r.lotto || '', scadenza: r.scadenza || ''}))}
-    : {tipo: TIPI[pre?.tipo] ? pre.tipo : 'fattura', tipoTouched: !!pre?.tipo, numero: '', data: today(), fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', fatturaRif: '', soloPrezzi: false, note: '', allegati: [], righe: pre?.articoloId ? [{...newRiga(), articoloId: pre.articoloId, qta: pre.qta || '', unita: unitOk(pre.unita) || unitOk(S.data.articoli.get(pre.articoloId)?.unita) || 'kg'}] : [newRiga()]};
+    : {tipo: TIPI[pre?.tipo] ? pre.tipo : 'fattura', tipoTouched: !!pre?.tipo, numero: '', data: today(), fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', fatturaRif: '', soloPrezzi: false, note: '', allegati: [], righe: pre?.articoloId ? [{...newRiga(), articoloId: pre.articoloId, qta: pre.qta || '', unita: unitOk(pre.unita) || unitOk(S.data.articoli.get(pre.articoloId)?.unita) || 'kg', lotto: String(pre.lotto || '').slice(0, 60), scadenza: validIso(pre.scadenza) ? pre.scadenza : ''}] : [newRiga()]};
   if (!st.righe.length) st.righe.push(newRiga());
   const priceOnly = () => st.soloPrezzi && st.tipo !== 'inventario';
   const usedLot = rid => { if (!ex) return null; const l = drv().acq.get(`${id}:${rid}`); return l && (l.used.length || l.mov.length) ? l : null; };
@@ -162,7 +164,16 @@ function formDocumento(id, pre) {
       const m = k.match(/^righe\.(\d+)\.articoloId$/);
       if (m) {
         const r = st.righe[+m[1]];
-        if (r.articoloId === '__new') { r.articoloId = ''; el.value = ''; formArticolo(null, nid => { r.articoloId = nid; r.unita = unitOk(S.data.articoli.get(nid)?.unita) || 'kg'; paintSheet(o); }); return; }
+        if (r.articoloId === '__new') {
+          r.articoloId = ''; el.value = '';
+          formArticolo(null, (nid, letto) => {
+            r.articoloId = nid; r.unita = unitOk(S.data.articoli.get(nid)?.unita) || 'kg';
+            if (letto?.lotto && !r.lotto) r.lotto = String(letto.lotto).slice(0, 60);   // letti dalla foto dell'etichetta
+            if (validIso(letto?.scadenza) && !r.scadenza) r.scadenza = letto.scadenza;
+            paintSheet(o);
+          }, {riga: true});
+          return;
+        }
         r.unita = unitOk(S.data.articoli.get(r.articoloId)?.unita) || 'kg'; paintSheet(o); return;
       }
       if (k === 'fornitoreId' && st.fornitoreId === '__new') { st.fornitoreId = ''; el.value = ''; formFornitore(null, nid => { st.fornitoreId = nid; paintSheet(o); }); return; }

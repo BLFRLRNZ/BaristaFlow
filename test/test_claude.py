@@ -1,8 +1,10 @@
 """Attivazione del servizio e lettura con Claude: il bar registrato e non attivo in sola lettura, l'attivazione in
 Impostazioni → Servizio e collegamenti (indirizzo e codice del bar, con gli errori), il pulsante «Leggi l'etichetta» nelle
 righe degli acquisti e delle fatture importate, la foto rimpicciolita in JPEG, lotto e scadenza compilati con la nota da
-controllare, dubbi, etichetta di un altro prodotto, foto illeggibile, tetto del mese, «Cambia codice» senza «Scollega» e
-pagina su claude.ai (senza lettura e senza attivazione). Il ponte vero è uno script di Google (repository
+controllare, dubbi, etichetta di un altro prodotto, foto illeggibile, tetto del mese; l'articolo nuovo da una foto (dalla
+fotocamera del Magazzino, fronte e retro che si sommano, i campi scritti a mano che restano, allergeni in maiuscolo fra gli
+ingredienti, lotto e scadenza che arrivano nell'acquisto o nella riga), «Cambia codice» senza «Scollega» e pagina su claude.ai
+(senza lettura e senza attivazione). Il ponte vero è uno script di Google (repository
 Barista-administration-); qui lo sostituisce un piccolo server con le stesse risposte e lo stesso rinvio di
 script.google.com, da un indirizzo diverso da quello dell'app."""
 import base64, functools, http.server, io, json, pathlib, re, socket, sys, threading, time, uuid
@@ -113,6 +115,14 @@ def leggi(pg, sh, files, risposta, attesa=True):
     pg.wait_for_timeout(150)
     return [c for c in STATE["calls"][n:] if "post" in c]
 def nota(sh): return T(sh.locator(".leggi .note").first.inner_text()) if sh.locator(".leggi .note").count() else ""
+def leggi_art(pg, sh, files, risposta):   # «Fotografa l'etichetta» nel modulo dell'articolo nuovo
+    n = len(STATE["calls"]); STATE["next"] = risposta
+    sh.locator("input[data-file=etichetta-art]").set_input_files([str(f) for f in files])
+    pg.wait_for_function("document.querySelector('.sheet-wrap:last-child .leggi-art .note') && !document.querySelector('.leggi-art [aria-busy]')", timeout=15000)
+    pg.wait_for_timeout(150)
+    return [c for c in STATE["calls"][n:] if "post" in c]
+def nota_art(sh): return T(sh.locator(".leggi-art .note").inner_text()) if sh.locator(".leggi-art .note").count() else ""
+def pressati(sh): return [b.get_attribute("data-v") for b in sh.locator("[data-act=altog][aria-pressed=true]").all()]
 def img(b64):
     im = Image.open(io.BytesIO(base64.b64decode(b64))); return im.format, im.size
 
@@ -217,6 +227,63 @@ with sync_playwright() as p:
     check(len(d) == 1 and d[0]["righe"][0]["lotto"] == "MR-2611A" and d[0]["righe"][0]["scadenza"] == "2027-05-31" and d[0]["righe"][0]["qta"] == 50, "fattura importata con lotto e scadenza letti")
     close_all(pg)
 
+    # 4b. un articolo nuovo dalla foto dell'etichetta: dalla fotocamera del Magazzino, fronte e poi retro
+    pg.goto(URL + "#magazzino"); pg.wait_for_selector("#v-magazzino")
+    cam = pg.locator("#v-magazzino [data-act=new-art-foto]")
+    check(cam.count() == 1 and cam.get_attribute("aria-label") == "Nuovo articolo da una foto dell’etichetta", "nel Magazzino, accanto a «Nuovo articolo», la fotocamera")
+    pg.locator("#v-magazzino .ph").screenshot(path=str(SHOTS / "claude_magazzino.png"))
+    with pg.expect_file_chooser() as fc: cam.click()
+    t = top(pg)
+    check(T(t.locator(".sh-head h2").inner_text()) == "Nuovo articolo" and fc.value.element.get_attribute("data-file") == "etichetta-art", "un tocco: si apre il modulo dell’articolo e subito la scelta della foto")
+    STATE["next"] = lettura(prodotto="MASCARPONE", marca="Latteria Alpina", quantita=0.5, unita="kg", lotto="LA-0412", scadenza="2026-12-20", tipoScadenza="entro")
+    n = len(STATE["calls"]); fc.value.set_files([str(GRANDE)])
+    pg.wait_for_function("document.querySelector('.sheet-wrap:last-child .leggi-art .note') && !document.querySelector('.leggi-art [aria-busy]')", timeout=15000); pg.wait_for_timeout(150)
+    b = [c for c in STATE["calls"][n:] if "post" in c][-1]["post"]
+    check(b["cosa"] == "articolo" and b["articolo"] == "" and len(b["foto"]) == 1 and img(b["foto"][0]["dati"])[1] == (2000, 1500), f"al ponte: cosa «articolo», la foto rimpicciolita ({ {k: v for k, v in b.items() if k != 'foto'} })")
+    note_txt = t.locator("[data-k=note]").input_value()
+    check(t.locator("[data-k=nome]").input_value() == "Mascarpone" and t.locator("[data-k=unita]").input_value() == "kg" and note_txt == "Dall’etichetta:\nMarca: Latteria Alpina\nConfezione: 0,5 kg", f"dal fronte: nome (da MAIUSCOLO a Maiuscola iniziale), unità, marca e confezione nelle note: {note_txt!r}")
+    na = nota_art(t)
+    check(na.startswith("Compilati dall’etichetta: nome, note.") and "fotografa il retro" in na and "lotto LA-0412, scadenza 20/12/2026" in na and "«Crea e continua»" in na, f"la nota dice cosa ha compilato, che manca il retro, e dove vanno lotto e scadenza: {na}")
+    check(T(t.locator(".leggi-art label.btn").inner_text()) == "Fotografa un’altra parte dell’etichetta", "poi si fotografa un’altra parte")
+    t.locator("[data-k=nome]").fill("Mascarpone fresco")
+    leggi_art(pg, t, [PNG], lettura(prodotto="Mascarpone", ingredienti="crema di latte, correttore di acidità: acido citrico.", allergeni=["latte"], tracce=["frutta_guscio", "latte"],
+        conservazione="Conservare in frigorifero tra 0 e +4 °C. Dopo l’apertura consumare entro 3 giorni.", ean="8001234567895", lotto="LA-0412"))
+    note_txt = t.locator("[data-k=note]").input_value()
+    check(t.locator("[data-k=nome]").input_value() == "Mascarpone fresco", "dal retro: il nome scritto a mano resta")
+    check(t.locator("[data-k=etichetta]").input_value() == "mascarpone (crema di LATTE, correttore di acidità: acido citrico)", f"nome negli ingredienti con l’allergene in MAIUSCOLO: {t.locator('[data-k=etichetta]').input_value()}")
+    check(pressati(t) == ["latte"] and t.locator("[data-k=conservazione]").input_value() == "frigo", "allergene latte acceso; conservazione in frigorifero (prima dell’apertura)")
+    check(note_txt == "Dall’etichetta:\nMarca: Latteria Alpina\nConfezione: 0,5 kg\nEAN: 8001234567895\nPuò contenere: frutta a guscio\nConservazione: Conservare in frigorifero tra 0 e +4 °C. Dopo l’apertura consumare entro 3 giorni.", f"note con EAN, tracce (senza il latte, che è fra gli allergeni) e conservazione: {note_txt!r}")
+    check(nota_art(t).startswith("Compilati dall’etichetta: nome negli ingredienti, allergeni, conservazione, note.") and "Allergeni: latte." in nota_art(t), f"nota del retro: {nota_art(t)}")
+    t.locator(".leggi-art").screenshot(path=str(SHOTS / "claude_articolo.png"))
+    t.locator("[data-k=qtaAcq]").fill("2"); pg.wait_for_timeout(150)
+    check(t.locator("[data-act=save]").inner_text() == "Crea e continua", "con la quantità comprata: «Crea e continua»")
+    t.locator("[data-act=save]").click(); pg.wait_for_timeout(700)
+    a = [x for x in store(pg)["articoli"].values() if x["nome"] == "Mascarpone fresco"]
+    check(len(a) == 1 and a[0]["allergeni"] == ["latte"] and a[0]["conservazione"] == "frigo" and a[0]["etichetta"].startswith("mascarpone (crema di LATTE") and a[0]["unita"] == "kg", "l’articolo salvato ha quello che si è letto e controllato")
+    d = top(pg)
+    check(d.locator('[data-k="righe.0.lotto"]').input_value() == "LA-0412" and d.locator('[data-k="righe.0.scadenza"]').input_value() == "2026-12-20" and d.locator('[data-k="righe.0.qta"]').input_value() == "2", "l’acquisto si apre con quantità, lotto e scadenza letti dalla foto")
+    close_all(pg)
+    # dalla riga di un acquisto: «+ Nuovo articolo…» con la foto, e lotto e scadenza tornano nella riga
+    close_all(pg); act(pg, "new-doc"); sh = top(pg)
+    sh.locator("select[data-k=fornitoreId]").select_option(FORN); pg.wait_for_timeout(200)
+    sh.locator('select[data-k="righe.0.articoloId"]').select_option("__new"); pg.wait_for_timeout(300); t = top(pg)
+    leggi_art(pg, t, [GRANDE], lettura(prodotto="Zucchero di canna", unita="kg", quantita=1, lotto="ZC-77", scadenza="2028-03-31", ingredienti="zucchero di canna grezzo"))
+    check("vanno nella riga dell’acquisto" in nota_art(t) and "Fra gli ingredienti nessuno dei 14 allergeni." in nota_art(t) and t.locator("[data-k=etichetta]").input_value() == "zucchero di canna grezzo", f"dalla riga: un solo ingrediente, niente parentesi; la nota dice dove vanno lotto e scadenza: {nota_art(t)}")
+    t.locator("[data-act=save]").click(); pg.wait_for_timeout(600); sh = top(pg)
+    check(sh.locator('[data-k="righe.0.lotto"]').input_value() == "ZC-77" and sh.locator('[data-k="righe.0.scadenza"]').input_value() == "2028-03-31" and sh.locator('select[data-k="righe.0.articoloId"] option:checked').inner_text() == "Zucchero di canna", "creato l’articolo, la riga ha l’articolo nuovo con lotto e scadenza letti")
+    close_all(pg)
+    # un prodotto che c'è già, e un articolo da modificare (lì niente fotocamera)
+    act(pg, "new-art"); t = top(pg)
+    pg.screenshot(path=str(SHOTS / "claude_articolo_nuovo.png"))
+    leggi_art(pg, t, [GRANDE], lettura(prodotto="Farina 00", ingredienti="farina di grano tenero tipo 00", allergeni=["glutine"]))
+    check("c’è già «Farina 00»" in nota_art(t) and t.locator(".leggi-art .note.warn").count() == 1 and t.locator("[data-k=etichetta]").input_value() == "farina di GRANO tenero tipo 00", f"un articolo che c’è già: lo dice; e GRANO in maiuscolo: {nota_art(t)}")
+    leggi_art(pg, t, [GRANDE], lettura(leggibile=False))
+    check("non riesco a leggere un’etichetta" in nota_art(t) and t.locator("[data-k=nome]").input_value() == "Farina 00", "foto illeggibile: lo dice e non tocca niente")
+    close_all(pg)
+    act(pg, "edit-art", id=FAR); t = top(pg)
+    check(T(t.locator(".sh-head h2").inner_text()) == "Modifica articolo" and t.locator(".leggi-art").count() == 0, "modificando un articolo la fotocamera non c’è")
+    close_all(pg)
+
     # 5. «Cambia codice»: un codice sbagliato non tocca quello che c'è
     pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#attivazione")
     pg.locator("#attivazione .btn", has_text="Cambia codice").click(); pg.wait_for_timeout(300); t = top(pg)
@@ -234,6 +301,10 @@ with sync_playwright() as p:
     check("Si attiva dall’app pubblicata sul tuo sito" in T(pg.locator("#attivazione").inner_text()), "su claude.ai la scheda spiega dove si attiva")
     sh = acquisto(pg)
     check(sh.locator("input[data-file=etichetta]").count() == 0, "su claude.ai nessun pulsante nelle righe")
+    close_all(pg); act(pg, "new-art")
+    check(top(pg).locator(".leggi-art").count() == 0, "e niente fotocamera nell’articolo nuovo")
+    pg.goto((ROOT / "index.html").as_uri() + "#magazzino"); pg.wait_for_selector("#v-magazzino")
+    check(pg.locator("[data-act=new-art-foto]").count() == 0, "né nel Magazzino")
     close_all(pg); ctx.close()
     br.close()
 

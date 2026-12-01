@@ -227,6 +227,20 @@ with sync_playwright() as p:
     check(statuses(pg).get("Fattura n. 1201 del 24/11/2026") == "Già importata", "la differita risulta già importata")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
 
+    # 7b. lotto e scadenza scritti nella descrizione: «LOTTO: CF2610» non è un cartone da 2610 pezzi
+    (DIR / "lotto_in_descrizione.xml").write_bytes(fattura("CF-1", "2026-11-23", "Dolciaria Prova S.r.l.", "55555555555", [
+        {"codice": "CIO5", "descr": "CIOCCOLATO FONDENTE 70% CALLETS 5KG LOTTO: CF2610", "qta": 1, "um": "PZ", "prezzo": 52.0, "totale": 52.0},
+        {"codice": "PAN6", "descr": "PANNA FRESCA 35% CT 6X0,5LT TMC 08/12/2026", "qta": 1, "um": "CT", "prezzo": 13.8, "totale": 13.8}]))
+    pg.locator("main .btn", has_text="Importa fatture").click(); pg.wait_for_timeout(250)
+    pg.set_input_files(".sheet input[data-file=fe]", [str(DIR / "lotto_in_descrizione.xml")]); pg.wait_for_selector(".sheet .list .row"); pg.wait_for_timeout(300)
+    pg.locator(".sheet .row", has_text="Fattura n. CF-1").click(); pg.wait_for_timeout(350)
+    t = top(pg)
+    v = [(t.locator(f'[data-k="righe.{i}.fat"]').input_value(), t.locator(f'[data-k="righe.{i}.lotto"]').input_value(), t.locator(f'[data-k="righe.{i}.scad"]').input_value()) for i in range(2)]
+    check(v == [("5", "CF2610", ""), ("3", "", "2026-12-08")], f"confezioni senza lotto e scadenza: 1 PZ = 5 kg, 1 CT = 6 × 0,5 l ({v})")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    if top(pg).locator('[data-act=ask][data-v="1"]').count(): top(pg).locator('[data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(250)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+
     # 8. dal pulsante + e senza dati di esempio, fuori da claude.ai
     ctx.close()
     ctx, pg = newpage(br, None)

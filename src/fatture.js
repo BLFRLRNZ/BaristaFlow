@@ -428,7 +428,9 @@ function feFornOf(f) {
   const pv = fePiva(f.forn.piva), nm = feNome(f.forn.nome), fs = [...S.data.fornitori.values()];
   return (pv && fs.find(x => fePiva(x.piva) === pv)?.id) || (nm && fs.find(x => feNome(x.nome) === nm)?.id) || null;
 }
-const feKey = r => r.codice ? 'c:' + feNorm(r.codice) : 'd:' + feNorm(String(r.descr || '').replace(/\b(LOT(TO)?|SCAD\w*|TMC|DDT)\b[\s:.]*[\w/.-]*/gi, ' ')).slice(0, 90);
+/* la descrizione senza lotto, scadenza e DDT: «LOTTO: CF2610» non è un cartone da 2610 */
+const feSenzaRif = s => String(s || '').replace(/\b(LOT(TO)?|SCAD\w*|TMC|DDT)\b[\s:.]*[\w/.-]*/gi, ' ');
+const feKey = r => r.codice ? 'c:' + feNorm(r.codice) : 'd:' + feNorm(feSenzaRif(r.descr)).slice(0, 90);
 const FE_STOP = new Set(['per', 'con', 'del', 'della', 'delle', 'dei', 'allo', 'alla', 'alle', 'agli', 'nel', 'nella', 'senza', 'tipo']);
 function feGuessArt(descr, fid) {
   const words = feNorm(descr).split(' ').filter(w => w.length > 2);
@@ -452,7 +454,7 @@ function feUm(um) {
   return u ? 'conf' : '';
 }
 function fePack(descr) {   // es. «CT 6X0,5LT», «BURRO 1KG», «ACQUA 0,5L CT 24»
-  const s = String(descr || '').toUpperCase().replace(/(\d),(\d)/g, '$1.$2'), U = '(KG|GRAMMI|GR|G|LITRI|LT|L|CL|ML)\\b';
+  const s = feSenzaRif(descr).toUpperCase().replace(/(\d),(\d)/g, '$1.$2'), U = '(KG|GRAMMI|GR|G|LITRI|LT|L|CL|ML)\\b';
   let m = s.match(new RegExp(`(\\d+)\\s*[X×*]\\s*(\\d+(?:\\.\\d+)?)\\s*${U}`));
   if (m) return {n: +m[1], size: +m[2], u: m[3]};
   m = s.match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${U}\\s*[X×*]\\s*(\\d+)\\b`));

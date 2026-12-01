@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="16811696dbd0">
+<meta name="barista-versione" content="35f0a671f6d6">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -4066,7 +4066,9 @@ function feFornOf(f) {
   const pv = fePiva(f.forn.piva), nm = feNome(f.forn.nome), fs = [...S.data.fornitori.values()];
   return (pv && fs.find(x => fePiva(x.piva) === pv)?.id) || (nm && fs.find(x => feNome(x.nome) === nm)?.id) || null;
 }
-const feKey = r => r.codice ? 'c:' + feNorm(r.codice) : 'd:' + feNorm(String(r.descr || '').replace(/\b(LOT(TO)?|SCAD\w*|TMC|DDT)\b[\s:.]*[\w/.-]*/gi, ' ')).slice(0, 90);
+/* la descrizione senza lotto, scadenza e DDT: «LOTTO: CF2610» non è un cartone da 2610 */
+const feSenzaRif = s => String(s || '').replace(/\b(LOT(TO)?|SCAD\w*|TMC|DDT)\b[\s:.]*[\w/.-]*/gi, ' ');
+const feKey = r => r.codice ? 'c:' + feNorm(r.codice) : 'd:' + feNorm(feSenzaRif(r.descr)).slice(0, 90);
 const FE_STOP = new Set(['per', 'con', 'del', 'della', 'delle', 'dei', 'allo', 'alla', 'alle', 'agli', 'nel', 'nella', 'senza', 'tipo']);
 function feGuessArt(descr, fid) {
   const words = feNorm(descr).split(' ').filter(w => w.length > 2);
@@ -4090,7 +4092,7 @@ function feUm(um) {
   return u ? 'conf' : '';
 }
 function fePack(descr) {   // es. «CT 6X0,5LT», «BURRO 1KG», «ACQUA 0,5L CT 24»
-  const s = String(descr || '').toUpperCase().replace(/(\d),(\d)/g, '$1.$2'), U = '(KG|GRAMMI|GR|G|LITRI|LT|L|CL|ML)\\b';
+  const s = feSenzaRif(descr).toUpperCase().replace(/(\d),(\d)/g, '$1.$2'), U = '(KG|GRAMMI|GR|G|LITRI|LT|L|CL|ML)\\b';
   let m = s.match(new RegExp(`(\\d+)\\s*[X×*]\\s*(\\d+(?:\\.\\d+)?)\\s*${U}`));
   if (m) return {n: +m[1], size: +m[2], u: m[3]};
   m = s.match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${U}\\s*[X×*]\\s*(\\d+)\\b`));

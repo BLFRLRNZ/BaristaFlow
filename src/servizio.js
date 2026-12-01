@@ -34,7 +34,8 @@ function servSalva(j) {   // null: il ponte non conosce più questo codice
       avvisi: (Array.isArray(j.avvisi) ? j.avvisi : []).slice(0, 5).map(a => ({id: String(a?.id || '').slice(0, 40), testo: String(a?.testo || '').slice(0, 280), importante: !!a?.importante})).filter(a => a.id && a.testo),
       contatto: String(j.contatto || '').slice(0, 140), t: Date.now(),
       // l'assistente: c'è dal ponte versione 8, con il servizio attivo e un tetto di domande al mese
-      assistente: j.assistente === true, assistenteTetto: +j.assistenteTetto || 0, assistenteRimaste: Number.isFinite(+j.assistenteRimaste) ? +j.assistenteRimaste : null}));
+      assistente: j.assistente === true, assistenteTetto: +j.assistenteTetto || 0, assistenteRimaste: Number.isFinite(+j.assistenteRimaste) ? +j.assistenteRimaste : null,
+      fatture: j.fatture === true}));   // Claude sulle fatture: dal ponte versione 10, con il servizio attivo
   }
   servApplica();
 }

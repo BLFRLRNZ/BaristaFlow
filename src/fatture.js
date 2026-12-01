@@ -95,6 +95,11 @@ function feParse(text, file) {
     sede: [tx(ced, 'Sede/Indirizzo'), tx(ced, 'Sede/NumeroCivico'), tx(ced, 'Sede/CAP'), tx(ced, 'Sede/Comune'), tx(ced, 'Sede/Provincia') ? `(${tx(ced, 'Sede/Provincia')})` : ''].filter(Boolean).join(' '),
     email: tx(ced, 'Contatti/Email'), telefono: tx(ced, 'Contatti/Telefono')
   };
+  // il cliente: nelle ordinarie DatiAnagrafici, nelle semplificate IdentificativiFiscali e AltriDatiIdentificativi
+  const ces = q(root, 'FatturaElettronicaHeader/CessionarioCommittente'), can = q(ces, 'DatiAnagrafici'), cid = q(ces, 'IdentificativiFiscali'), cal = q(ces, 'AltriDatiIdentificativi');
+  const cliente = ces ? {
+    nome: tx(can, 'Anagrafica/Denominazione') || tx(cal, 'Denominazione') || [tx(can, 'Anagrafica/Nome') || tx(cal, 'Nome'), tx(can, 'Anagrafica/Cognome') || tx(cal, 'Cognome')].filter(Boolean).join(' '),
+    piva: tx(can, 'IdFiscaleIVA/IdCodice') || tx(cid, 'IdFiscaleIVA/IdCodice'), cf: tx(can, 'CodiceFiscale') || tx(cid, 'CodiceFiscale')} : null;
   const fatture = kids(root, 'FatturaElettronicaBody').map((B, bi) => {
     const G = q(B, 'DatiGenerali/DatiGeneraliDocumento');
     const righe = sempl
@@ -106,7 +111,7 @@ function feParse(text, file) {
           lotto: (lot && (tx(lot, 'RiferimentoTesto') || tx(lot, 'RiferimentoNumero'))) || feLotto(descr),
           scadenza: (sca && (feData(tx(sca, 'RiferimentoData')) || feData(tx(sca, 'RiferimentoTesto')))) || feScadTxt(descr)};
       });
-    return {file, part: bi, sempl, forn, tipo: tx(G, 'TipoDocumento'), numero: tx(G, 'Numero'), data: tx(G, 'Data').slice(0, 10), totale: num(tx(G, 'ImportoTotaleDocumento')),
+    return {file, part: bi, sempl, forn, cliente, tipo: tx(G, 'TipoDocumento'), numero: tx(G, 'Numero'), data: tx(G, 'Data').slice(0, 10), totale: num(tx(G, 'ImportoTotaleDocumento')),
       ddt: kids(q(B, 'DatiGenerali'), 'DatiDDT').map(d => ({numero: tx(d, 'NumeroDDT'), data: tx(d, 'DataDDT').slice(0, 10)})), righe};
   });
   return {fatture};
@@ -522,10 +527,11 @@ function feStatus(e) {
   const f = e.f;
   if (f.tipo === 'TD04') return {k: 'skip', txt: 'Nota di credito: non si carica'};
   if (f.tipo === 'DDT') return {k: 'skip', txt: 'Sembra un DDT, non una fattura: registralo come DDT'};
-  if (f.pdf && !f.righe.length) return {k: 'err', txt: 'Righe non riconosciute nel PDF: registrala a mano'};
+  if (f.pdf && !f.righe.length) return feAiOn() ? {k: 'check', txt: 'Righe da rileggere con Claude: aprila'} : {k: 'err', txt: 'Righe non riconosciute nel PDF: registrala a mano'};
   if (!FE_TIPI.includes(f.tipo)) return {k: 'skip', txt: `Documento ${f.tipo || 'senza tipo'}: non si carica`};
   const fid = feFornOf(f);
   if (feDup(f, fid)) return {k: 'dup', txt: 'Già importata'};
+  if (feIntestata(f) === false) return {k: 'check', txt: f.pdf ? 'Da controllare: non trovo la partita IVA del bar' : `Intestata a ${f.cliente?.nome || 'un altro'}, non al bar`};
   if (!fid) return {k: 'check', txt: 'Fornitore nuovo'};
   const m = feMatch(f, fid);
   if (m.every(x => x.skip)) return {k: 'check', txt: 'Nessuna riga di merce riconosciuta'};
@@ -600,7 +606,8 @@ function sheetFatture() {
         ${o.busy === 'posta' ? '<p class="hint">Scarico le fatture arrivate dalla posta…</p>' : o.busy ? '<p class="hint">Leggo i file…</p>' : ''}
         ${FE.list.length ? `<div class="list">${rows}</div>` : ''}
         ${FE.ignored ? `<p class="hint" style="margin-top:10px">${FE.ignored === 1 ? 'Un file' : FE.ignored + ' file'} senza fattura (ricevute e metadati del Sistema di Interscambio) ${FE.ignored === 1 ? 'è stato saltato' : 'sono stati saltati'}.</p>` : ''}
-        ${FE.list.some(e => e.f && feStatus(e).k === 'check') ? '<p class="hint" style="margin-top:10px">Tocca le fatture da controllare: la prima volta abbini le righe ai tuoi articoli, poi l’app se lo ricorda per quel fornitore.</p>' : ''}`;
+        ${FE.list.some(e => e.f && feStatus(e).k === 'check') ? `<p class="hint" style="margin-top:10px">Tocca le fatture da controllare: la prima volta abbini le righe ai tuoi articoli${feAiOn() ? ' (Claude ti propone come)' : ''}, poi l’app se lo ricorda per quel fornitore.</p>` : ''}
+        ${FE.list.some(e => e.f) && feBarPiva().length < 8 ? '<p class="hint" style="margin-top:10px">Scrivi la partita IVA del bar in Impostazioni → Il tuo bar: così l’app controlla che le fatture siano intestate al bar.</p>' : ''}`;
     },
     foot: () => { const n = FE.list.filter(e => e.f && feStatus(e).k === 'ready').length; return n ? `<button type="button" class="btn pri" data-act="fe-all">Importa ${n === 1 ? 'la fattura pronta' : `le ${n} fatture pronte`}</button>` : ''; }};
   openSheet(o);
@@ -632,9 +639,36 @@ function sheetFattura(e) {
   const fill = () => {
     const fid = st.forn === '__new' ? null : st.forn, m = feMatch(f, fid);
     st.solo = feDdtDocs(f, fid).length > 0; st.carica = true;
-    st.righe = f.righe.map((r, i) => ({a: m[i].skip ? '__skip' : m[i].a || '', fat: fmtIn(m[i].f || 1), q: r.qta > 0 ? fmtIn(r.qta) : '', imp: r.totale != null ? fmtIn(r.totale) : '', lotto: r.lotto || '', scad: r.scadenza || '', guess: !!m[i].guess}));
+    st.righe = f.righe.map((r, i) => ({a: m[i].skip ? '__skip' : m[i].a || '', fat: fmtIn(m[i].f || 1), q: r.qta > 0 ? fmtIn(r.qta) : '', imp: r.totale != null ? fmtIn(r.totale) : '', lotto: r.lotto || '', scad: r.scadenza || '', guess: !!m[i].guess, sure: !!m[i].sure}));
+    applicaAi();
+  };
+  // le proposte di Claude (fattureai.js), sulle righe che non erano già abbinate e che non hai ancora toccato
+  const applicaAi = () => {
+    const ai = e.ai; if (ai?.stato !== 'fatto') return;
+    const P = feAiProp(ai);
+    st.righe.forEach((x, i) => {
+      const p = P.get(i), r = f.righe[i]; if (!p || !r || x.sure || x.toccata) return;
+      x.ai = true; x.guess = false; x.nota = p.nota || ''; x.nuovo = null;
+      if (p.tipo === 'non_merce') x.a = '__skip';
+      else if (p.tipo === 'articolo' && S.data.articoli.has(p.articolo)) { x.a = p.articolo; x.fat = fmtIn(+p.fattore > 0 ? +p.fattore : feFactor(r, S.data.articoli.get(p.articolo))); }
+      else if (p.nuovo?.nome) { x.a = '__ai'; x.nuovo = p.nuovo; x.fat = fmtIn(+p.fattore > 0 ? +p.fattore : 1); }
+      x.aAi = x.a; x.fatAi = x.fat;
+      if (!x.lotto && p.lotto) x.lotto = p.lotto;
+      if (!x.scad && validIso(p.scadenza)) x.scad = p.scadenza;
+    });
+  };
+  let righeViste = f.righe;
+  const dopoAi = () => {   // Claude ha riletto il PDF: le righe nuove, e numero, data e fornitore se mancavano
+    if (f.righe !== righeViste) {
+      righeViste = f.righe;
+      if (!st.numero) st.numero = f.numero || '';
+      if (!st.data) st.data = f.data || '';
+      if (st.forn === '__new') { if (!st.fnome) st.fnome = f.forn.nome || ''; if (!st.fpiva) st.fpiva = fePiva(f.forn.piva) || ''; }
+      fill();
+    } else applicaAi();
   };
   fill();
+  const artOf = x => S.data.articoli.get(x.a) || (x.a === '__ai' && x.nuovo ? {nome: x.nuovo.nome, unita: x.nuovo.unita, nuovo: true} : null);
   const unitTxt = r => r.um ? esc(r.um) : 'unità';
   const totOf = i => pdf ? (String(st.righe[i].imp).trim() ? pnum(st.righe[i].imp) : null) : f.righe[i].totale;
   const fidOf = () => st.forn === '__new' ? null : st.forn;
@@ -642,10 +676,10 @@ function sheetFattura(e) {
   const ddtsOf = () => st.solo ? feDdtDocs(f, fidOf()) : [];
   const mancaOf = () => { const dd = ddtsOf(); return dd.length ? feDdtMancanti(f, dd) : []; };
   const carica = () => st.solo && st.carica && mancaOf().length > 0;
-  const copri = () => feCopri(ddtsOf(), st.righe.map(x => S.data.articoli.has(x.a) ? {a: x.a, q: r6(pnum(x.q) * pnum(x.fat))} : null));
+  const copri = () => feCopri(ddtsOf(), st.righe.map((x, i) => S.data.articoli.has(x.a) || x.a === '__ai' ? {a: x.a === '__ai' ? '__ai' + i : x.a, q: r6(pnum(x.q) * pnum(x.fat))} : null));
   const conLotti = (i, cv) => !st.solo || (carica() && cv[i].resto > EPS);
   const hint = (i, cv = copri()) => {
-    const x = st.righe[i], a = S.data.articoli.get(x.a), tot = totOf(i);
+    const x = st.righe[i], a = artOf(x), tot = totOf(i);
     if (!a) return '';
     const q = r6(pnum(x.q) * pnum(x.fat));
     if (!(q > 0)) return 'Indica quantità e conversione.';
@@ -655,10 +689,15 @@ function sheetFattura(e) {
     if (c.resto <= EPS) return `Già in magazzino con i DDT: ${fmtQ(c.gia, a.unita)}${pz}`;
     return `${c.gia > EPS ? `Con i DDT: ${fmtQ(c.gia, a.unita)} · ` : ''}${carica() ? 'Da caricare' : 'Solo storico prezzi'}: ${fmtQ(c.resto, a.unita)}${pz}`;
   };
+  const avviso = i => {   // prezzo o quantità che non tornano con lo storico dell'articolo
+    const x = st.righe[i], a = artOf(x);
+    return a && x.a !== '__skip' ? feAnomalia(r6(pnum(x.q) * pnum(x.fat)), totOf(i), a.nuovo ? {unita: a.unita} : a) : '';
+  };
   const aggiorna = () => {   // mentre si scrive: suggerimenti e campi del lotto di ogni riga, senza ridisegnare il foglio
     const cv = copri();
     st.righe.forEach((x, i) => {
       const h = document.getElementById('fe-h-' + i); if (h) h.textContent = hint(i, cv);
+      const w = document.getElementById('fe-w-' + i); if (w) { const t = avviso(i); w.hidden = !t; w.lastElementChild.textContent = t; }
       const l = document.getElementById('fe-l-' + i); if (l) l.hidden = !conLotti(i, cv);
     });
   };
@@ -668,22 +707,38 @@ function sheetFattura(e) {
     return ref == null ? `Somma delle righe: ${EUR(s)}. Imponibile non trovato nel PDF: confrontala con la fattura.` : Math.abs(s - ref) < .02 ? `Somma delle righe ${EUR(s)}: torna con l'imponibile della fattura.` : `Somma delle righe ${EUR(s)}, imponibile in fattura ${EUR(ref)}: controlla gli importi.`;
   };
   const lineHTML = (r, i, cv) => {
-    const x = st.righe[i], a = S.data.articoli.get(x.a);
+    const x = st.righe[i], a = artOf(x), w = avviso(i);
     return `<div class="card fe-line"><p class="fe-d"><b>${esc(r.descr || 'Riga ' + r.n)}</b></p>
       <p class="muted fe-q">${r.qta != null ? `${esc(fmtIn(r.qta))} ${unitTxt(r)}` : 'Quantità non indicata'}${r.prezzo != null ? ` × ${EUR(r.prezzo)}` : ''}${r.totale != null ? ` = <b>${EUR(r.totale)}</b>` : ''}${r.codice ? ` · cod. ${esc(r.codice)}` : ''}${pdf && !r.ok && x.a !== '__skip' ? ' <span class="chip amb">Quantità × prezzo non torna</span>' : ''}</p>
-      <label class="fld"><span>Articolo${x.guess && x.a ? ' <span class="chip amb">Proposto: controlla</span>' : ''}</span><select data-k="righe.${i}.a"><option value="__skip" ${x.a === '__skip' ? 'selected' : ''}>Non è merce: non caricare</option><option value="" ${x.a === '' ? 'selected' : ''}>Scegli l'articolo…</option>${artOptions(x.a)}<option value="__new">+ Nuovo articolo…</option></select></label>
+      <label class="fld"><span>Articolo${x.ai && x.a ? ' <span class="chip amb">Proposto da Claude: controlla</span>' : x.guess && x.a ? ' <span class="chip amb">Proposto: controlla</span>' : ''}</span><select data-k="righe.${i}.a"><option value="__skip" ${x.a === '__skip' ? 'selected' : ''}>Non è merce: non caricare</option><option value="" ${x.a === '' ? 'selected' : ''}>Scegli l'articolo…</option>${x.nuovo ? `<option value="__ai" ${x.a === '__ai' ? 'selected' : ''}>+ Crea «${esc(x.nuovo.nome)}» (proposto da Claude)</option>` : ''}${artOptions(x.a)}<option value="__new">+ Nuovo articolo…</option></select></label>
+      ${x.a === '__ai' && x.nuovo ? `<p class="fe-nuovo">Articolo nuovo: <b>${esc(x.nuovo.nome)}</b> · ${esc(feAiNuovoTxt(x.nuovo))}. Si crea con «Importa fattura». <button type="button" class="lnk" data-act="fe-ai-modifica" data-i="${i}">Modifica</button></p>` : ''}
+      ${x.nota && x.ai ? `<p class="note">${IC.info}<span>Claude: ${esc(x.nota)}</span></p>` : ''}
       ${a ? `<div class="${pdf ? 'g3' : 'g2'}"><label class="fld"><span>Quantità in fattura</span><input type="text" inputmode="decimal" data-k="righe.${i}.q" value="${esc(x.q)}" placeholder="0" autocomplete="off"></label>
       <label class="fld"><span>1 ${unitTxt(r)} = quanti ${a.unita === 'pz' ? 'pezzi' : a.unita}</span><input type="text" inputmode="decimal" data-k="righe.${i}.fat" value="${esc(x.fat)}" autocomplete="off"></label>
       ${pdf ? `<label class="fld"><span>Importo € senza IVA</span><input type="text" inputmode="decimal" data-k="righe.${i}.imp" value="${esc(x.imp)}" placeholder="0,00" autocomplete="off"></label>` : ''}</div>
       <p class="hint fe-h" id="fe-h-${i}">${esc(hint(i, cv))}</p>
+      <p class="note warn fe-w" id="fe-w-${i}" ${w ? '' : 'hidden'}>${IC.alert}<span>${esc(w)}</span></p>
       <div id="fe-l-${i}" ${conLotti(i, cv) ? '' : 'hidden'}><div class="g2"><label class="fld"><span>Lotto del fornitore</span><input type="text" data-k="righe.${i}.lotto" value="${esc(x.lotto)}" placeholder="Come sulla confezione" autocomplete="off"></label>
       <label class="fld"><span>Scadenza</span><input type="date" data-k="righe.${i}.scad" value="${esc(x.scad)}"></label></div>
       ${claudeRiga(st, i, {lot: `righe.${i}.lotto`, scad: `righe.${i}.scad`, art: `righe.${i}.a`, forn: 'forn'})}</div>` : ''}</div>`;
   };
+  const aiNote = () => {
+    const ai = e.ai; if (!ai) return '';
+    if (ai.stato === 'attesa') return `<p class="note fe-ai">${IC.chat}<span>${ai.pdf ? 'Claude rilegge il PDF…' : 'Claude controlla le righe nuove…'}</span></p>`;
+    if (ai.stato === 'errore') return `<p class="note warn fe-ai">${IC.alert}<span>${esc(ai.errore)} Intanto puoi abbinare le righe a mano.</span></p>`;
+    const n = st.righe.filter(x => x.ai).length, d = ai.documento || {};
+    return `${d.merce === false ? `<p class="note warn fe-ai">${IC.alert}<span>Per Claude questa non è una fattura di merce${d.nota ? ': ' + esc(String(d.nota).replace(/\.$/, '')) : ''}. Se non va in magazzino, ${e.posta ? 'tocca «Non importare»' : 'non importarla'}.</span></p>` : ''}${
+      ai.tenute ? `<p class="note fe-ai">${IC.info}<span>Claude ha riletto il PDF, ma le righe lette dall’app tornano meglio: abbinale tu.</span></p>`
+      : n ? `<p class="note fe-ai">${IC.chat}<span>${ai.riletto ? 'Righe rilette da Claude dal PDF. ' : ''}Claude ha proposto ${n === 1 ? 'una riga' : n + ' righe'}: controlla articoli e conversioni prima di importare.${st.righe.some(x => x.a === '__ai') ? ' Gli articoli nuovi si creano con «Importa fattura».' : ''}</span></p>` : ''}`;
+  };
+  const intestNote = () => {
+    if (feIntestata(f) !== false) return '';
+    return `<p class="note warn">${IC.alert}<span>${pdf ? `Nel PDF non trovo la partita IVA del bar (${esc(feBarPiva())}): controlla che la fattura sia intestata al bar.` : `Questa fattura è intestata a ${esc(f.cliente?.nome || 'un altro cliente')}${f.cliente?.piva ? ' (P.IVA ' + esc(fePiva(f.cliente.piva)) + ')' : ''}, non al bar (P.IVA ${esc(feBarPiva())}).`}</span></p>`;
+  };
   const o = {form: true, st, title: () => `Fattura${st.numero ? ' n. ' + st.numero : ''}${pdf ? ' (PDF)' : ''}`,
     body: () => {
       const fid = st.forn === '__new' ? null : st.forn, ddts = feDdtDocs(f, fid), man = ddts.length ? feDdtMancanti(f, ddts) : [], cv = copri();
-      return `${pdf ? `<p class="note">${IC.info}<span>Letta dal PDF: controlla numero, data e importi prima di importare. Dall'XML la lettura è esatta.</span></p>
+      return `${intestNote()}${aiNote()}${pdf ? `<p class="note">${IC.info}<span>Letta dal PDF: controlla numero, data e importi prima di importare. Dall'XML la lettura è esatta.</span></p>
           <div class="g2"><label class="fld"><span>Numero della fattura</span><input type="text" data-k="numero" value="${esc(st.numero)}" autocomplete="off"></label>
           <label class="fld"><span>Data</span><input type="date" data-k="data" value="${esc(st.data)}"></label></div>`
         : `<p class="muted">${esc(f.forn.nome || 'Fornitore')}${f.forn.piva ? ' · P.IVA ' + esc(fePiva(f.forn.piva)) : ''} · ${fmtD(f.data)}${f.totale != null ? ' · totale ' + EUR(f.totale) : ''}</p>`}
@@ -708,8 +763,11 @@ function sheetFattura(e) {
       if (k === 'numero') { $('.sh-head h2', oo.el).textContent = oo.title(); return; }
       const m = k.match(/^righe\.(\d+)\.(a|q|fat|imp)$/); if (!m) return;
       const i = +m[1], x = st.righe[i];
+      x.toccata = true;
       if (m[2] === 'a') {
         x.guess = false;
+        if (x.aAi && x.a === x.aAi) { x.ai = true; x.fat = x.fatAi; paintSheet(oo); return; }   // tornata alla proposta di Claude
+        x.ai = false;
         if (x.a === '__new') {
           x.a = ''; el.value = '';
           const r = f.righe[i], um = feUm(r.um), pk = fePack(r.descr), sz = pk?.size != null ? (FE_SIZE[pk.u] || [])[1] : null;
@@ -736,7 +794,7 @@ function sheetFattura(e) {
       for (const [i, x] of st.righe.entries()) {
         const r = f.righe[i], name = (r.descr || 'Riga ' + r.n).slice(0, 40);
         if (x.a === '__skip') { lines.push({skip: true}); continue; }
-        if (!S.data.articoli.has(x.a)) return ferr(oo, `«${name}»: scegli l'articolo o «Non è merce».`);
+        if (!S.data.articoli.has(x.a) && !(x.a === '__ai' && x.nuovo?.nome)) return ferr(oo, `«${name}»: scegli l'articolo o «Non è merce».`);
         const q = pnum(x.q), fat = pnum(x.fat);
         if (!(q > 0)) return ferr(oo, `«${name}»: quantità non valida.`);
         if (!(fat > 0)) return ferr(oo, `«${name}»: conversione non valida.`);
@@ -751,6 +809,12 @@ function sheetFattura(e) {
         if (st.forn === '__new') { f.forn.nome = st.fnome.trim(); f.forn.piva = st.fpiva.trim(); }
         if (feDup(f, st.forn === '__new' ? null : st.forn)) return ferr(oo, 'Questa fattura risulta già importata.');
       }
+      for (const [i, x] of st.righe.entries()) {   // gli articoli nuovi proposti da Claude nascono adesso, con la fattura
+        if (x.a !== '__ai') continue;
+        const nid = await feAiCrea(x.nuovo, st.forn === '__new' ? '' : st.forn, `Creato dalla fattura n. ${st.numero || f.numero || ''} di ${(st.forn === '__new' ? st.fnome : S.data.fornitori.get(st.forn)?.nome) || f.forn.nome || 'un fornitore'}, come proposto da Claude.`);
+        if (!nid) return ferr(oo, `«${x.nuovo.nome}»: l’articolo non si è creato, riprova.`);
+        x.a = nid; x.aAi = nid; x.nuovo = null; lines[i].a = nid; (e.nuovi ||= []).push(nid);
+      }
       oo.dirty = false;
       const nuova = carica() && cv.some(c => c.resto > EPS);
       if (await feSave(e, st.forn === '__new' ? null : st.forn, st.solo, lines, carica())) {
@@ -758,5 +822,21 @@ function sheetFattura(e) {
         toast(!st.solo ? 'Fattura importata: merce caricata in magazzino' : nuova ? 'Prezzi dei DDT completati e merce mancante caricata' : 'Fattura collegata ai DDT: prezzi completati');
       }
     }};
+  // «Modifica» sull'articolo nuovo proposto: il modulo dell'articolo già compilato; salvato, la riga lo usa
+  o.aiModifica = i => {
+    const x = st.righe[i], n = x?.nuovo; if (!n) return;
+    const conf = +n.confQta > 0 && confBase(n.confUnita) === n.unita ? {confQta: fmtIn(+n.confQta), confUnita: n.confUnita} : {};
+    formArticolo(null, nid => {
+      const a = S.data.articoli.get(nid);
+      x.a = nid; x.nuovo = null; x.ai = false; x.toccata = true; if (a && a.unita !== n.unita) x.fat = fmtIn(feFactor(f.righe[i], a));
+      (e.nuovi ||= []).push(nid); paintSheet(o);
+    }, {nome: n.nome, categoria: n.categoria, unita: n.unita, ...conf, conservazione: n.conservazione, allergeni: n.allergeni, fornitoreId: st.forn === '__new' ? '' : st.forn});
+  };
+  dopoAi();
   openSheet(o);
+  feAiChiedi(e, () => {   // Claude al lavoro, poi le sue proposte: si ridisegna il foglio dov'era
+    if (!stack.includes(o)) return;
+    dopoAi();
+    const b = $('.sh-body', o.el), y = b ? b.scrollTop : 0; paintSheet(o); if (b) b.scrollTop = y;
+  });
 }

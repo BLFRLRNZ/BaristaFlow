@@ -325,7 +325,8 @@ function magAcq() {
   let arts = [...S.data.articoli.values()].filter(a => !a.archiviato);
   if (UI.magCat !== 'tutti') arts = arts.filter(a => (a.categoria || 'materia') === UI.magCat);
   arts.sort(byName);
-  return arts.length ? `<div class="list">${arts.map(artRow).join('')}</div>` : empty('Nessun articolo in questa categoria.', IC.box);
+  const rio = feAiOn() && !S.ro && [...S.data.articoli.values()].filter(a => !a.archiviato).length >= 2 ? `<p class="rio-bar"><button type="button" class="btn sm" data-act="rio-apri">${IC.chat}Riordina con Claude</button><span class="hint">Doppioni, nomi, tipi, confezioni, allergeni</span></p>` : '';
+  return arts.length ? `${rio}<div class="list">${arts.map(artRow).join('')}</div>` : empty('Nessun articolo in questa categoria.', IC.box);
 }
 function magProd() {
   const Dd = drv();

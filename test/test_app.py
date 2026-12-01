@@ -46,6 +46,12 @@ def check(cond, msg):
 def text(page, sel):
     return page.locator(sel).first.inner_text()
 
+# le azioni dei pulsanti (data-act) stanno in un oggetto: due con lo stesso nome, e la seconda copre la prima senza errori
+import collections
+_m = (ROOT / "src" / "main.js").read_text(encoding="utf-8"); _a = _m.index("const ACT = {"); _b = _m.index("\n};", _a)
+_doppie = [k for k, n in collections.Counter(x.strip("'") for x in re.findall(r"^\s{2}('?[\w-]+'?)\s*:", _m[_a:_b], re.M)).items() if n > 1]
+check(not _doppie, f"nessuna azione dei pulsanti con lo stesso nome {_doppie}")
+
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True, args=["--no-sandbox"])
     ctx = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, timezone_id="Europe/Rome", locale="it-IT", color_scheme="light")

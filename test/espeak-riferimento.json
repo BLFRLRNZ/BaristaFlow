@@ -1,0 +1,1852 @@
+{
+"nota": "Fonemi di riferimento di espeak-ng compilato sul computer (tools/espeak-wasm/riferimento.py), per frase, con la procedura di Piper 1.5. mappa: DEFAULT_PHONEME_ID_MAP di Piper 1.5 (src/piper/phoneme_ids.py), quella di Serena e Paola; gruppi: i vowel_clusters di Paola (2026).",
+"mappa": {
+"_": [
+0
+],
+"^": [
+1
+],
+"$": [
+2
+],
+" ": [
+3
+],
+"!": [
+4
+],
+"'": [
+5
+],
+"(": [
+6
+],
+")": [
+7
+],
+",": [
+8
+],
+"-": [
+9
+],
+".": [
+10
+],
+":": [
+11
+],
+";": [
+12
+],
+"?": [
+13
+],
+"a": [
+14
+],
+"b": [
+15
+],
+"c": [
+16
+],
+"d": [
+17
+],
+"e": [
+18
+],
+"f": [
+19
+],
+"h": [
+20
+],
+"i": [
+21
+],
+"j": [
+22
+],
+"k": [
+23
+],
+"l": [
+24
+],
+"m": [
+25
+],
+"n": [
+26
+],
+"o": [
+27
+],
+"p": [
+28
+],
+"q": [
+29
+],
+"r": [
+30
+],
+"s": [
+31
+],
+"t": [
+32
+],
+"u": [
+33
+],
+"v": [
+34
+],
+"w": [
+35
+],
+"x": [
+36
+],
+"y": [
+37
+],
+"z": [
+38
+],
+"æ": [
+39
+],
+"ç": [
+40
+],
+"ð": [
+41
+],
+"ø": [
+42
+],
+"ħ": [
+43
+],
+"ŋ": [
+44
+],
+"œ": [
+45
+],
+"ǀ": [
+46
+],
+"ǁ": [
+47
+],
+"ǂ": [
+48
+],
+"ǃ": [
+49
+],
+"ɐ": [
+50
+],
+"ɑ": [
+51
+],
+"ɒ": [
+52
+],
+"ɓ": [
+53
+],
+"ɔ": [
+54
+],
+"ɕ": [
+55
+],
+"ɖ": [
+56
+],
+"ɗ": [
+57
+],
+"ɘ": [
+58
+],
+"ə": [
+59
+],
+"ɚ": [
+60
+],
+"ɛ": [
+61
+],
+"ɜ": [
+62
+],
+"ɞ": [
+63
+],
+"ɟ": [
+64
+],
+"ɠ": [
+65
+],
+"ɡ": [
+66
+],
+"ɢ": [
+67
+],
+"ɣ": [
+68
+],
+"ɤ": [
+69
+],
+"ɥ": [
+70
+],
+"ɦ": [
+71
+],
+"ɧ": [
+72
+],
+"ɨ": [
+73
+],
+"ɪ": [
+74
+],
+"ɫ": [
+75
+],
+"ɬ": [
+76
+],
+"ɭ": [
+77
+],
+"ɮ": [
+78
+],
+"ɯ": [
+79
+],
+"ɰ": [
+80
+],
+"ɱ": [
+81
+],
+"ɲ": [
+82
+],
+"ɳ": [
+83
+],
+"ɴ": [
+84
+],
+"ɵ": [
+85
+],
+"ɶ": [
+86
+],
+"ɸ": [
+87
+],
+"ɹ": [
+88
+],
+"ɺ": [
+89
+],
+"ɻ": [
+90
+],
+"ɽ": [
+91
+],
+"ɾ": [
+92
+],
+"ʀ": [
+93
+],
+"ʁ": [
+94
+],
+"ʂ": [
+95
+],
+"ʃ": [
+96
+],
+"ʄ": [
+97
+],
+"ʈ": [
+98
+],
+"ʉ": [
+99
+],
+"ʊ": [
+100
+],
+"ʋ": [
+101
+],
+"ʌ": [
+102
+],
+"ʍ": [
+103
+],
+"ʎ": [
+104
+],
+"ʏ": [
+105
+],
+"ʐ": [
+106
+],
+"ʑ": [
+107
+],
+"ʒ": [
+108
+],
+"ʔ": [
+109
+],
+"ʕ": [
+110
+],
+"ʘ": [
+111
+],
+"ʙ": [
+112
+],
+"ʛ": [
+113
+],
+"ʜ": [
+114
+],
+"ʝ": [
+115
+],
+"ʟ": [
+116
+],
+"ʡ": [
+117
+],
+"ʢ": [
+118
+],
+"ʲ": [
+119
+],
+"ˈ": [
+120
+],
+"ˌ": [
+121
+],
+"ː": [
+122
+],
+"ˑ": [
+123
+],
+"˞": [
+124
+],
+"β": [
+125
+],
+"θ": [
+126
+],
+"χ": [
+127
+],
+"ᵻ": [
+128
+],
+"ⱱ": [
+129
+],
+"0": [
+130
+],
+"1": [
+131
+],
+"2": [
+132
+],
+"3": [
+133
+],
+"4": [
+134
+],
+"5": [
+135
+],
+"6": [
+136
+],
+"7": [
+137
+],
+"8": [
+138
+],
+"9": [
+139
+],
+"̧": [
+140
+],
+"̃": [
+141
+],
+"̪": [
+142
+],
+"̯": [
+143
+],
+"̩": [
+144
+],
+"ʰ": [
+145
+],
+"ˤ": [
+146
+],
+"ε": [
+147
+],
+"↓": [
+148
+],
+"#": [
+149
+],
+"\"": [
+150
+],
+"↑": [
+151
+],
+"̺": [
+152
+],
+"̻": [
+153
+],
+"g": [
+154
+],
+"ʦ": [
+155
+],
+"X": [
+156
+],
+"̝": [
+157
+],
+"̊": [
+158
+],
+"ɝ": [
+159
+],
+"ʷ": [
+160
+],
+"aɪ": [
+161
+],
+"aʊ": [
+162
+],
+"ɔɪ": [
+163
+],
+"eɪ": [
+164
+],
+"oʊ": [
+165
+]
+},
+"gruppi": [
+[
+"a",
+"ɪ"
+],
+[
+"a",
+"ʊ"
+],
+[
+"e",
+"ɪ"
+],
+[
+"o",
+"ʊ"
+],
+[
+"ɔ",
+"ɪ"
+]
+],
+"casi": [
+{
+"testo": "Barista Flow: guida per chi lavora al bar",
+"724808c": [
+"barˈista flˈow: ɡwˈida peɾ kɪ lavˈɔra al bˈaɾ"
+],
+"8593723": [
+"barˈista flˈow: ɡwˈida per kɪ lavˈɔra al bˈar"
+]
+},
+{
+"testo": "Barista Flow tiene banco e laboratorio di un bar: schede tecniche, lotti di produzione con scadenze e ingredienti, magazzino, acquisti con fatture e DDT, prezzi d'acquisto, registro HACCP.",
+"724808c": [
+"barˈista flˈow tjˈɛne bˈanko e laboratˈɔriʲo dɪ ʊn bˈaɾ: skˈɛde tˈeknike, lˈɔtːɪ dɪ pɾodʊtsiʲˈone kon skadˈɛntse e iŋɡɾedjˈɛntɪ, maɡadzːˈino, akːwˈistɪ kon fatːˈure e d̪ˌiːd̪ˌiːtˈɪ, pɾˈɛtsːɪ dakːwˈisto, ɾedʒˈistɾo hˈakːp."
+],
+"8593723": [
+"barˈista flˈow tjˈɛne bˈanko e laboratˈɔrio dɪ ʊn bˈar: skˈɛde tˈeknike, lˈɔtːɪ dɪ prodʊtsiˈone kon skadˈɛntse e iŋɡredjˈɛntɪ, maɡadzːˈino, akːwˈistɪ kon fatːˈure e d̪ˌiːd̪ˌiːtˈɪ, prˈɛtsːɪ dakːwˈisto, redʒˈistro hˈakːp."
+]
+},
+{
+"testo": "Funziona sul telefono, sull'iPad e sul computer; si installa sulla schermata Home.",
+"724808c": [
+"fʊntsiʲˈona sʊl telˈɛfono, sʊllˈi pˈad e sʊl kompjˈuteɾ; sɪ instˈalla sˌʊlla skeɾmˈata hˈɔːm."
+],
+"8593723": [
+"fʊntsiˈona sʊl telˈɛfono, sʊllˈi pˈad e sʊl kompjˈuter; sɪ instˈalla sˌʊlla skermˈata hˈɔːm."
+]
+},
+{
+"testo": "Le sezioni",
+"724808c": [
+"le setsiʲˈonɪ"
+],
+"8593723": [
+"le setsiˈonɪ"
+]
+},
+{
+"testo": "Oggi: le cose da fare per urgenza: lotti scaduti da smaltire (con Smaltisci o Smaltisci tutti), cosa scade oggi e nei prossimi giorni, fatture da importare, articoli sotto la scorta minima (Riordina apre l'acquisto già compilato), prezzi in aumento, promemoria dell'abbonamento.",
+"724808c": [
+"ˈɔdʒːɪ: le kˈɔze da fˈare peɾ ʊɾdʒˈɛntsa: lˈɔtːɪ skadˈutɪ da zmaltˈire kon zmaltˈiʃɪ o zmaltˈiʃɪ tˈutːɪ, kˈɔza skˈade ˈɔdʒːɪ e nˈei pɾˈɔssimɪ dʒˈoɾnɪ, fatːˈure da impoɾtˈare, aɾtˈikolɪ sˈotːo la skˈɔɾta mˈinima ɾiʲˈoɾdina ˈapɾe lakːwˈisto dʒˈa kompilˈato, pɾˈɛtsːɪ in aʊmˈento, pɾomemˈɔriʲa dellabːonamˈento."
+],
+"8593723": [
+"ˈɔdʒːɪ: le kˈɔze da fˈare per ʊrdʒˈɛntsa: lˈɔtːɪ skadˈutɪ da zmaltˈire kon zmaltˈiʃɪ o zmaltˈiʃɪ tˈutːɪ, kˈɔza skˈade ˈɔdʒːɪ e nˈei prˈɔssimɪ dʒˈornɪ, fatːˈure da importˈare, artˈikolɪ sˈotːo la skˈɔrta mˈinima riˈordina ˈapre lakːwˈisto dʒˈa kompilˈato, prˈɛtsːɪ in aʊmˈento, promemˈɔria dellabːonamˈento."
+]
+},
+{
+"testo": "Banco (se in Impostazioni → Il tuo bar le vendite si scaricano al Banco): lo scontrino interno con i prodotti a tasti grandi; si toccano quelli venduti, si preme Invio e il magazzino scarica prima i lotti che scadono prima.",
+"724808c": [
+"bˈanko se in impostatsiʲˈonɪ fɾˈetʃːa dˈestɾa il tˌʊo bˈaɾ le vˈendite sɪ skˈarikano al bˈanko: lo skontɾˈino intˈɛɾno kon i pɾodˈotːɪ a tˈastɪ ɡɾˈandɪ; sɪ tˈɔkːano kwˈellɪ vendˈutɪ, sɪ pɾˈɛme invˈiʲo e il maɡadzːˈino skˈarika pɾˈima i lˈɔtːɪ ke skˈadono pɾˈima."
+],
+"8593723": [
+"bˈanko se in impostatsiˈonɪ frˈetʃːa dˈestra il tˌʊo bˈar le vˈendite sɪ skˈarikano al bˈanko: lo skontrˈino intˈɛrno kon i prodˈotːɪ a tˈastɪ ɡrˈandɪ; sɪ tˈɔkːano kwˈellɪ vendˈutɪ, sɪ prˈɛme invˈio e il maɡadzːˈino skˈarika prˈima i lˈɔtːɪ ke skˈadono prˈima."
+]
+},
+{
+"testo": "L'ultimo scontrino si può annullare.",
+"724808c": [
+"lˈultimo skontɾˈino sɪ pʊˈɔ annʊllˈare."
+],
+"8593723": [
+"lˈultimo skontrˈino sɪ pʊˈɔ annʊllˈare."
+]
+},
+{
+"testo": "Se le vendite sono impostate su solo scadenze, il Banco non c'è: dei prodotti fatti si seguono solo le scadenze.",
+"724808c": [
+"se le vˈendite sˌono impostˈate sʊ sˈolo skadˈɛntse, il bˈanko non tʃˈɛː: dˌeɪ pɾodˈotːɪ fˈatːɪ sɪ sˈeɡwono sˈolo le skadˈɛntse."
+],
+"8593723": [
+"se le vˈendite sˌono impostˈate sʊ sˈolo skadˈɛntse, il bˈanko non tʃˈɛː: dˌeɪ prodˈotːɪ fˈatːɪ sɪ sˈeɡwono sˈolo le skadˈɛntse."
+]
+},
+{
+"testo": "Produzione: i lotti prodotti e, in alto, le Schede tecniche.",
+"724808c": [
+"pɾodʊtsiʲˈone: i lˈɔtːɪ pɾodˈotːɪ ˈeː, in ˈalto, le skˈɛde tˈeknike."
+],
+"8593723": [
+"prodʊtsiˈone: i lˈɔtːɪ prodˈotːɪ ˈeː, in ˈalto, le skˈɛde tˈeknike."
+]
+},
+{
+"testo": "Magazzino: gli articoli acquistati (materie prime, rivendita, imballaggi) e i prodotti fatti, con le giacenze lotto per lotto.",
+"724808c": [
+"maɡadzːˈino: ʎɪ aɾtˈikolɪ akːwistˈatɪ matˈɛriʲe pɾˈime, ɾivˈendita, imballˈadʒːɪ e i pɾodˈotːɪ fˈatːɪ, kon le dʒatʃˈɛntse lˈɔtːo peɾ lˈɔtːo."
+],
+"8593723": [
+"maɡadzːˈino: ʎɪ artˈikolɪ akːwistˈatɪ matˈɛrie prˈime, rivˈendita, imballˈadʒːɪ e i prodˈotːɪ fˈatːɪ, kon le dʒatʃˈɛntse lˈɔtːo per lˈɔtːo."
+]
+},
+{
+"testo": "Acquisti: i documenti (fatture, DDT, scontrini, inventario iniziale), i Prezzi e i Fornitori.",
+"724808c": [
+"akːwˈistɪ: i dokʊmˈentɪ fatːˈure, d̪ˌiːd̪ˌiːtˈɪ, skontɾˈinɪ, inventˈariʲo initsjˈale, i pɾˈɛtsːɪ e i foɾnitˈorɪ."
+],
+"8593723": [
+"akːwˈistɪ: i dokʊmˈentɪ fatːˈure, d̪ˌiːd̪ˌiːtˈɪ, skontrˈinɪ, inventˈario initsjˈale, i prˈɛtsːɪ e i fornitˈorɪ."
+]
+},
+{
+"testo": "HACCP (se il registro è attivo): il registro di autocontrollo del mese.",
+"724808c": [
+"hˈakːp se il ɾedʒˈistɾo e atːˈivo: il ɾedʒˈistɾo dɪ aʊtokontɾˈɔllo del mˈɛze."
+],
+"8593723": [
+"hˈakːp se il redʒˈistro e atːˈivo: il redʒˈistro dɪ aʊtokontrˈɔllo del mˈɛze."
+]
+},
+{
+"testo": "Impostazioni (icona in alto a destra): Il tuo bar, Codice dei lotti, Registro HACCP, Servizio e collegamenti, Dati e backup, Aspetto; in fondo Aiuto.",
+"724808c": [
+"impostatsiʲˈonɪ ikˈɔna in ˈalto a dˈɛstɾa: il tˌʊo bˈaɾ, kˈɔditʃe dˌeɪ lˈɔtːɪ, ɾedʒˈistɾo hˈakːp, seɾvˈitsiʲo e kolleɡamˈentɪ, dˈatɪ e bekˈap, aspˈɛtːo; in fˈondo ajˈuto."
+],
+"8593723": [
+"impostatsiˈonɪ ikˈɔna in ˈalto a dˈɛstra: il tˌʊo bˈar, kˈɔditʃe dˌeɪ lˈɔtːɪ, redʒˈistro hˈakːp, servˈitsio e kolleɡamˈentɪ, dˈatɪ e bekˈap, aspˈɛtːo; in fˈondo ajˈuto."
+]
+},
+{
+"testo": "Il pulsante + apre le registrazioni rapide: produzione, acquisto, scarico, scheda, articolo, fornitore, importa fatture; Produci di nuovo propone le produzioni più frequenti.",
+"724808c": [
+"il pʊlsˈante pjˈu ˈapɾe le ɾedʒistɾatsiʲˈonɪ ɾˈapide: pɾodʊtsiʲˈone, akːwˈisto, skˈariko, skˈɛda, aɾtˈikolo, foɾnitˈore, impˈɔɾta fatːˈure; pɾodˈutʃɪ dɪ nʊˈɔvo pɾopˈone le pɾodʊtsiʲˈonɪ pjʊ fɾekwˈɛntɪ."
+],
+"8593723": [
+"il pʊlsˈante pjˈu ˈapre le redʒistratsiˈonɪ rˈapide: prodʊtsiˈone, akːwˈisto, skˈariko, skˈɛda, artˈikolo, fornitˈore, impˈɔrta fatːˈure; prodˈutʃɪ dɪ nʊˈɔvo propˈone le prodʊtsiˈonɪ pjʊ frekwˈɛntɪ."
+]
+},
+{
+"testo": "La lente in alto cerca in tutta l'app.",
+"724808c": [
+"la lˈɛnte in ˈalto tʃˈeɾka in tˈutːa lˈapː."
+],
+"8593723": [
+"la lˈɛnte in ˈalto tʃˈerka in tˈutːa lˈapː."
+]
+},
+{
+"testo": "Schede tecniche",
+"724808c": [
+"skˈɛde tˈeknike"
+],
+"8593723": [
+"skˈɛde tˈeknike"
+]
+},
+{
+"testo": "Una scheda ha ricetta e grammature, resa (in pezzi, kg o litri, con il peso di un pezzo), durata in giorni, tipo di scadenza (da consumarsi entro o preferibilmente entro), conservazione, procedimento e prezzo di vendita.",
+"724808c": [
+"ˌʊna skˈɛda a ɾitʃˈɛtːa e ɡɾammatˈure, ɾˈeza in pˈɛtsːɪ, kˌapːadʒˈi o lˈitɾɪ, kon il pˈezo dɪ ʊn pˈɛtsːo, dʊrˈata in dʒˈoɾnɪ, tˈipo dɪ skadˈɛntsa da konsʊmˈaɾsɪ ˈentɾo o pɾeferibilmˈente ˈentɾo, konseɾvatsiʲˈone, pɾotʃedimˈɛnto e pɾˈɛtsːo dɪ vˈendita."
+],
+"8593723": [
+"ˌʊna skˈɛda a ritʃˈɛtːa e ɡrammatˈure, rˈeza in pˈɛtsːɪ, kˌapːadʒˈi o lˈitrɪ, kon il pˈezo dɪ ʊn pˈɛtsːo, dʊrˈata in dʒˈornɪ, tˈipo dɪ skadˈɛntsa da konsʊmˈarsɪ ˈentro o preferibilmˈente ˈentro, konservatsiˈone, protʃedimˈɛnto e prˈɛtsːo dɪ vˈendita."
+]
+},
+{
+"testo": "Gli ingredienti sono articoli del magazzino o semilavorati (altre schede, per esempio la crema pasticcera).",
+"724808c": [
+"ʎɪ iŋɡɾedjˈɛntɪ sˌono aɾtˈikolɪ del maɡadzːˈino o semilavorˈatɪ ˈaltɾe skˈɛde, peɾ ezˈɛmpiʲo la kɾˈɛma pastitʃːˈera."
+],
+"8593723": [
+"ʎɪ iŋɡredjˈɛntɪ sˌono artˈikolɪ del maɡadzːˈino o semilavorˈatɪ ˈaltre skˈɛde, per ezˈɛmpio la krˈɛma pastitʃːˈera."
+]
+},
+{
+"testo": "I 14 allergeni si calcolano dagli ingredienti; Può contenere tracce di viene dalle etichette degli articoli e da quello che scrivi sulla scheda.",
+"724808c": [
+"i kwatːˈorditʃɪ alleɾdʒˈɛnɪ sɪ kˈalkolano dˌaʎɪ iŋɡɾedjˈɛntɪ; pʊˈɔ kontenˈere tɾˈatʃːe dɪ vjˈɛne dˌalle etikˈetːe dˌeʎɪ aɾtˈikolɪ e da kwˈello ke skɾˈivɪ sˌʊlla skˈɛda."
+],
+"8593723": [
+"i kwatːˈorditʃɪ allerdʒˈɛnɪ sɪ kˈalkolano dˌaʎɪ iŋɡredjˈɛntɪ; pʊˈɔ kontenˈere trˈatʃːe dɪ vjˈɛne dˌalle etikˈetːe dˌeʎɪ artˈikolɪ e da kwˈello ke skrˈivɪ sˌʊlla skˈɛda."
+]
+},
+{
+"testo": "L'elenco ingredienti per il cartello è in ordine di peso con gli allergeni in MAIUSCOLO; Libro ingredienti li raccoglie tutti.",
+"724808c": [
+"lelˈɛnko iŋɡɾedjˈɛntɪ peɾ il kaɾtˈɛllo e in ˈɔɾdine dɪ pˈezo kon ʎɪ alleɾdʒˈɛnɪ in majˈuskolo; lˈibɾo iŋɡɾedjˈɛntɪ lɪ ɾakːˈɔʎe tˈutːɪ."
+],
+"8593723": [
+"lelˈɛnko iŋɡredjˈɛntɪ per il kartˈɛllo e in ˈɔrdine dɪ pˈezo kon ʎɪ allerdʒˈɛnɪ in majˈuskolo; lˈibro iŋɡredjˈɛntɪ lɪ rakːˈɔʎe tˈutːɪ."
+]
+},
+{
+"testo": "Costo e food cost vengono dai prezzi delle fatture.",
+"724808c": [
+"kˈɔsto e fˈuːd kˈɔst vˈeŋɡono daj pɾˈɛtsːɪ dˌelle fatːˈure."
+],
+"8593723": [
+"kˈɔsto e fˈuːd kˈɔst vˈeŋɡono daj prˈɛtsːɪ dˌelle fatːˈure."
+]
+},
+{
+"testo": "Una scheda si può duplicare, archiviare (sparisce dai prodotti da produrre) o scaricare in PDF.",
+"724808c": [
+"ˌʊna skˈɛda sɪ pʊˈɔ dʊplikˈare, aɾkivjˈare sparˈiʃe daj pɾodˈotːɪ da pɾodˈurɾe o skarikˈare in pˌid̪ˌiːʲˈɛffe."
+],
+"8593723": [
+"ˌʊna skˈɛda sɪ pʊˈɔ dʊplikˈare, arkivjˈare sparˈiʃe daj prodˈotːɪ da prodˈurɾe o skarikˈare in pˌid̪ˌiːˈɛffe."
+]
+},
+{
+"testo": "Registrare una produzione",
+"724808c": [
+"ɾedʒistɾˈare ˌʊna pɾodʊtsiʲˈone"
+],
+"8593723": [
+"redʒistrˈare ˌʊna prodʊtsiˈone"
+]
+},
+{
+"testo": "Con + → Produzione (o Produci un lotto dalla scheda): si sceglie la scheda, la quantità fatta, la data.",
+"724808c": [
+"kon pjˈu fɾˈetʃːa dˈestɾa pɾodʊtsiʲˈone o pɾodˈutʃɪ ʊn lˈɔtːo dˌalla skˈɛda: sɪ ʃˈeʎe la skˈɛda, la kwantitˈa fˈatːa, la dˈata."
+],
+"8593723": [
+"kon pjˈu frˈetʃːa dˈestra prodʊtsiˈone o prodˈutʃɪ ʊn lˈɔtːo dˌalla skˈɛda: sɪ ʃˈeʎe la skˈɛda, la kwantitˈa fˈatːa, la dˈata."
+]
+},
+{
+"testo": "La scadenza si calcola con la durata della scheda e si può cambiare.",
+"724808c": [
+"la skadˈɛntsa sɪ kˈalkola kon la dʊrˈata dˌella skˈɛda e sɪ pʊˈɔ kambjˈare."
+],
+"8593723": [
+"la skadˈɛntsa sɪ kˈalkola kon la dʊrˈata dˌella skˈɛda e sɪ pʊˈɔ kambjˈare."
+]
+},
+{
+"testo": "L'app sceglie i lotti degli ingredienti, prima quelli che scadono prima, e scarta gli scaduti; le quantità si possono cambiare.",
+"724808c": [
+"lˈapː ʃˈeʎe i lˈɔtːɪ dˌeʎɪ iŋɡɾedjˈɛntɪ, pɾˈima kwˈellɪ ke skˈadono pɾˈima, e skˈaɾta ʎɪ skadˈutɪ; le kwantitˈa sɪ pˈɔssono kambjˈare."
+],
+"8593723": [
+"lˈapː ʃˈeʎe i lˈɔtːɪ dˌeʎɪ iŋɡredjˈɛntɪ, prˈima kwˈellɪ ke skˈadono prˈima, e skˈarta ʎɪ skadˈutɪ; le kwantitˈa sɪ pˈɔssono kambjˈare."
+]
+},
+{
+"testo": "Il codice del lotto si crea da solo (per esempio BIS-241126-1; come si scrive si sceglie in Impostazioni → Codice dei lotti).",
+"724808c": [
+"il kˈɔditʃe del lˈɔtːo sɪ kɾˈɛa da sˈolo peɾ ezˈɛmpiʲo bˌiʲˌiːʲˈɛsse  dʊetʃˈɛnto kʊaɾˈaːntˈuno mˈiːla tʃˈɛnto ventisˈɛj ˈuno; kˌome sɪ skɾˈive sɪ ʃˈeʎe in impostatsiʲˈonɪ fɾˈetʃːa dˈestɾa kˈɔditʃe dˌeɪ lˈɔtːɪ."
+],
+"8593723": [
+"il kˈɔditʃe del lˈɔtːo sɪ krˈɛa da sˈolo per ezˈɛmpio bˌiˌiːˈɛsse  dʊetʃˈɛnto kʊaɾˈaːntˈuno mˈiːla tʃˈɛnto ventisˈɛj ˈuno; kˌome sɪ skrˈive sɪ ʃˈeʎe in impostatsiˈonɪ frˈetʃːa dˈestra kˈɔditʃe dˌeɪ lˈɔtːɪ."
+]
+},
+{
+"testo": "Dal lotto si risale a ogni ingrediente, con lotto del fornitore, scadenza e documento d'acquisto; da un lotto del fornitore si vede in quali prodotti è finito (utile per un richiamo).",
+"724808c": [
+"dal lˈɔtːo sɪ ɾizˈale a ˌoɲɲɪ iŋɡɾediʲˈɛnte, kon lˈɔtːo del foɾnitˈore, skadˈɛntsa e dokʊmˈento dakːwˈisto; da ʊn lˈɔtːo del foɾnitˈore sɪ vˈede in kwˈalɪ pɾodˈotːɪ e finˈito ˈutile peɾ ʊn ɾikjˈamo."
+],
+"8593723": [
+"dal lˈɔtːo sɪ rizˈale a ˌoɲɲɪ iŋɡrediˈɛnte, kon lˈɔtːo del fornitˈore, skadˈɛntsa e dokʊmˈento dakːwˈisto; da ʊn lˈɔtːo del fornitˈore sɪ vˈede in kwˈalɪ prodˈotːɪ e finˈito ˈutile per ʊn rikjˈamo."
+]
+},
+{
+"testo": "La scheda di produzione del lotto si scarica in PDF.",
+"724808c": [
+"la skˈɛda dɪ pɾodʊtsiʲˈone del lˈɔtːo sɪ skˈarika in pˌid̪ˌiːʲˈɛffe."
+],
+"8593723": [
+"la skˈɛda dɪ prodʊtsiˈone del lˈɔtːo sɪ skˈarika in pˌid̪ˌiːˈɛffe."
+]
+},
+{
+"testo": "Registrare un acquisto",
+"724808c": [
+"ɾedʒistɾˈare ʊn akːwˈisto"
+],
+"8593723": [
+"redʒistrˈare ʊn akːwˈisto"
+]
+},
+{
+"testo": "Con + → Acquisto (o Acquisti → Registra documento): fornitore, tipo (fattura, DDT, scontrino), numero e data, poi le righe: articolo, quantità, unità, importo in euro senza IVA, lotto del fornitore e scadenza.",
+"724808c": [
+"kon pjˈu fɾˈetʃːa dˈestɾa akːwˈisto o akːwˈistɪ fɾˈetʃːa dˈestɾa ɾedʒˈistɾa dokʊmˈento: foɾnitˈore, tˈipo fatːˈura, d̪ˌiːd̪ˌiːtˈɪ, skontɾˈino, nˈumero e dˈata, pˈɔi le ɾˈiɡe: aɾtˈikolo, kwantitˈa, ʊnitˈa, impˈɔɾto in ˈɛʊro sˌɛntsa ˌiːvˌʊˈaː, lˈɔtːo del foɾnitˈore e skadˈɛntsa."
+],
+"8593723": [
+"kon pjˈu frˈetʃːa dˈestra akːwˈisto o akːwˈistɪ frˈetʃːa dˈestra redʒˈistra dokʊmˈento: fornitˈore, tˈipo fatːˈura, d̪ˌiːd̪ˌiːtˈɪ, skontrˈino, nˈumero e dˈata, pˈɔi le rˈiɡe: artˈikolo, kwantitˈa, ʊnitˈa, impˈɔrto in ˈɛʊro sˌɛntsa ˌiːvˌʊˈaː, lˈɔtːo del fornitˈore e skadˈɛntsa."
+]
+},
+{
+"testo": "Ogni riga diventa un lotto di magazzino.",
+"724808c": [
+"ˌoɲɲɪ ɾˈiɡa divˈɛnta ʊn lˈɔtːo dɪ maɡadzːˈino."
+],
+"8593723": [
+"ˌoɲɲɪ rˈiɡa divˈɛnta ʊn lˈɔtːo dɪ maɡadzːˈino."
+]
+},
+{
+"testo": "Leggi l'etichetta fotografa la confezione e scrive lotto e scadenza (serve il servizio attivo).",
+"724808c": [
+"lˈedʒːˌɪ letikˈetːa fotˈɔɡɾafa la konfetsiʲˈone e skɾˈive lˈɔtːo e skadˈɛntsa sˈɛɾve il seɾvˈitsiʲo atːˈivo."
+],
+"8593723": [
+"lˈedʒːˌɪ letikˈetːa fotˈɔɡrafa la konfetsiˈone e skrˈive lˈɔtːo e skadˈɛntsa sˈɛrve il servˈitsio atːˈivo."
+]
+},
+{
+"testo": "Un documento può essere solo storico prezzi: non carica merce.",
+"724808c": [
+"ʊn dokʊmˈento pʊˈɔ ˈɛssere sˈolo stˈɔriko pɾˈɛtsːɪ: non kˈarika mˈɛɾtʃe."
+],
+"8593723": [
+"ʊn dokʊmˈento pʊˈɔ ˈɛssere sˈolo stˈɔriko prˈɛtsːɪ: non kˈarika mˈɛrtʃe."
+]
+},
+{
+"testo": "L'inventario iniziale è la merce già in magazzino quando si comincia.",
+"724808c": [
+"linventˈariʲo initsjˈale e la mˈɛɾtʃe dʒˈa in maɡadzːˈino kwˈando sɪ komˈintʃa."
+],
+"8593723": [
+"linventˈario initsjˈale e la mˈɛrtʃe dʒˈa in maɡadzːˈino kwˈando sɪ komˈintʃa."
+]
+},
+{
+"testo": "Le fatture elettroniche si importano dai file XML (Acquisti → Importa fatture): l'app propone fornitore e articoli, ricorda gli abbinamenti e converte le unità (per esempio 1 pezzo = 1,5 kg).",
+"724808c": [
+"le fatːˈure eletːɾˈɔnike sɪ impˈɔɾtano daj fˈile iks emme ˈɛlle akːwˈistɪ fɾˈetʃːa dˈestɾa impˈɔɾta fatːˈure: lˈapː pɾopˈone foɾnitˈore e aɾtˈikolɪ, ɾikˈɔɾda ʎɪ abːinamˈentɪ e konvˈɛɾte le ʊnitˈa peɾ ezˈɛmpiʲo ˈuno pˈɛtsːo ʊɡwˈale ˈuno vˈiʲɾɡola tʃˈinkwe kˌapːadʒˈi."
+],
+"8593723": [
+"le fatːˈure eletːrˈɔnike sɪ impˈɔrtano daj fˈile iks emme ˈɛlle akːwˈistɪ frˈetʃːa dˈestra impˈɔrta fatːˈure: lˈapː propˈone fornitˈore e artˈikolɪ, rikˈɔrda ʎɪ abːinamˈentɪ e konvˈɛrte le ʊnitˈa per ezˈɛmpio ˈuno pˈɛtsːo ʊɡwˈale ˈuno vˈirɡola tʃˈinkwe kˌapːadʒˈi."
+]
+},
+{
+"testo": "Con lo script del bar le fatture arrivano anche dalla posta: appena arrivano l'app le scarica, e in Oggi c'è N fatture arrivate dalla posta.",
+"724808c": [
+"kon lo skɾˈipt del bˈaɾ le fatːˈure arɾˈivano ˌanke dˌalla pˈɔsta: apːˈena arɾˈivano lˈapː le skˈarika, e in ˈɔdʒːɪ tʃe ˈɛnne fatːˈure arɾivˈate dˌalla pˈɔsta."
+],
+"8593723": [
+"kon lo skrˈipt del bˈar le fatːˈure arɾˈivano ˌanke dˌalla pˈɔsta: apːˈena arɾˈivano lˈapː le skˈarika, e in ˈɔdʒːɪ tʃe ˈɛnne fatːˈure arɾivˈate dˌalla pˈɔsta."
+]
+},
+{
+"testo": "Finché non si importano non sono negli Acquisti.",
+"724808c": [
+"finkˈe non sɪ impˈɔɾtano non sˌono nˈeʎɪ akːwˈistɪ."
+],
+"8593723": [
+"finkˈe non sɪ impˈɔrtano non sˌono nˈeʎɪ akːwˈistɪ."
+]
+},
+{
+"testo": "Si possono leggere anche fatture in PDF.",
+"724808c": [
+"sɪ pˈɔssono lˈɛdʒːere ˌanke fatːˈure in pˌid̪ˌiːʲˈɛffe."
+],
+"8593723": [
+"sɪ pˈɔssono lˈɛdʒːere ˌanke fatːˈure in pˌid̪ˌiːˈɛffe."
+]
+},
+{
+"testo": "Con il servizio attivo Claude controlla le righe che l'app non sa ancora abbinare, da solo, appena la fattura arriva dalla posta o si sceglie il file (non serve aprirla): propone l'articolo giusto, oppure un articolo nuovo (nome, tipo, unità, confezione, conservazione, allergeni certi: si crea con Importa fattura, o si sistema con Modifica), la conversione per il magazzino, lotto e scadenza scritti nella descrizione, e dice se una riga non è merce (trasporto, cauzioni) o se la fattura non è di merce (bollette, servizi).",
+"724808c": [
+"kon il seɾvˈitsiʲo atːˈivo klˈaʊde kontɾˈɔlla le ɾˈiɡe ke lˈapː non sˈa ankˈora abːinˈare, da sˈolo, apːˈena la fatːˈura arɾˈiva dˌalla pˈɔsta o sɪ ʃˈeʎe il fˈile non sˈɛɾve apɾˈiʲɾla: pɾopˈone laɾtˈikolo dʒˈusto, opːˈure ʊn aɾtˈikolo nʊˈɔvo nˈome, tˈipo, ʊnitˈa, konfetsiʲˈone, konseɾvatsiʲˈone, alleɾdʒˈɛnɪ tʃˈɛɾtɪ: sɪ kɾˈɛa kon impˈɔɾta fatːˈura, o sɪ sistˈɛma kon modˈifika, la konveɾsjˈone peɾ il maɡadzːˈino, lˈɔtːo e skadˈɛntsa skɾˈitːɪ nˈella deskɾitsiʲˈone, e dˈitʃe se ˌʊna ɾˈiɡa non e mˈɛɾtʃe tɾaspˈɔɾto, kaʊtsiʲˈonɪ o se la fatːˈura non e dɪ mˈɛɾtʃe bollˈetːe, seɾvˈitsɪ."
+],
+"8593723": [
+"kon il servˈitsio atːˈivo klˈaʊde kontrˈɔlla le rˈiɡe ke lˈapː non sˈa ankˈora abːinˈare, da sˈolo, apːˈena la fatːˈura arɾˈiva dˌalla pˈɔsta o sɪ ʃˈeʎe il fˈile non sˈɛrve aprˈirla: propˈone lartˈikolo dʒˈusto, opːˈure ʊn artˈikolo nʊˈɔvo nˈome, tˈipo, ʊnitˈa, konfetsiˈone, konservatsiˈone, allerdʒˈɛnɪ tʃˈɛrtɪ: sɪ krˈɛa kon impˈɔrta fatːˈura, o sɪ sistˈɛma kon modˈifika, la konversjˈone per il maɡadzːˈino, lˈɔtːo e skadˈɛntsa skrˈitːɪ nˈella deskritsiˈone, e dˈitʃe se ˌʊna rˈiɡa non e mˈɛrtʃe traspˈɔrto, kaʊtsiˈonɪ o se la fatːˈura non e dɪ mˈɛrtʃe bollˈetːe, servˈitsɪ."
+]
+},
+{
+"testo": "Le proposte sono segnate Proposto da Claude: controlla: si conferma sempre.",
+"724808c": [
+"le pɾopˈoste sˌono seɲˈate pɾopˈosto da klˈaʊde: kontɾˈɔlla: sɪ konfˈeɾma sˈɛmpɾe."
+],
+"8593723": [
+"le propˈoste sˌono seɲˈate propˈosto da klˈaʊde: kontrˈɔlla: sɪ konfˈerma sˈɛmpre."
+]
+},
+{
+"testo": "Quando Claude ha abbinato tutte le righe, nell'elenco la fattura dice Proposte di Claude: con il pulsante Proposte di Claude si vede il riepilogo di tutte (righe, conversioni, articoli e fornitori nuovi, avvisi) e si importano con un tocco; per cambiare qualcosa si apre la fattura.",
+"724808c": [
+"kwˈando klˈaʊde a abːinˈato tˈutːe le ɾˈiɡe, nellelˈɛnko la fatːˈura dˈitʃe pɾopˈoste dɪ klˈaʊde: kon il pʊlsˈante pɾopˈoste dɪ klˈaʊde sɪ vˈede il ɾiʲepˈiloɡo dɪ tˈutːe ɾˈiɡe, konveɾsjˈonɪ, aɾtˈikolɪ e foɾnitˈorɪ nʊˈɔvɪ, avvˈizɪ e sɪ impˈɔɾtano kon ʊn tˈokːo; peɾ kambjˈare kwalkˈɔza sɪ ˈapɾe la fatːˈura."
+],
+"8593723": [
+"kwˈando klˈaʊde a abːinˈato tˈutːe le rˈiɡe, nellelˈɛnko la fatːˈura dˈitʃe propˈoste dɪ klˈaʊde: kon il pʊlsˈante propˈoste dɪ klˈaʊde sɪ vˈede il riepˈiloɡo dɪ tˈutːe rˈiɡe, konversjˈonɪ, artˈikolɪ e fornitˈorɪ nʊˈɔvɪ, avvˈizɪ e sɪ impˈɔrtano kon ʊn tˈokːo; per kambjˈare kwalkˈɔza sɪ ˈapre la fatːˈura."
+]
+},
+{
+"testo": "La risposta di Claude resta sul dispositivo finché la fattura non si importa: riaprendo l'app non si rifà il controllo.",
+"724808c": [
+"la ɾispˈosta dɪ klˈaʊde ɾˈɛsta sʊl dispozitˈivo finkˈe la fatːˈura non sɪ impˈɔɾta: ɾiʲapɾˈɛndo lˈapː non sɪ ɾifˈa il kontɾˈɔllo."
+],
+"8593723": [
+"la rispˈosta dɪ klˈaʊde rˈɛsta sʊl dispozitˈivo finkˈe la fatːˈura non sɪ impˈɔrta: riaprˈɛndo lˈapː non sɪ rifˈa il kontrˈɔllo."
+]
+},
+{
+"testo": "L'app avvisa dei prezzi strani rispetto all'ultimo acquisto (di solito è una conversione sbagliata) e delle quantità insolite.",
+"724808c": [
+"lˈapː avvˈiza dˌeɪ pɾˈɛtsːɪ stɾˈanɪ ɾispˈɛtːo allˈultimo akːwˈisto dɪ sˈɔlito e ˌʊna konveɾsjˈone zbaʎˈata e dˌelle kwantitˈa insˈɔlite."
+],
+"8593723": [
+"lˈapː avvˈiza dˌeɪ prˈɛtsːɪ strˈanɪ rispˈɛtːo allˈultimo akːwˈisto dɪ sˈɔlito e ˌʊna konversjˈone zbaʎˈata e dˌelle kwantitˈa insˈɔlite."
+]
+},
+{
+"testo": "I PDF che l'app non legge bene li rilegge Claude.",
+"724808c": [
+"i pˌid̪ˌiːʲˈɛffe ke lˈapː non lˈedʒːe bˈɛne lɪ ɾilˈɛdʒːe klˈaʊde."
+],
+"8593723": [
+"i pˌid̪ˌiːˈɛffe ke lˈapː non lˈedʒːe bˈɛne lɪ rilˈɛdʒːe klˈaʊde."
+]
+},
+{
+"testo": "Se in Il tuo bar c'è la partita IVA, l'app segnala le fatture intestate a qualcun altro.",
+"724808c": [
+"se in il tˌʊo bˈaɾ tʃe la paɾtˈita ˌiːvˌʊˈaː, lˈapː seɲˈala le fatːˈure intestˈate a kwˈalkʊn ˈaltɾo."
+],
+"8593723": [
+"se in il tˌʊo bˈar tʃe la partˈita ˌiːvˌʊˈaː, lˈapː seɲˈala le fatːˈure intestˈate a kwˈalkʊn ˈaltro."
+]
+},
+{
+"testo": "Dal fornitore successivo in poi l'app ricorda gli abbinamenti confermati e Claude non serve più.",
+"724808c": [
+"dal foɾnitˈore sʊtʃːessˈivo in pˈɔi lˈapː ɾikˈɔɾda ʎɪ abːinamˈentɪ konfeɾmˈatɪ e klˈaʊde non sˈɛɾve pjˈu."
+],
+"8593723": [
+"dal fornitˈore sʊtʃːessˈivo in pˈɔi lˈapː rikˈɔrda ʎɪ abːinamˈentɪ konfermˈatɪ e klˈaʊde non sˈɛrve pjˈu."
+]
+},
+{
+"testo": "Questi controlli non tolgono foto al bar.",
+"724808c": [
+"kwˌestɪ kontɾˈɔllɪ non tˈolɡono fˈɔto al bˈaɾ."
+],
+"8593723": [
+"kwˌestɪ kontrˈɔllɪ non tˈolɡono fˈɔto al bˈar."
+]
+},
+{
+"testo": "Riordina con Claude (Magazzino → Acquistati): Claude propone doppioni da unire (acquisti, lotti e ricette passano all'articolo che resta, l'altro va in archivio), nomi da sistemare, tipo, unità (solo per articoli senza lotti né ricette), confezione, conservazione e allergeni che mancano; si toglie la spunta a quello che non si vuole e si applica.",
+"724808c": [
+"ɾiʲˈoɾdina kon klˈaʊde maɡadzːˈino fɾˈetʃːa dˈestɾa akːwistˈatɪ: klˈaʊde pɾopˈone dopːjˈonɪ da ʊnˈire akːwˈistɪ, lˈɔtːɪ e ɾitʃˈɛtːe pˈassano allaɾtˈikolo ke ɾˈɛsta, lˈaltɾo vˈa in aɾkˈiviʲo, nˈɔmɪ da sistemˈare, tˈipo, ʊnitˈa sˈolo peɾ aɾtˈikolɪ sˌɛntsa lˈɔtːɪ nˈe ɾitʃˈɛtːe, konfetsiʲˈone, konseɾvatsiʲˈone e alleɾdʒˈɛnɪ ke mˈankano; sɪ tˈoʎe la spˈunta a kwˈello ke non sɪ vʊˌɔle e sɪ ˈapːlika."
+],
+"8593723": [
+"riˈordina kon klˈaʊde maɡadzːˈino frˈetʃːa dˈestra akːwistˈatɪ: klˈaʊde propˈone dopːjˈonɪ da ʊnˈire akːwˈistɪ, lˈɔtːɪ e ritʃˈɛtːe pˈassano allartˈikolo ke rˈɛsta, lˈaltro vˈa in arkˈivio, nˈɔmɪ da sistemˈare, tˈipo, ʊnitˈa sˈolo per artˈikolɪ sˌɛntsa lˈɔtːɪ nˈe ritʃˈɛtːe, konfetsiˈone, konservatsiˈone e allerdʒˈɛnɪ ke mˈankano; sɪ tˈoʎe la spˈunta a kwˈello ke non sɪ vʊˌɔle e sɪ ˈapːlika."
+]
+},
+{
+"testo": "Articoli",
+"724808c": [
+"aɾtˈikolɪ"
+],
+"8593723": [
+"artˈikolɪ"
+]
+},
+{
+"testo": "Magazzino → Nuovo articolo (o la fotocamera accanto, che parte dalla foto dell'etichetta).",
+"724808c": [
+"maɡadzːˈino fɾˈetʃːa dˈestɾa nʊˈɔvo aɾtˈikolo o la fotokˈamera akːˈanto, ke pˈaɾte dˌalla fˈɔto delletikˈetːa."
+],
+"8593723": [
+"maɡadzːˈino frˈetʃːa dˈestra nʊˈɔvo artˈikolo o la fotokˈamera akːˈanto, ke pˈarte dˌalla fˈɔto delletikˈetːa."
+]
+},
+{
+"testo": "Si scrivono nome, tipo (materia prima, rivendita, imballaggio), Una confezione contiene (quanto e in che unità: kg, g, litri, ml o pezzi; il magazzino conta in kg, litri o pezzi), allergeni, tracce, conservazione, scorta minima, fornitore abituale.",
+"724808c": [
+"sɪ skɾˈivono nˈome, tˈipo matˈɛriʲa pɾˈima, ɾivˈendita, imballˈadʒːo, ˌʊna konfetsiʲˈone kontjˈɛne kwˈanto e in ke ʊnitˈa: kˌapːadʒˈi, dʒˈi, lˈitɾɪ, ˌɛmmeˈɛlle o pˈɛtsːɪ; il maɡadzːˈino kˈonta in kˌapːadʒˈi, lˈitɾɪ o pˈɛtsːɪ, alleɾdʒˈɛnɪ, tɾˈatʃːe, konseɾvatsiʲˈone, skˈɔɾta mˈinima, foɾnitˈore abitʊˈale."
+],
+"8593723": [
+"sɪ skrˈivono nˈome, tˈipo matˈɛria prˈima, rivˈendita, imballˈadʒːo, ˌʊna konfetsiˈone kontjˈɛne kwˈanto e in ke ʊnitˈa: kˌapːadʒˈi, dʒˈi, lˈitrɪ, ˌɛmmeˈɛlle o pˈɛtsːɪ; il maɡadzːˈino kˈonta in kˌapːadʒˈi, lˈitrɪ o pˈɛtsːɪ, allerdʒˈɛnɪ, trˈatʃːe, konservatsiˈone, skˈɔrta mˈinima, fornitˈore abitʊˈale."
+]
+},
+{
+"testo": "Creando l'articolo si possono scrivere le Confezioni comprate: con Crea e continua si apre l'acquisto già compilato.",
+"724808c": [
+"kɾeˈando laɾtˈikolo sɪ pˈɔssono skɾˈivere le konfetsiʲˈonɪ kompɾˈate: kon kɾˈɛa e kontˈinʊa sɪ ˈapɾe lakːwˈisto dʒˈa kompilˈato."
+],
+"8593723": [
+"kreˈando lartˈikolo sɪ pˈɔssono skrˈivere le konfetsiˈonɪ komprˈate: kon krˈɛa e kontˈinʊa sɪ ˈapre lakːwˈisto dʒˈa kompilˈato."
+]
+},
+{
+"testo": "Con la foto dell'etichetta Claude compila nome, confezione, ingredienti, allergeni, tracce e conservazione; poi si controlla e si salva.",
+"724808c": [
+"kon la fˈɔto delletikˈetːa klˈaʊde kompˈila nˈome, konfetsiʲˈone, iŋɡɾedjˈɛntɪ, alleɾdʒˈɛnɪ, tɾˈatʃːe e konseɾvatsiʲˈone; pˈɔi sɪ kontɾˈɔlla e sɪ sˈalva."
+],
+"8593723": [
+"kon la fˈɔto delletikˈetːa klˈaʊde kompˈila nˈome, konfetsiˈone, iŋɡredjˈɛntɪ, allerdʒˈɛnɪ, trˈatʃːe e konservatsiˈone; pˈɔi sɪ kontrˈɔlla e sɪ sˈalva."
+]
+},
+{
+"testo": "Magazzino, scarichi, scadenze",
+"724808c": [
+"maɡadzːˈino, skˈarikɪ, skadˈɛntse"
+],
+"8593723": [
+"maɡadzːˈino, skˈarikɪ, skadˈɛntse"
+]
+},
+{
+"testo": "Le giacenze si calcolano dai lotti: entrano con gli acquisti, escono con le produzioni, le vendite al Banco e gli scarichi.",
+"724808c": [
+"le dʒatʃˈɛntse sɪ kˈalkolano daj lˈɔtːɪ: ˈentɾano kon ʎɪ akːwˈistɪ, ˈeskono kon le pɾodʊtsiʲˈonɪ, le vˈendite al bˈanko e ʎɪ skˈarikɪ."
+],
+"8593723": [
+"le dʒatʃˈɛntse sɪ kˈalkolano daj lˈɔtːɪ: ˈentrano kon ʎɪ akːwˈistɪ, ˈeskono kon le prodʊtsiˈonɪ, le vˈendite al bˈanko e ʎɪ skˈarikɪ."
+]
+},
+{
+"testo": "Uno scarico (+ → Scarico, o dal lotto) è una vendita, uno scarto o un uso interno; dal singolo lotto anche una rettifica d'inventario.",
+"724808c": [
+"ˈuno skˈariko pjˈu fɾˈetʃːa dˈestɾa skˈariko, o dal lˈɔtːo e ˌʊna vˈendita, ˈuno skˈaɾto o ʊn ˈuzo intˈɛɾno; dal sˈiŋɡolo lˈɔtːo ˌanke ˌʊna ɾetːˈifika dinventˈariʲo."
+],
+"8593723": [
+"ˈuno skˈariko pjˈu frˈetʃːa dˈestra skˈariko, o dal lˈɔtːo e ˌʊna vˈendita, ˈuno skˈarto o ʊn ˈuzo intˈɛrno; dal sˈiŋɡolo lˈɔtːo ˌanke ˌʊna retːˈifika dinventˈario."
+]
+},
+{
+"testo": "I lotti scaduti si smaltiscono da Oggi; le operazioni veloci si annullano dall'avviso in basso.",
+"724808c": [
+"i lˈɔtːɪ skadˈutɪ sɪ zmaltˈiskono da ˈɔdʒːɪ; le operatsiʲˈonɪ velˈotʃɪ sɪ annˈullano dallavvˈizo in bˈasso."
+],
+"8593723": [
+"i lˈɔtːɪ skadˈutɪ sɪ zmaltˈiskono da ˈɔdʒːɪ; le operatsiˈonɪ velˈotʃɪ sɪ annˈullano dallavvˈizo in bˈasso."
+]
+},
+{
+"testo": "I giorni di preavviso delle scadenze si scelgono in Impostazioni → Il tuo bar.",
+"724808c": [
+"i dʒˈoɾnɪ dɪ pɾeavvˈizo dˌelle skadˈɛntse sɪ ʃˈɛlɡono in impostatsiʲˈonɪ fɾˈetʃːa dˈestɾa il tˌʊo bˈaɾ."
+],
+"8593723": [
+"i dʒˈornɪ dɪ preavvˈizo dˌelle skadˈɛntse sɪ ʃˈɛlɡono in impostatsiˈonɪ frˈetʃːa dˈestra il tˌʊo bˈar."
+]
+},
+{
+"testo": "Prezzi",
+"724808c": [
+"pɾˈɛtsːɪ"
+],
+"8593723": [
+"prˈɛtsːɪ"
+]
+},
+{
+"testo": "Acquisti → Prezzi: lo storico del prezzo al kg, al litro o al pezzo di ogni articolo, con grafico e confronto fra fornitori, i rincari e i cali del periodo e quanto è cambiato il costo delle schede.",
+"724808c": [
+"akːwˈistɪ fɾˈetʃːa dˈestɾa pɾˈɛtsːɪ: lo stˈɔriko del pɾˈɛtsːo al kˌapːadʒˈi, al lˈitɾo o al pˈɛtsːo dɪ ˌoɲɲɪ aɾtˈikolo, kon ɡɾˈafiko e konfɾˈonto fɾa foɾnitˈorɪ, i ɾinkˈarɪ e i kˈalɪ del perˈiʲodo e kwˈanto e kambjˈato il kˈɔsto dˌelle skˈɛde."
+],
+"8593723": [
+"akːwˈistɪ frˈetʃːa dˈestra prˈɛtsːɪ: lo stˈɔriko del prˈɛtsːo al kˌapːadʒˈi, al lˈitro o al pˈɛtsːo dɪ ˌoɲɲɪ artˈikolo, kon ɡrˈafiko e konfrˈonto fra fornitˈorɪ, i rinkˈarɪ e i kˈalɪ del perˈiodo e kwˈanto e kambjˈato il kˈɔsto dˌelle skˈɛde."
+]
+},
+{
+"testo": "La soglia dei rincari si sceglie in Impostazioni → Il tuo bar.",
+"724808c": [
+"la sˈɔʎa dˌeɪ ɾinkˈarɪ sɪ ʃˈeʎe in impostatsiʲˈonɪ fɾˈetʃːa dˈestɾa il tˌʊo bˈaɾ."
+],
+"8593723": [
+"la sˈɔʎa dˌeɪ rinkˈarɪ sɪ ʃˈeʎe in impostatsiˈonɪ frˈetʃːa dˈestra il tˌʊo bˈar."
+]
+},
+{
+"testo": "Cercare",
+"724808c": [
+"tʃeɾkˈare"
+],
+"8593723": [
+"tʃerkˈare"
+]
+},
+{
+"testo": "La lente in alto (sul computer anche il tasto /): si sceglie cosa cercare (lotti prodotti, lotti acquistati, documenti, articoli, schede, fornitori) e il periodo; si cerca per parole, data (21/11) o mese (agosto), anche senza scrivere niente.",
+"724808c": [
+"la lˈɛnte in ˈalto sʊl kompjˈuteɾ ˌanke il tˈasto bˈarɾa: sɪ ʃˈeʎe kˈɔza tʃeɾkˈare lˈɔtːɪ pɾodˈotːɪ, lˈɔtːɪ akːwistˈatɪ, dokʊmˈentɪ, aɾtˈikolɪ, skˈɛde, foɾnitˈorɪ e il perˈiʲodo; sɪ tʃˈeɾka peɾ paɾˈɔle, dˈata ventˈuno bˈarɾa ˈunditʃɪ o mˈɛze aɡˈosto, ˌanke sˌɛntsa skɾˈivere njˈɛnte."
+],
+"8593723": [
+"la lˈɛnte in ˈalto sʊl kompjˈuter ˌanke il tˈasto bˈarɾa: sɪ ʃˈeʎe kˈɔza tʃerkˈare lˈɔtːɪ prodˈotːɪ, lˈɔtːɪ akːwistˈatɪ, dokʊmˈentɪ, artˈikolɪ, skˈɛde, fornitˈorɪ e il perˈiodo; sɪ tʃˈerka per paɾˈɔle, dˈata ventˈuno bˈarɾa ˈunditʃɪ o mˈɛze aɡˈosto, ˌanke sˌɛntsa skrˈivere njˈɛnte."
+]
+},
+{
+"testo": "Modificare, eliminare, archiviare",
+"724808c": [
+"modifikˈare, eliminˈare, aɾkivjˈare"
+],
+"8593723": [
+"modifikˈare, eliminˈare, arkivjˈare"
+]
+},
+{
+"testo": "Ogni riga degli elenchi ha ⋮ a sinistra (sulle schede in alto a destra): Modifica, Archivia, Duplica, Elimina.",
+"724808c": [
+"ˌoɲɲɪ ɾˈiɡa dˌeʎɪ elˈenkɪ ˈaa sinˈistɾa sˌʊlle skˈɛde in ˈalto a dˈɛstɾa: modˈifika, aɾkˈiviʲa, dˈuplika, elˈimina."
+],
+"8593723": [
+"ˌoɲɲɪ rˈiɡa dˌeʎɪ elˈenkɪ ˈaa sinˈistra sˌʊlle skˈɛde in ˈalto a dˈɛstra: modˈifika, arkˈivia, dˈuplika, elˈimina."
+]
+},
+{
+"testo": "Sul telefono si trascina la riga a sinistra per Modifica ed Elimina; sul computer c'è il tasto destro.",
+"724808c": [
+"sʊl telˈɛfono sɪ tɾaʃˈina la ɾˈiɡa a sinˈistɾa peɾ modˈifika ed elˈimina; sʊl kompjˈuteɾ tʃe il tˈasto dˈɛstɾo."
+],
+"8593723": [
+"sʊl telˈɛfono sɪ traʃˈina la rˈiɡa a sinˈistra per modˈifika ed elˈimina; sʊl kompjˈuter tʃe il tˈasto dˈɛstro."
+]
+},
+{
+"testo": "Quello che deve restare nello storico non si elimina: un articolo usato in una scheda o con merce già usata, una scheda con lotti prodotti, un documento con lotti usati, un fornitore con documenti.",
+"724808c": [
+"kwˈello ke dˈɛve ɾestˈare nˈello stˈɔriko non sɪ elˈimina: ʊn aɾtˈikolo ʊzˈato in ˌʊna skˈɛda o kon mˈɛɾtʃe dʒˈa ʊzˈata, ˌʊna skˈɛda kon lˈɔtːɪ pɾodˈotːɪ, ʊn dokʊmˈento kon lˈɔtːɪ ʊzˈatɪ, ʊn foɾnitˈore kon dokʊmˈentɪ."
+],
+"8593723": [
+"kwˈello ke dˈɛve restˈare nˈello stˈɔriko non sɪ elˈimina: ʊn artˈikolo ʊzˈato in ˌʊna skˈɛda o kon mˈɛrtʃe dʒˈa ʊzˈata, ˌʊna skˈɛda kon lˈɔtːɪ prodˈotːɪ, ʊn dokʊmˈento kon lˈɔtːɪ ʊzˈatɪ, ʊn fornitˈore kon dokʊmˈentɪ."
+]
+},
+{
+"testo": "Articoli e schede si possono archiviare: spariscono dagli elenchi e restano nello storico.",
+"724808c": [
+"aɾtˈikolɪ e skˈɛde sɪ pˈɔssono aɾkivjˈare: sparˈiskono dˌaʎɪ elˈenkɪ e ɾˈɛstano nˈello stˈɔriko."
+],
+"8593723": [
+"artˈikolɪ e skˈɛde sɪ pˈɔssono arkivjˈare: sparˈiskono dˌaʎɪ elˈenkɪ e rˈɛstano nˈello stˈɔriko."
+]
+},
+{
+"testo": "Un articolo con acquisti solo suoi e merce non toccata si elimina insieme a quegli acquisti.",
+"724808c": [
+"ʊn aɾtˈikolo kon akːwˈistɪ sˈolo sʊˌɔi e mˈɛɾtʃe non tokːˈata sɪ elˈimina insɪʲˈɛme a kwˌeʎɪ akːwˈistɪ."
+],
+"8593723": [
+"ʊn artˈikolo kon akːwˈistɪ sˈolo sʊˌɔi e mˈɛrtʃe non tokːˈata sɪ elˈimina insɪˈɛme a kwˌeʎɪ akːwˈistɪ."
+]
+},
+{
+"testo": "Assistente",
+"724808c": [
+"assistˈɛnte"
+],
+"8593723": [
+"assistˈɛnte"
+]
+},
+{
+"testo": "Se l'assistente è nel piano del bar, si apre dal fumetto in alto o dal +.",
+"724808c": [
+"se lassistˈɛnte e nel pjˈano del bˈaɾ, sɪ ˈapɾe dal fʊmˈetːo in ˈalto o dal pjˈu."
+],
+"8593723": [
+"se lassistˈɛnte e nel pjˈano del bˈar, sɪ ˈapre dal fʊmˈetːo in ˈalto o dal pjˈu."
+]
+},
+{
+"testo": "Gli si chiede a parole quello che si farebbe nell'app: cercare (fatture di agosto, cosa scade, quanta farina c'è), registrare (produzioni, acquisti anche con articoli nuovi, scarichi, rettifiche di giacenza), cambiare (articoli, schede tecniche, lotti, documenti, fornitori, dati del bar), archiviare, unire doppioni, il registro HACCP (temperature, pulizie, giorni di chiusura), aprire una scheda o una sezione, scaricare un PDF.",
+"724808c": [
+"ʎɪ sɪ kjˈede a paɾˈɔle kwˈello ke sɪ farˈɛbːe nellˈapː: tʃeɾkˈare fatːˈure dɪ aɡˈosto, kˈɔza skˈade, kwˈanta farˈina tʃˈɛ, ɾedʒistɾˈare pɾodʊtsiʲˈonɪ, akːwˈistɪ ˌanke kon aɾtˈikolɪ nʊˈɔvɪ, skˈarikɪ, ɾetːˈifike dɪ dʒatʃˈɛntsa, kambjˈare aɾtˈikolɪ, skˈɛde tˈeknike, lˈɔtːɪ, dokʊmˈentɪ, foɾnitˈorɪ, dˈatɪ del bˈaɾ, aɾkivjˈare, ʊnˈire dopːjˈonɪ, il ɾedʒˈistɾo hˈakːp temperatˈure, pʊlitsˈiʲe, dʒˈoɾnɪ dɪ kjʊzˈura, apɾˈire ˌʊna skˈɛda o ˌʊna setsiʲˈone, skarikˈare ʊn pˌid̪ˌiːʲˈɛffe."
+],
+"8593723": [
+"ʎɪ sɪ kjˈede a paɾˈɔle kwˈello ke sɪ farˈɛbːe nellˈapː: tʃerkˈare fatːˈure dɪ aɡˈosto, kˈɔza skˈade, kwˈanta farˈina tʃˈɛ, redʒistrˈare prodʊtsiˈonɪ, akːwˈistɪ ˌanke kon artˈikolɪ nʊˈɔvɪ, skˈarikɪ, retːˈifike dɪ dʒatʃˈɛntsa, kambjˈare artˈikolɪ, skˈɛde tˈeknike, lˈɔtːɪ, dokʊmˈentɪ, fornitˈorɪ, dˈatɪ del bˈar, arkivjˈare, ʊnˈire dopːjˈonɪ, il redʒˈistro hˈakːp temperatˈure, pʊlitsˈie, dʒˈornɪ dɪ kjʊzˈura, aprˈire ˌʊna skˈɛda o ˌʊna setsiˈone, skarikˈare ʊn pˌid̪ˌiːˈɛffe."
+]
+},
+{
+"testo": "Vede anche le fatture arrivate dalla posta e non ancora importate (sono arrivate le fatture?): le importa con il riepilogo, una per una o tutte insieme, e apre quelle da abbinare a mano.",
+"724808c": [
+"vˈede ˌanke le fatːˈure arɾivˈate dˌalla pˈɔsta e non ankˈora impoɾtˈate sˌono arɾivˈate le fatːˈure?",
+"le impˈɔɾta kon il ɾiʲepˈiloɡo, ˌʊna peɾ ˌʊna o tˈutːe insɪʲˈɛme, e ˈapɾe kwˌelle da abːinˈare a mˈano."
+],
+"8593723": [
+"vˈede ˌanke le fatːˈure arɾivˈate dˌalla pˈɔsta e non ankˈora importˈate sˌono arɾivˈate le fatːˈure?",
+"le impˈɔrta kon il riepˈiloɡo, ˌʊna per ˌʊna o tˈutːe insɪˈɛme, e ˈapre kwˌelle da abːinˈare a mˈano."
+]
+},
+{
+"testo": "Dei documenti sa quando sono entrati nell'app (le fatture registrate oggi): la data di un documento è quella della fattura.",
+"724808c": [
+"dˌeɪ dokʊmˈentɪ sˈa kwˈando sˌono entɾˈatɪ nellˈapː le fatːˈure ɾedʒistɾˈate ˈɔdʒːɪ: la dˈata dɪ ʊn dokʊmˈento e kwˌella dˌella fatːˈura."
+],
+"8593723": [
+"dˌeɪ dokʊmˈentɪ sˈa kwˈando sˌono entrˈatɪ nellˈapː le fatːˈure redʒistrˈate ˈɔdʒːɪ: la dˈata dɪ ʊn dokʊmˈento e kwˌella dˌella fatːˈura."
+]
+},
+{
+"testo": "Per ogni modifica prepara un riepilogo: si applica con Conferma (o dicendo sì), si lascia con Lascia stare (o no), e dopo si torna indietro con Annulla.",
+"724808c": [
+"peɾ ˌoɲɲɪ modˈifika pɾepˈaɾa ʊn ɾiʲepˈiloɡo: sɪ ˈapːlika kon konfˈeɾma o ditʃˈɛndo sˈiː, sɪ lˈaʃa kon lˈaʃa stˈare o nˈɔ, e dˈopo sɪ tˈoɾna indjˈɛtɾo kon annˈulla."
+],
+"8593723": [
+"per ˌoɲɲɪ modˈifika prepˈaɾa ʊn riepˈiloɡo: sɪ ˈapːlika kon konfˈerma o ditʃˈɛndo sˈiː, sɪ lˈaʃa kon lˈaʃa stˈare o nˈɔ, e dˈopo sɪ tˈorna indjˈɛtro kon annˈulla."
+]
+},
+{
+"testo": "Apri il modulo lo porta nel modulo, da completare a mano.",
+"724808c": [
+"ˈapɾɪ il mˈɔdʊlo lo pˈɔɾta nel mˈɔdʊlo, da kompletˈare a mˈano."
+],
+"8593723": [
+"ˈaprɪ il mˈɔdʊlo lo pˈɔrta nel mˈɔdʊlo, da kompletˈare a mˈano."
+]
+},
+{
+"testo": "Più cose chieste insieme si confermano insieme.",
+"724808c": [
+"pjʊ kˈɔze kjˈɛste insɪʲˈɛme sɪ konfˈeɾmano insɪʲˈɛme."
+],
+"8593723": [
+"pjʊ kˈɔze kjˈɛste insɪˈɛme sɪ konfˈermano insɪˈɛme."
+]
+},
+{
+"testo": "Se nel frattempo i dati cambiano, il riepilogo si aggiorna e si conferma di nuovo.",
+"724808c": [
+"se nel fɾatːˈɛmpo i dˈatɪ kˈambjano, il ɾiʲepˈiloɡo sɪ adʒːˈɔɾna e sɪ konfˈeɾma dɪ nʊˈɔvo."
+],
+"8593723": [
+"se nel fratːˈɛmpo i dˈatɪ kˈambjano, il riepˈiloɡo sɪ adʒːˈɔrna e sɪ konfˈerma dɪ nʊˈɔvo."
+]
+},
+{
+"testo": "Eliminare per sempre si conferma solo con il tasto rosso, mai a voce.",
+"724808c": [
+"eliminˈare peɾ sˈɛmpɾe sɪ konfˈeɾma sˈolo kon il tˈasto ɾˈosso, maj a vˈotʃe."
+],
+"8593723": [
+"eliminˈare per sˈɛmpre sɪ konfˈerma sˈolo kon il tˈasto rˈosso, maj a vˈotʃe."
+]
+},
+{
+"testo": "Non tocca servizio, collegamenti, dispositivi, posta, sincronizzazione e backup.",
+"724808c": [
+"non tˈokːa seɾvˈitsiʲo, kolleɡamˈentɪ, dispozitˈivɪ, pˈɔsta, sinkɾonidzːatsiʲˈone e bekˈap."
+],
+"8593723": [
+"non tˈokːa servˈitsio, kolleɡamˈentɪ, dispozitˈivɪ, pˈɔsta, sinkronidzːatsiˈone e bekˈap."
+]
+},
+{
+"testo": "La voce che risponde a mani libere si sceglie in Impostazioni → Voce dell’assistente (o toccando la voce in cima alla chat): quella del telefono, oppure una voce neurale (Serena, Paola, Aurora, Leonardo, Giorgio, Riccardo) che si scarica una volta sul dispositivo e poi funziona anche senza rete; Prova la fa sentire, Togli libera lo spazio, e c’è la velocità.",
+"724808c": [
+"la vˈotʃe ke ɾispˈonde a mˈanɪ lˈibere sɪ ʃˈeʎe in impostatsiʲˈonɪ fɾˈetʃːa dˈestɾa vˈotʃe dellassistˈɛnte o tokːˈando la vˈotʃe in tʃˈima ˌalla tʃˈat: kwˌella del telˈɛfono, opːˈure ˌʊna vˈotʃe neʊrˈale serˈena, pˈaola, aʊrˈɔra, leonˈaɾdo, dʒˈɔɾdʒo, ɾikːˈaɾdo ke sɪ skˈarika ˌʊna vˈɔlta sʊl dispozitˈivo e pˈɔi fʊntsiʲˈona ˌanke sˌɛntsa ɾˈete; pɾˈɔva la fˈa sentˈire, tˈoʎɪ lˈibera lo spˈatsiʲo, e tʃe la velotʃitˈa."
+],
+"8593723": [
+"la vˈotʃe ke rispˈonde a mˈanɪ lˈibere sɪ ʃˈeʎe in impostatsiˈonɪ frˈetʃːa dˈestra vˈotʃe dellassistˈɛnte o tokːˈando la vˈotʃe in tʃˈima ˌalla tʃˈat: kwˌella del telˈɛfono, opːˈure ˌʊna vˈotʃe neʊrˈale serˈena, pˈaola, aʊrˈɔra, leonˈardo, dʒˈɔrdʒo, rikːˈardo ke sɪ skˈarika ˌʊna vˈɔlta sʊl dispozitˈivo e pˈɔi fʊntsiˈona ˌanke sˌɛntsa rˈete; prˈɔva la fˈa sentˈire, tˈoʎɪ lˈibera lo spˈatsio, e tʃe la velotʃitˈa."
+]
+},
+{
+"testo": "A mani libere: un tocco sul microfono e l'assistente ascolta, risponde a voce e riascolta; sì conferma, basta (o Fine) chiude.",
+"724808c": [
+"a mˈanɪ lˈibere: ʊn tˈokːo sʊl mikɾˈɔfono e lassistˈɛnte askˈolta, ɾispˈonde a vˈotʃe e ɾiʲaskˈolta; sˈiː konfˈeɾma, bˈasta o fˈine kjˈude."
+],
+"8593723": [
+"a mˈanɪ lˈibere: ʊn tˈokːo sʊl mikrˈɔfono e lassistˈɛnte askˈolta, rispˈonde a vˈotʃe e riaskˈolta; sˈiː konfˈerma, bˈasta o fˈine kjˈude."
+]
+},
+{
+"testo": "Toccando il microfono mentre ascolta si manda subito, mentre parla lo si interrompe.",
+"724808c": [
+"tokːˈando il mikɾˈɔfono mˌentɾe askˈolta sɪ mˈanda sˈubito, mˌentɾe pˈaɾla lo sɪ interɾˈompe."
+],
+"8593723": [
+"tokːˈando il mikrˈɔfono mˌentre askˈolta sɪ mˈanda sˈubito, mˌentre pˈarla lo sɪ interɾˈompe."
+]
+},
+{
+"testo": "Senza l'assistente nel piano c'è la chat Aiuto (Impostazioni → Aiuto): risponde su come si usa l'app, senza vedere i dati del bar.",
+"724808c": [
+"sˌɛntsa lassistˈɛnte nel pjˈano tʃe la tʃˈat ajˈuto impostatsiʲˈonɪ fɾˈetʃːa dˈestɾa ajˈuto: ɾispˈonde sʊ kˌome sɪ ˈuza lˈapː, sˌɛntsa vedˈere i dˈatɪ del bˈaɾ."
+],
+"8593723": [
+"sˌɛntsa lassistˈɛnte nel pjˈano tʃe la tʃˈat ajˈuto impostatsiˈonɪ frˈetʃːa dˈestra ajˈuto: rispˈonde sʊ kˌome sɪ ˈuza lˈapː, sˌɛntsa vedˈere i dˈatɪ del bˈar."
+]
+},
+{
+"testo": "Registro HACCP",
+"724808c": [
+"ɾedʒˈistɾo hˈakːp"
+],
+"8593723": [
+"redʒˈistro hˈakːp"
+]
+},
+{
+"testo": "Il registro di autocontrollo (temperature e pulizie) si importa o si ricopia in Impostazioni → Registro HACCP.",
+"724808c": [
+"il ɾedʒˈistɾo dɪ aʊtokontɾˈɔllo temperatˈure e pʊlitsˈiʲe sɪ impˈɔɾta o sɪ ɾikˈopiʲa in impostatsiʲˈonɪ fɾˈetʃːa dˈestɾa ɾedʒˈistɾo hˈakːp."
+],
+"8593723": [
+"il redʒˈistro dɪ aʊtokontrˈɔllo temperatˈure e pʊlitsˈie sɪ impˈɔrta o sɪ rikˈopia in impostatsiˈonɪ frˈetʃːa dˈestra redʒˈistro hˈakːp."
+]
+},
+{
+"testo": "Ogni giorno si conferma con un tocco: la scheda si compila con i valori soliti, con nome e ora di chi conferma; le non conformità si segnano come NC con una nota.",
+"724808c": [
+"ˌoɲɲɪ dʒˈoɾno sɪ konfˈeɾma kon ʊn tˈokːo: la skˈɛda sɪ kompˈila kon i valˈorɪ sˈɔlitɪ, kon nˈome e ˈora dɪ kɪ konfˈeɾma; le non konfoɾmitˈa sɪ sˈɛɲano kˌome ˌɛnnetʃˈi kon ˌʊna nˈɔta."
+],
+"8593723": [
+"ˌoɲɲɪ dʒˈorno sɪ konfˈerma kon ʊn tˈokːo: la skˈɛda sɪ kompˈila kon i valˈorɪ sˈɔlitɪ, kon nˈome e ˈora dɪ kɪ konfˈerma; le non konformitˈa sɪ sˈɛɲano kˌome ˌɛnnetʃˈi kon ˌʊna nˈɔta."
+]
+},
+{
+"testo": "Il mese si scarica in PDF.",
+"724808c": [
+"il mˈɛze sɪ skˈarika in pˌid̪ˌiːʲˈɛffe."
+],
+"8593723": [
+"il mˈɛze sɪ skˈarika in pˌid̪ˌiːˈɛffe."
+]
+},
+{
+"testo": "Impostazioni e dati",
+"724808c": [
+"impostatsiʲˈonɪ e dˈatɪ"
+],
+"8593723": [
+"impostatsiˈonɪ e dˈatɪ"
+]
+},
+{
+"testo": "Il tuo bar: nome, indirizzo, partita IVA (compaiono in alto e sui PDF), vendite al Banco o solo scadenze, giorni di avviso, soglia dei rincari, IVA.",
+"724808c": [
+"il tˌʊo bˈaɾ: nˈome, indirˈitsːo, paɾtˈita ˌiːvˌʊˈaː kompˈaiʲono in ˈalto e sˌʊi pˌid̪ˌiːʲˈɛffe, vˈendite al bˈanko o sˈolo skadˈɛntse, dʒˈoɾnɪ dɪ avvˈizo, sˈɔʎa dˌeɪ ɾinkˈarɪ, ˈiva."
+],
+"8593723": [
+"il tˌʊo bˈar: nˈome, indirˈitsːo, partˈita ˌiːvˌʊˈaː kompˈaiono in ˈalto e sˌʊi pˌid̪ˌiːˈɛffe, vˈendite al bˈanko o sˈolo skadˈɛntse, dʒˈornɪ dɪ avvˈizo, sˈɔʎa dˌeɪ rinkˈarɪ, ˈiva."
+]
+},
+{
+"testo": "Dispositivi del bar: lo stesso bar su telefono, iPad, computer.",
+"724808c": [
+"dispozitˈivɪ del bˈaɾ: lo stˈesso bˈaɾ sʊ telˈɛfono, ˈaɪ pˈad, kompjˈuteɾ."
+],
+"8593723": [
+"dispozitˈivɪ del bˈar: lo stˈesso bˈar sʊ telˈɛfono, ˈaɪ pˈad, kompjˈuter."
+]
+},
+{
+"testo": "Sul dispositivo che ha già il bar: Mostra il QR (se manca, fa prima collegare lo script del bar e accende la sincronizzazione).",
+"724808c": [
+"sʊl dispozitˈivo ke a dʒˈa il bˈaɾ: mˈostɾa il kˌʊˈɛrɾe se mˈanka, fˈa pɾˈima kolleɡˈare lo skɾˈipt del bˈaɾ e atʃːˈɛnde la sinkɾonidzːatsiʲˈone."
+],
+"8593723": [
+"sʊl dispozitˈivo ke a dʒˈa il bˈar: mˈostra il kˌʊˈɛrɾe se mˈanka, fˈa prˈima kolleɡˈare lo skrˈipt del bˈar e atʃːˈɛnde la sinkronidzːatsiˈone."
+]
+},
+{
+"testo": "Sul dispositivo nuovo: dal benvenuto Collega a un bar già avviato, oppure qui Collega questo dispositivo → Inquadra il QR: la fotocamera si apre dentro l'app (su iPhone e iPad non serve la fotocamera di sistema, che aprirebbe Safari invece dell'app sulla schermata Home).",
+"724808c": [
+"sʊl dispozitˈivo nʊˈɔvo: dal benvenˈuto kollˈɛɡa a ʊn bˈaɾ dʒˈa avviʲˈato, opːˈure kwˈi kollˈɛɡa kwˌesto dispozitˈivo fɾˈetʃːa dˈestɾa inkwˈadɾa il kˌʊˈɛrɾe: la fotokˈamera sɪ ˈapɾe dˈentɾo lˈapː sʊ ˈaɪ fon e ˈaɪ pˈad non sˈɛɾve la fotokˈamera dɪ sistˈɛma, ke apɾirˈɛbːe safˈarɪ invˈetʃe dellˈapː sˌʊlla skeɾmˈata hˈɔːm."
+],
+"8593723": [
+"sʊl dispozitˈivo nʊˈɔvo: dal benvenˈuto kollˈɛɡa a ʊn bˈar dʒˈa avviˈato, opːˈure kwˈi kollˈɛɡa kwˌesto dispozitˈivo frˈetʃːa dˈestra inkwˈadra il kˌʊˈɛrɾe: la fotokˈamera sɪ ˈapre dˈentro lˈapː sʊ ˈaɪ fon e ˈaɪ pˈad non sˈɛrve la fotokˈamera dɪ sistˈɛma, ke aprirˈɛbːe safˈarɪ invˈetʃe dellˈapː sˌʊlla skermˈata hˈɔːm."
+]
+},
+{
+"testo": "In alternativa Con il link e Incolla il link.",
+"724808c": [
+"in alteɾnatˈiva kon il lˈiŋk e inkˈɔlla il lˈiŋk."
+],
+"8593723": [
+"in alternatˈiva kon il lˈiŋk e inkˈɔlla il lˈiŋk."
+]
+},
+{
+"testo": "Sotto, lo stato della sincronizzazione e l'elenco dei dispositivi.",
+"724808c": [
+"sˈotːo, lo stˈato dˌella sinkɾonidzːatsiʲˈone e lelˈɛnko dˌeɪ dispozitˈivɪ."
+],
+"8593723": [
+"sˈotːo, lo stˈato dˌella sinkronidzːatsiˈone e lelˈɛnko dˌeɪ dispozitˈivɪ."
+]
+},
+{
+"testo": "Servizio e collegamenti: l'attivazione del servizio (indirizzo e codice del bar, da chi ha installato Barista Flow) e lo script del bar per fatture dalla posta, notifiche e dispositivi.",
+"724808c": [
+"seɾvˈitsiʲo e kolleɡamˈentɪ: latːivatsiʲˈone del seɾvˈitsiʲo indirˈitsːo e kˈɔditʃe del bˈaɾ, da kɪ a installˈato barˈista flˈow e lo skɾˈipt del bˈaɾ peɾ fatːˈure dˌalla pˈɔsta, notˈifike e dispozitˈivɪ."
+],
+"8593723": [
+"servˈitsio e kolleɡamˈentɪ: latːivatsiˈone del servˈitsio indirˈitsːo e kˈɔditʃe del bˈar, da kɪ a installˈato barˈista flˈow e lo skrˈipt del bˈar per fatːˈure dˌalla pˈɔsta, notˈifike e dispozitˈivɪ."
+]
+},
+{
+"testo": "Dati e backup: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi).",
+"724808c": [
+"dˈatɪ e bekˈap: i dˈatɪ stˈanno sʊl dispozitˈivo; sɪ espˈɔɾtano ʊn bekˈap komplˈɛto e i tʃˌiʲˌɛssevˈu dʒatʃˈɛntse, pɾˈɛtsːɪ."
+],
+"8593723": [
+"dˈatɪ e bekˈap: i dˈatɪ stˈanno sʊl dispozitˈivo; sɪ espˈɔrtano ʊn bekˈap komplˈɛto e i tʃˌiˌɛssevˈu dʒatʃˈɛntse, prˈɛtsːɪ."
+]
+},
+{
+"testo": "Con lo script del bar telefono, computer e tablet hanno gli stessi dati (vedi Dispositivi del bar).",
+"724808c": [
+"kon lo skɾˈipt del bˈaɾ telˈɛfono, kompjˈuteɾ e tˈablet ˌanno ʎɪ stˈessɪ dˈatɪ vˈedɪ dispozitˈivɪ del bˈaɾ."
+],
+"8593723": [
+"kon lo skrˈipt del bˈar telˈɛfono, kompjˈuter e tˈablet ˌanno ʎɪ stˈessɪ dˈatɪ vˈedɪ dispozitˈivɪ del bˈar."
+]
+},
+{
+"testo": "Aspetto: tema chiaro, scuro o automatico.",
+"724808c": [
+"aspˈɛtːo: tˈɛma kjˈaro, skˈuro o aʊtomˈatiko."
+],
+"8593723": [
+"aspˈɛtːo: tˈɛma kjˈaro, skˈuro o aʊtomˈatiko."
+]
+},
+{
+"testo": "Aiuto: la chat (l'assistente, o la chat Aiuto se l'assistente non è nel piano), Chiama l'assistenza e Scrivi a Barista Flow.",
+"724808c": [
+"ajˈuto: la tʃˈat lassistˈɛnte, o la tʃˈat ajˈuto se lassistˈɛnte non e nel pjˈano, kjˈama lassistˈɛntsa e skɾˈivɪ a barˈista flˈow."
+],
+"8593723": [
+"ajˈuto: la tʃˈat lassistˈɛnte, o la tʃˈat ajˈuto se lassistˈɛnte non e nel pjˈano, kjˈama lassistˈɛntsa e skrˈivɪ a barˈista flˈow."
+]
+},
+{
+"testo": "Servizio e abbonamento",
+"724808c": [
+"seɾvˈitsiʲo e abːonamˈento"
+],
+"8593723": [
+"servˈitsio e abːonamˈento"
+]
+},
+{
+"testo": "Lettura delle etichette, controllo delle fatture, assistente e chat Aiuto passano dal servizio di chi ha installato Barista Flow, con un numero di foto e di richieste al mese; l'assistente c'è nei piani che lo comprendono.",
+"724808c": [
+"letːˈura dˌelle etikˈetːe, kontɾˈɔllo dˌelle fatːˈure, assistˈɛnte e tʃˈat ajˈuto pˈassano dal seɾvˈitsiʲo dɪ kɪ a installˈato barˈista flˈow, kon ʊn nˈumero dɪ fˈɔto e dɪ ɾikjˈɛste al mˈɛze; lassistˈɛnte tʃe nˈei pjˈanɪ ke lo kompɾˈendono."
+],
+"8593723": [
+"letːˈura dˌelle etikˈetːe, kontrˈɔllo dˌelle fatːˈure, assistˈɛnte e tʃˈat ajˈuto pˈassano dal servˈitsio dɪ kɪ a installˈato barˈista flˈow, kon ʊn nˈumero dɪ fˈɔto e dɪ rikjˈɛste al mˈɛze; lassistˈɛnte tʃe nˈei pjˈanɪ ke lo komprˈendono."
+]
+},
+{
+"testo": "Se l'abbonamento è in scadenza compare un promemoria in Oggi; se è limitato si fermano lettura con Claude, assistente e fatture dalla posta; se è sospeso l'app va in sola lettura: si vede ed esporta tutto, ma non si registra niente di nuovo.",
+"724808c": [
+"se labːonamˈento e in skadˈɛntsa kompˈare ʊn pɾomemˈɔriʲa in ˈɔdʒːɪ; se e limitˈato sɪ fˈeɾmano letːˈura kon klˈaʊde, assistˈɛnte e fatːˈure dˌalla pˈɔsta; se e sospˈezo lˈapː vˈa in sˈola letːˈura: sɪ vˈede ed espˈɔɾta tˈutːo, ma non sɪ ɾedʒˈistɾa njˈɛnte dɪ nʊˈɔvo."
+],
+"8593723": [
+"se labːonamˈento e in skadˈɛntsa kompˈare ʊn promemˈɔria in ˈɔdʒːɪ; se e limitˈato sɪ fˈermano letːˈura kon klˈaʊde, assistˈɛnte e fatːˈure dˌalla pˈɔsta; se e sospˈezo lˈapː vˈa in sˈola letːˈura: sɪ vˈede ed espˈɔrta tˈutːo, ma non sɪ redʒˈistra njˈɛnte dɪ nʊˈɔvo."
+]
+},
+{
+"testo": "Per pagamenti e problemi: Impostazioni → Aiuto → Chiama l'assistenza.",
+"724808c": [
+"peɾ paɡamˈentɪ e pɾoblˈɛmɪ: impostatsiʲˈonɪ fɾˈetʃːa dˈestɾa ajˈuto fɾˈetʃːa dˈestɾa kjˈama lassistˈɛntsa."
+],
+"8593723": [
+"per paɡamˈentɪ e problˈɛmɪ: impostatsiˈonɪ frˈetʃːa dˈestra ajˈuto frˈetʃːa dˈestra kjˈama lassistˈɛntsa."
+]
+},
+{
+"testo": "farina burro zucchero latte panna uova lievito sale",
+"724808c": [
+"farˈina bˈurɾo dzˈukːeɾo lˈatːe pˈanna wˈɔva liʲˈɛvito sˈale"
+],
+"8593723": [
+"farˈina bˈurɾo dzˈukːeɾo lˈatːe pˈanna wˈɔva liˈɛvito sˈale"
+]
+},
+{
+"testo": "cioccolato cacao nocciole pistacchio mandorle noci vaniglia cannella",
+"724808c": [
+"tʃokːolˈato kakˈao notʃːˈɔle pistˈakːiʲo mˈandoɾle nˈotʃɪ vanˈiʎa kannˈɛlla"
+],
+"8593723": [
+"tʃokːolˈato kakˈao notʃːˈɔle pistˈakːio mˈandorle nˈotʃɪ vanˈiʎa kannˈɛlla"
+]
+},
+{
+"testo": "miele marmellata confettura crema pasticcera pasta frolla pasta",
+"724808c": [
+"mjˈɛle maɾmellˈata konfetːˈura kɾˈɛma pastitʃːˈera pˈasta fɾˈɔlla pˈasta"
+],
+"8593723": [
+"mjˈɛle marmellˈata konfetːˈura krˈɛma pastitʃːˈera pˈasta frˈɔlla pˈasta"
+]
+},
+{
+"testo": "sfoglia cornetto brioche croissant maritozzo sfogliatella cannolo babà",
+"724808c": [
+"sfˈɔʎa koɾnˈetːo bɾɪʲˈoʃ kɾʊassˈan maritˈɔtsːo sfoʎatˈɛlla kannˈɔlo babˈa"
+],
+"8593723": [
+"sfˈɔʎa kornˈetːo brɪˈoʃ krʊassˈan maritˈɔtsːo sfoʎatˈɛlla kannˈɔlo babˈa"
+]
+},
+{
+"testo": "zeppole bombolone ciambella crostata torta cheesecake tiramisù panettone",
+"724808c": [
+"dzˈepːole bombolˈone tʃambˈɛlla kɾostˈata tˈɔɾta keezekˈake tiramɪsˈu panetːˈone"
+],
+"8593723": [
+"dzˈepːole bombolˈone tʃambˈɛlla krostˈata tˈɔrta keezekˈake tiramɪsˈu panetːˈone"
+]
+},
+{
+"testo": "pandoro colomba biscotti amaretti cantucci savoiardi caffè cappuccino",
+"724808c": [
+"pandˈɔro kolˈomba biskˈɔtːɪ amarˈetːɪ kantˈutʃːɪ savoiʲˈaɾdɪ kaffˈɛ kapːʊtʃːˈino"
+],
+"8593723": [
+"pandˈɔro kolˈomba biskˈɔtːɪ amarˈetːɪ kantˈutʃːɪ savoiˈardɪ kaffˈɛ kapːʊtʃːˈino"
+]
+},
+{
+"testo": "espresso macchiato latte macchiato ginseng orzo decaffeinato cioccolata",
+"724808c": [
+"espɾˈɛsso makːjˈato lˈatːe makːjˈato dʒˈinseŋɡ ˈɔɾdzo dekaffeinˈato tʃokːolˈata"
+],
+"8593723": [
+"esprˈɛsso makːjˈato lˈatːe makːjˈato dʒˈinseŋɡ ˈɔɾdzo dekaffeinˈato tʃokːolˈata"
+]
+},
+{
+"testo": "calda tè tisana spremuta succo aranciata acqua frizzante",
+"724808c": [
+"kˈalda tˈɛ tizˈana spɾemˈuta sˈukːo aɾantʃˈata ˈakːwa fɾitsːˈante"
+],
+"8593723": [
+"kˈalda tˈɛ tizˈana spremˈuta sˈukːo aɾantʃˈata ˈakːwa fritsːˈante"
+]
+},
+{
+"testo": "naturale bibita birra vino spritz prosecco mozzarella ricotta",
+"724808c": [
+"natʊrˈale bˈibita bˈirɾa vˈino spɾˈitts pɾozˈekːo motsːarˈɛlla ɾikˈɔtːa"
+],
+"8593723": [
+"natʊrˈale bˈibita bˈirɾa vˈino sprˈitts prozˈekːo motsːarˈɛlla rikˈɔtːa"
+]
+},
+{
+"testo": "mascarpone parmigiano gorgonzola prosciutto cotto crudo mortadella salame",
+"724808c": [
+"maskaɾpˈone paɾmidʒˈano ɡoɾɡondzˈɔla pɾoʃˈutːo kˈɔtːo kɾˈudo moɾtadˈɛlla salˈame"
+],
+"8593723": [
+"maskarpˈone parmidʒˈano ɡorɡondzˈɔla proʃˈutːo kˈɔtːo krˈudo mortadˈɛlla salˈame"
+]
+},
+{
+"testo": "speck wurstel tramezzino panino piadina focaccia pizza toast",
+"724808c": [
+"spˈekː vjˈuːstel tɾamedzːˈino panˈino pjadˈina fokˈatʃːa pˈitsːa tˈoast"
+],
+"8593723": [
+"spˈekː wˈurstel tramedzːˈino panˈino pjadˈina fokˈatʃːa pˈitsːa tˈoast"
+]
+},
+{
+"testo": "bagel muffin brownie cookies smoothie glutine lattosio allergeni",
+"724808c": [
+"bˈadʒel mˈuffin bɾˈownje koˈokjes zmoˈotje ɡlˈutine latːˈoziʲo alleɾdʒˈɛnɪ"
+],
+"8593723": [
+"bˈadʒel mˈuffin brˈownje koˈokjes zmoˈotje ɡlˈutine latːˈozio allerdʒˈɛnɪ"
+]
+},
+{
+"testo": "frutta a guscio sesamo soia sedano senape lupini",
+"724808c": [
+"fɾˈutːa a ɡˈuʃo sˈɛzamo sˈɔiʲa sˈɛdano senˈape lʊpˈinɪ"
+],
+"8593723": [
+"frˈutːa a ɡˈuʃo sˈɛzamo sˈɔia sˈɛdano senˈape lʊpˈinɪ"
+]
+},
+{
+"testo": "molluschi crostacei pesce arachidi solfiti gnocchi tagliatelle lasagne",
+"724808c": [
+"mollˈuskɪ kɾostˈatʃei pˈeʃe aɾˈakidɪ solfˈitɪ ɲˈokːɪ taʎatˈɛlle lazˈaɲɲe"
+],
+"8593723": [
+"mollˈuskɪ krostˈatʃei pˈeʃe aɾˈakidɪ solfˈitɪ ɲˈokːɪ taʎatˈɛlle lazˈaɲɲe"
+]
+},
+{
+"testo": "ragù carbonara amatriciana pesto zucchine melanzane peperoni pomodori",
+"724808c": [
+"ɾaɡˈu kaɾbonˈaɾa amatɾitʃˈana pˈɛsto dzʊkːˈine melaŋdzˈane peperˈonɪ pomodˈorɪ"
+],
+"8593723": [
+"raɡˈu karbonˈaɾa amatritʃˈana pˈɛsto dzʊkːˈine melaŋdzˈane peperˈonɪ pomodˈorɪ"
+]
+},
+{
+"testo": "basilico origano rosmarino scadenza lotto giacenza magazzino fornitore",
+"724808c": [
+"bazˈiliko orˈiɡano ɾozmarˈino skadˈɛntsa lˈɔtːo dʒatʃˈɛntsa maɡadzːˈino foɾnitˈore"
+],
+"8593723": [
+"bazˈiliko orˈiɡano rozmarˈino skadˈɛntsa lˈɔtːo dʒatʃˈɛntsa maɡadzːˈino fornitˈore"
+]
+},
+{
+"testo": "fattura bolla documento di trasporto scontrino inventario rettifica",
+"724808c": [
+"fatːˈura bˈolla dokʊmˈento dɪ tɾaspˈɔɾto skontɾˈino inventˈariʲo ɾetːˈifika"
+],
+"8593723": [
+"fatːˈura bˈolla dokʊmˈento dɪ traspˈɔrto skontrˈino inventˈario retːˈifika"
+]
+},
+{
+"testo": "produzione scarico smaltimento frigorifero congelatore abbattitore temperatura pulizie",
+"724808c": [
+"pɾodʊtsiʲˈone skˈariko zmaltimˈento fɾiɡorˈifero kondʒelatˈore abːatːitˈore temperatˈura pʊlitsˈiʲe"
+],
+"8593723": [
+"prodʊtsiˈone skˈariko zmaltimˈento friɡorˈifero kondʒelatˈore abːatːitˈore temperatˈura pʊlitsˈie"
+]
+},
+{
+"testo": "registro autocontrollo non conformità bluetooth wi-fi app smartphone",
+"724808c": [
+"ɾedʒˈistɾo aʊtokontɾˈɔllo non konfoɾmitˈa blˌʊtˈuːt wˈaɪfˈaɪ ˈapː zmˈaɾtfon"
+],
+"8593723": [
+"redʒˈistro aʊtokontrˈɔllo non konformitˈa blʊetˈɔot wˈaɪfˈaɪ ˈapː zmˈartfon"
+]
+},
+{
+"testo": "iPad email password Google Gmail Claude assistente",
+"724808c": [
+"ˈaɪ pˈad ˈemaɪl pˈasswoɾd ɡˈuːɡəl dʒɪ mˈeil klˈaʊde assistˈɛnte"
+],
+"8593723": [
+"ˈaɪ pˈad ˈemaɪl pˈassword ɡˈuːɡəl dʒɪ mˈeil klˈaʊde assistˈɛnte"
+]
+},
+{
+"testo": "Ciao, sono Serena. Ti leggo le risposte dell'assistente.",
+"724808c": [
+"tʃˈao, sˌono serˈena.",
+"tɪ lˈɛɡːo le ɾispˈoste dellassistˈɛnte."
+],
+"8593723": [
+"tʃˈao, sˌono serˈena.",
+"tɪ lˈɛɡːo le rispˈoste dellassistˈɛnte."
+]
+},
+{
+"testo": "Ho registrato un chilo e mezzo di biscotti al burro, lotto BIS-0112. Confermi?",
+"724808c": [
+"o ɾedʒistɾˈato ʊn kˈilo e mˈɛdzːo dɪ biskˈɔtːɪ al bˈurɾo, lˈɔtːo bˌiʲˌiːʲˈɛsse  dzˈɛɾoˈunoˈunodˈue.",
+"konfˈeɾmɪ?"
+],
+"8593723": [
+"o redʒistrˈato ʊn kˈilo e mˈɛdzːo dɪ biskˈɔtːɪ al bˈurɾo, lˈɔtːo bˌiˌiːˈɛsse  dzˈɛɾoˈunoˈunodˈue.",
+"konfˈermɪ?"
+]
+},
+{
+"testo": "Hai 12 chili e mezzo di farina 00 e un litro di latte.",
+"724808c": [
+"aj dˈoditʃɪ kˈilɪ e mˈɛdzːo dɪ farˈina dzˈɛɾo dzˈɛɾo e ʊn lˈitɾo dɪ lˈatːe."
+],
+"8593723": [
+"aj dˈoditʃɪ kˈilɪ e mˈɛdzːo dɪ farˈina dzˈɛɾo dzˈɛɾo e ʊn lˈitro dɪ lˈatːe."
+]
+},
+{
+"testo": "Il burro costa 18 euro e 50 al chilo: ne restano mezzo chilo, dal di di ti numero 452 del 28 novembre 2026.",
+"724808c": [
+"il bˈurɾo kˈɔsta ditʃˈɔtːo ˈɛʊro e tʃinkwˈanta al kˈilo: ne ɾˈɛstano mˈɛdzːo kˈilo, dal dɪ dɪ tɪ nˈumero kʊatːɾotʃˈɛnto tʃinkwˈantadˈue del ventˈɔtːo novˈɛmbɾe dˈue mˈiːla ventisˈɛj."
+],
+"8593723": [
+"il bˈurɾo kˈɔsta ditʃˈɔtːo ˈɛʊro e tʃinkwˈanta al kˈilo: ne rˈɛstano mˈɛdzːo kˈilo, dal dɪ dɪ tɪ nˈumero kʊatːrotʃˈɛnto tʃinkwˈantadˈue del ventˈɔtːo novˈɛmbre dˈue mˈiːla ventisˈɛj."
+]
+},
+{
+"testo": "In frigo ci sono meno 18 gradi, sconto del 10 per cento.",
+"724808c": [
+"in fɾˈiɡo tʃɪ sˌono mˈeno ditʃˈɔtːo ɡɾˈadɪ, skˈonto del djˈɛtʃɪ peɾ tʃˈɛnto."
+],
+"8593723": [
+"in frˈiɡo tʃɪ sˌono mˈeno ditʃˈɔtːo ɡrˈadɪ, skˈonto del djˈɛtʃɪ per tʃˈɛnto."
+]
+},
+{
+"testo": "Scarto mezzo chilo di burro. Confermi?",
+"724808c": [
+"skˈaɾto mˈɛdzːo kˈilo dɪ bˈurɾo.",
+"konfˈeɾmɪ?"
+],
+"8593723": [
+"skˈarto mˈɛdzːo kˈilo dɪ bˈurɾo.",
+"konfˈermɪ?"
+]
+},
+{
+"testo": "Fatto. Annullato: i dati sono tornati com'erano.",
+"724808c": [
+"fˈatːo.",
+"annʊllˈato: i dˈatɪ sˌono toɾnˈatɪ komˈɛːrano."
+],
+"8593723": [
+"fˈatːo.",
+"annʊllˈato: i dˈatɪ sˌono tornˈatɪ komˈɛːrano."
+]
+},
+{
+"testo": "Cosa scade questa settimana? Tre lotti: la crema pasticcera domani, la frolla giovedì, la ricotta sabato.",
+"724808c": [
+"kˈɔza skˈade kwˌesta setːimˈana?",
+"tɾˈe lˈɔtːɪ: la kɾˈɛma pastitʃːˈera domˈanɪ, la fɾˈɔlla dʒovedˈi, la ɾikˈɔtːa sˈabato."
+],
+"8593723": [
+"kˈɔza skˈade kwˌesta setːimˈana?",
+"trˈe lˈɔtːɪ: la krˈɛma pastitʃːˈera domˈanɪ, la frˈɔlla dʒovedˈi, la rikˈɔtːa sˈabato."
+]
+},
+{
+"testo": "Sono arrivate tre fatture dalla posta: due si importano subito, una va aperta.",
+"724808c": [
+"sˌono arɾivˈate tɾˈe fatːˈure dˌalla pˈɔsta: dˈue sɪ impˈɔɾtano sˈubito, ˌʊna vˈa apˈɛɾta."
+],
+"8593723": [
+"sˌono arɾivˈate trˈe fatːˈure dˌalla pˈɔsta: dˈue sɪ impˈɔrtano sˈubito, ˌʊna vˈa apˈɛrta."
+]
+},
+{
+"testo": "Il registro acca a ci ci pi di novembre è completo: mancano solo le pulizie del primo dicembre.",
+"724808c": [
+"il ɾedʒˈistɾo ˈakːa a tʃɪ tʃɪ pˈi dɪ novˈɛmbɾe e komplˈɛto: mˈankano sˈolo le pʊlitsˈiʲe del pɾˈimo ditʃˈɛmbɾe."
+],
+"8593723": [
+"il redʒˈistro ˈakːa a tʃɪ tʃɪ pˈi dɪ novˈɛmbre e komplˈɛto: mˈankano sˈolo le pʊlitsˈie del prˈimo ditʃˈɛmbre."
+]
+},
+{
+"testo": "Gnocchi, sfogliatella, cappuccino, zucchero, glutine, sciroppo, gelato, chiacchiere.",
+"724808c": [
+"ɲˈokːɪ, sfoʎatˈɛlla, kapːʊtʃːˈino, dzˈukːeɾo, ɡlˈutine, ʃirˈɔpːo, dʒelˈato, kjˈakːiʲˌere."
+],
+"8593723": [
+"ɲˈokːɪ, sfoʎatˈɛlla, kapːʊtʃːˈino, dzˈukːeɾo, ɡlˈutine, ʃirˈɔpːo, dʒelˈato, kjˈakːiˌere."
+]
+},
+{
+"testo": "Quanto pago il pistacchio? L'ultima volta 32 euro e 40 al chilo, il 15 per cento in più di ottobre.",
+"724808c": [
+"kwˈanto pˈaɡo il pistˈakːiʲo?",
+"lˈultima vˈɔlta tɾˈeːntadˈue ˈɛʊro e kʊaɾˈaːnta al kˈilo, il kwˈimditʃɪ peɾ tʃˈɛnto in pjʊ dɪ ˌɔtːˈobɾe."
+],
+"8593723": [
+"kwˈanto pˈaɡo il pistˈakːio?",
+"lˈultima vˈɔlta trˈeːntadˈue ˈɛʊro e kʊaɾˈaːnta al kˈilo, il kwˈimditʃɪ per tʃˈɛnto in pjʊ dɪ ˌɔtːˈobre."
+]
+},
+{
+"testo": "Vuoi che registri la produzione di 94 biscotti? Dimmi sì o no.",
+"724808c": [
+"vʊˈɔi ke ɾedʒˈistɾɪ la pɾodʊtsiʲˈone dɪ novˈantakwˈatːɾo biskˈɔtːɪ?",
+"dˈimmɪ sˈiː o nˈɔ."
+],
+"8593723": [
+"vʊˈɔi ke redʒˈistrɪ la prodʊtsiˈone dɪ novˈantakwˈatːro biskˈɔtːɪ?",
+"dˈimmɪ sˈiː o nˈɔ."
+]
+},
+{
+"testo": "A dopo.",
+"724808c": [
+"a dˈopo."
+],
+"8593723": [
+"a dˈopo."
+]
+},
+{
+"testo": "Va bene, lascio stare.",
+"724808c": [
+"vˈa bˈɛne, lˈaʃo stˈare."
+],
+"8593723": [
+"vˈa bˈɛne, lˈaʃo stˈare."
+]
+},
+{
+"testo": "Non è riuscito: guarda il riepilogo.",
+"724808c": [
+"non e ɾiʲʊʃˈito: ɡwˈaɾda il ɾiʲepˈiloɡo."
+],
+"8593723": [
+"non e riʊʃˈito: ɡwˈarda il riepˈiloɡo."
+]
+},
+{
+"testo": "Perché? Perché sì! Davvero... Va bene; allora: domani.",
+"724808c": [
+"peɾkˈe?",
+"peɾkˌe sˈiː!",
+"davvˈerovˈa bˈɛne; allˈora: domˈanɪ."
+],
+"8593723": [
+"perkˈe?",
+"perkˌe sˈiː!",
+"davvˈerovˈa bˈɛne; allˈora: domˈanɪ."
+]
+},
+{
+"testo": "L'app è in sola lettura: si può guardare, non cambiare.",
+"724808c": [
+"lˈapː e in sˈola letːˈura: sɪ pʊˈɔ ɡwaɾdˈare, non kambjˈare."
+],
+"8593723": [
+"lˈapː e in sˈola letːˈura: sɪ pʊˈɔ ɡwardˈare, non kambjˈare."
+]
+},
+{
+"testo": "Uno, due, tre, quattro, cinque, sei, sette, otto, nove, dieci, undici, dodici, venti, cento, mille.",
+"724808c": [
+"ˈuno, dˈue, tɾˈe, kwˈatːɾo, tʃˈinkwe, sˈɛi, sˈɛtːe, ˈɔtːo, nˈɔve, djˈɛtʃɪ, ˈunditʃɪ, dˈoditʃɪ, vˈɛntɪ, tʃˈɛnto, mˈille."
+],
+"8593723": [
+"ˈuno, dˈue, trˈe, kwˈatːro, tʃˈinkwe, sˈɛi, sˈɛtːe, ˈɔtːo, nˈɔve, djˈɛtʃɪ, ˈunditʃɪ, dˈoditʃɪ, vˈɛntɪ, tʃˈɛnto, mˈille."
+]
+},
+{
+"testo": "Duemilaventisei, millenovecentonovanta, trecentosessantacinque, un milione.",
+"724808c": [
+"dʊemilaventɪsˈɛj, millenovetʃentonovˈanta, tɾetʃentozessantatʃˈinkwe, ʊn miliʲˈone."
+],
+"8593723": [
+"dʊemilaventɪsˈɛj, millenovetʃentonovˈanta, tretʃentozessantatʃˈinkwe, ʊn miliˈone."
+]
+}
+]
+}

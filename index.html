@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="8f6c16900d98">
+<meta name="barista-versione" content="6237c5147721">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -8408,14 +8408,19 @@ function vcMostra() {
 }
 
 /* ---------- le voci neurali dell'assistente: Piper, dentro il browser (come in PhisiArc) ----------
-   espeak-ng (in WebAssembly) trasforma il testo in fonemi, onnxruntime-web fa girare il modello della voce, il Web Audio
-   lo suona. Motore e voce si scaricano una volta sola, quando si sceglie la voce, e restano sul dispositivo nella cache
-   «barista-flow-voci» (il service worker non la tocca). Si legge una frase alla volta preparando intanto la successiva;
-   se la voce neurale non parte (rete, memoria, cache svuotata dal telefono) legge la voce del telefono. Ogni voce ha la
-   sua licenza: vedi NV_VOCI e il README. La scelta vale per questo dispositivo (bf-voce).
-   Solo per i test: window.__bfVoce = {base, finto: true} prende i file da base e usa un motore finto. */
+   espeak-ng (in WebAssembly, vendor/espeak) trasforma il testo in fonemi come fa Piper, onnxruntime-web fa girare il
+   modello della voce, il Web Audio lo suona. Motore e voce si scaricano una volta sola, quando si sceglie la voce, e
+   restano sul dispositivo nella cache «barista-flow-voci» (il service worker non la tocca). Si legge una frase alla volta
+   preparando intanto la successiva; se la voce neurale non parte (rete, memoria, cache svuotata dal telefono) legge la
+   voce del telefono. Ogni voce ha la sua licenza: vedi NV_VOCI e il README. La scelta vale per questo dispositivo (bf-voce).
+   Solo per i test: window.__bfVoce = {base, finto: true} prende i file da base e usa un motore finto; {base, muto: true}
+   usa espeak vero e non suona (il modello lo finge window.ort); in tutti e due c'è __bfVoce.api per guardare dentro. */
 const NV_ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
-const NV_PHON = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/';
+// espeak-ng compilato con i soli dati dell'italiano (tools/espeak-wasm): le voci addestrate con Piper 1.5 o dopo vogliono
+// i fonemi della sua versione (724808c: per esempio la r singola è ɾ); quelle di prima i fonemi del 2023 (rhasspy 8593723)
+const NV_ESPEAK = ['724808c', '8593723'];
+const nvEspeakDi = cfg => { const [a, b] = String(cfg?.piper_version || '0').split('.').map(n => parseInt(n, 10) || 0); return a > 1 || (a === 1 && b >= 5) ? NV_ESPEAK[0] : NV_ESPEAK[1]; };
+const nvEspeakUrl = (k, est) => new URL(`vendor/espeak/espeak-it-${k}.${est}`, location.href).href;
 const NV_RH = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/it/it_IT/', NV_KI = 'https://huggingface.co/kirys79/piper_italiano/resolve/main/';
 const NV_VOCI = [
   {id: 'serena', nome: 'Serena', chi: 'donna', mb: 63, nota: 'italiano standard, senza accento', onnx: NV_RH + 'serena/medium/it_IT-serena-medium.onnx'},
@@ -8426,10 +8431,10 @@ const NV_VOCI = [
   {id: 'giorgio', nome: 'Giorgio', chi: 'uomo', mb: 63, nota: 'sperimentale', onnx: NV_KI + 'Giorgio/giorgio-epoch=5028-step=1098436.onnx', cfg: NV_KI + 'Giorgio/giorgio-epoch=5028-step=1098436.json'},
   {id: 'riccardo', nome: 'Riccardo', chi: 'uomo', mb: 28, nota: 'più leggera, meno naturale', onnx: NV_RH + 'riccardo/x_low/it_IT-riccardo-x_low.onnx'},
 ];
-const NV_CREDITI = 'Voci di Piper (rhasspy/piper-voices): Serena (dati serena-synthetic-it di committa, CC BY 4.0), Paola (voce di Paola Persico, CC0), Riccardo (dati M-AILABS). Aurora, Leonardo e Giorgio: kirys79/piper_italiano (CC BY 4.0), da Multilingual LibriSpeech. Il testo diventa fonemi con espeak-ng (GPL-3.0); il modello gira con onnxruntime-web.';
-const NV = {cache: 'barista-flow-voci', pronte: new Set(), controllate: false, ort: null, phon: null, voce: null, carica: null, ac: null, gen: 0, suona: null, timer: 0, scarichi: new Map()};
+const NV_CREDITI = 'Voci di Piper (rhasspy/piper-voices): Serena (dati serena-synthetic-it di committa, CC BY 4.0), Paola (voce di Paola Persico, CC0), Riccardo (dati M-AILABS). Aurora, Leonardo e Giorgio: kirys79/piper_italiano (CC BY 4.0), da Multilingual LibriSpeech. Il testo diventa fonemi con espeak-ng (GPL-3.0), compilato per Barista Flow: sorgenti e istruzioni nel repository, in vendor/espeak; il modello gira con onnxruntime-web.';
+const NV = {cache: 'barista-flow-voci', pronte: new Set(), controllate: false, ort: null, espeak: {}, voce: null, carica: null, ac: null, gen: 0, suona: null, timer: 0, scarichi: new Map()};
 const nvTest = () => window.__bfVoce || null;
-const nvUrl = u => { const t = nvTest(); return t ? t.base + u.replace(/^https?:\/\/[^/]+\//, '').replace(/[^\w.=-]+/g, '_') : u; };
+const nvUrl = u => { const t = nvTest(); return t && !u.startsWith(location.origin + '/') ? t.base + u.replace(/^https?:\/\/[^/]+\//, '').replace(/[^\w.=-]+/g, '_') : u; };
 const nvCfgUrl = v => v.cfg || v.onnx + '.json';
 const nvVoce = id => NV_VOCI.find(v => v.id === id) || null;
 
@@ -8467,7 +8472,15 @@ async function nvControlla() {
   const ok = await Promise.all(NV_VOCI.map(async v => (await nvInCache(v.onnx)) && (await nvInCache(nvCfgUrl(v)))));
   NV.pronte = new Set(NV_VOCI.filter((v, i) => ok[i]).map(v => v.id));
   NV.controllate = true;
+  nvPulisci();
   return NV.pronte;
+}
+// i file che non servono più: il motore di prima (piper-wasm da jsDelivr, circa 18 MB) ed espeak di versioni passate
+async function nvPulisci() {
+  try {
+    const c = await caches.open(NV.cache), tieni = new Set(NV_ESPEAK.flatMap(k => [nvEspeakUrl(k, 'js'), nvEspeakUrl(k, 'wasm')]));
+    for (const r of await c.keys()) if (r.url.includes('/@diffusionstudio/piper-wasm@') || (r.url.includes('/vendor/espeak/') && !tieni.has(r.url))) await c.delete(r);
+  } catch { /* niente cache */ }
 }
 async function nvTogli(v) {
   try { const c = await caches.open(NV.cache); await c.delete(nvUrl(v.onnx)); await c.delete(nvUrl(nvCfgUrl(v))); } catch { /* niente cache */ }
@@ -8475,7 +8488,7 @@ async function nvTogli(v) {
   if (NV.voce?.id === v.id) { try { NV.voce.sessione?.release?.(); } catch { /* già libera */ } NV.voce = null; }
 }
 
-/* --- i motori: onnxruntime-web ed espeak-ng (piper_phonemize), da jsDelivr --- */
+/* --- i motori: onnxruntime-web (da jsDelivr) ed espeak-ng (da vendor/espeak) --- */
 function nvScript(src, nome) {
   return new Promise((ok, ko) => {
     const s = document.createElement('script'); s.src = src; s.async = true;
@@ -8487,33 +8500,61 @@ function nvScript(src, nome) {
 const nvOrt = () => window.ort ? Promise.resolve(window.ort) : (NV.ort ||= nvScript(NV_ORT + 'ort.wasm.min.js', 'ort').then(ort => {
   ort.env.wasm.wasmPaths = NV_ORT; ort.env.wasm.numThreads = 1; return ort;
 }).catch(e => { NV.ort = null; throw e; }));
-const nvPhon = avanza => (NV.phon ||= Promise.all([
-  window.createPiperPhonemize ? Promise.resolve(window.createPiperPhonemize) : nvScript(NV_PHON + 'piper_phonemize.js', 'createPiperPhonemize'),
-  nvScarica(NV_PHON + 'piper_phonemize.wasm'), nvScarica(NV_PHON + 'piper_phonemize.data', avanza),   // i dati di espeak: circa 18 MB
-]).catch(e => { NV.phon = null; throw e; }));
-// i fonemi del testo, e gli id per il modello: con la mappa della voce, se ce l'ha (le voci addestrate con Piper 1.5
-// possono averne una loro), altrimenti quelli di espeak
-async function nvFonemi(testo, cfg) {
-  const [crea, wasm, data] = await nvPhon();
-  const out = await new Promise((ok, ko) => {
-    let fatto = false;
-    const t = setTimeout(() => { if (!fatto) ko(new Error('espeak non risponde')); }, 20000);
-    crea({wasmBinary: wasm, getPreloadedPackage: () => data, print: x => { try { fatto = true; clearTimeout(t); ok(JSON.parse(x)); } catch (e) { ko(e); } }, printErr: () => {}, locateFile: f => NV_PHON + f})
-      .then(m => { const rc = m.callMain(['-l', cfg.espeak?.voice || 'it', '--input', JSON.stringify([{text: testo}]), '--espeak_data', '/espeak-ng-data']); if (!fatto) { clearTimeout(t); ko(new Error('espeak ' + rc)); } })
-      .catch(e => { clearTimeout(t); ko(e); });
-  });
-  return nvIds(out, cfg);
+// espeak-ng della versione k, pronto: si scarica una volta (circa 1,5 MB) e parte una volta sola, con i dati in memoria
+function nvEspeak(k, avanza) {
+  return (NV.espeak[k] ||= (async () => {
+    const [js, wasm] = await Promise.all([nvScarica(nvEspeakUrl(k, 'js')), nvScarica(nvEspeakUrl(k, 'wasm'), avanza)]);
+    const nome = 'creaEspeak' + k;
+    if (!window[nome]) { const u = URL.createObjectURL(new Blob([js], {type: 'text/javascript'})); try { await nvScript(u, nome); } finally { URL.revokeObjectURL(u); } }
+    const err = [], m = await window[nome]({wasmBinary: wasm, print: () => {}, printErr: x => { if (err.length < 20) err.push(x); }});
+    const d = m.stringToNewUTF8('/espeak-ng-data'), rc = m._bf_avvia(d); m._free(d);
+    if (rc <= 0) throw new Error('espeak non parte: ' + err.join(' '));
+    m.bfLingua = '';
+    return m;
+  })().catch(e => { delete NV.espeak[k]; throw e; }));
 }
-function nvIds(out, cfg) {
-  const m = cfg.phoneme_id_map;
-  if (!m || !Array.isArray(out?.phonemes) || !out.phonemes.length) return out?.phoneme_ids || [];
-  const id = k => (Array.isArray(m[k]) ? m[k] : null), pad = id('_') || [];
+// il testo in frasi di fonemi, come Piper 1.5 (phonemize_espeak.py; le voci di prima, con piper-phonemize, uguale): per
+// ogni proposizione via le parentesi delle parole in un'altra lingua, poi la sua punteggiatura (dopo , : ; uno spazio);
+// i fonemi sono i caratteri dopo la NFD (gli accenti a parte); con i vowel_clusters della voce i dittonghi si uniscono
+const NV_PUNTI = {[40 | 0x80000]: '.', [40 | 0x2000 | 0x80000]: '?', [45 | 0x3000 | 0x80000]: '!', [20 | 0x1000 | 0x40000]: ',', [30 | 0x40000]: ':', [30 | 0x1000 | 0x40000]: ';'};
+function nvFrasi(m, testo, lingua, gruppi) {
+  if (m.bfLingua !== lingua) {
+    const p = m.stringToNewUTF8(lingua), rc = m._bf_voce(p); m._free(p);
+    if (rc) throw new Error('espeak: manca la lingua ' + lingua);
+    m.bfLingua = lingua;
+  }
+  const p = m.stringToNewUTF8(String(testo || '')), r = m._bf_fonemi(p); m._free(p);
+  if (!r) throw new Error('espeak: memoria finita');
+  const frasi = []; let f = [];
+  for (const pezzo of m.UTF8ToString(r).split('\x1e')) {   // «fonemi \x1f terminatore» per proposizione (tools/espeak-wasm/ponte.c)
+    const i = pezzo.lastIndexOf('\x1f'); if (i < 0) continue;
+    const t = +pezzo.slice(i + 1) & 0xFFFFF, punto = NV_PUNTI[t] || '';
+    for (const ch of (pezzo.slice(0, i).replace(/\([^)]+\)/g, '') + punto + (punto === ',' || punto === ':' || punto === ';' ? ' ' : '')).normalize('NFD')) f.push(ch);
+    if (t & 0x80000) { frasi.push(f); f = []; }   // fine della frase
+  }
+  if (f.length) frasi.push(f);
+  if (frasi.length && !frasi[frasi.length - 1].length) frasi.pop();
+  return Array.isArray(gruppi) && gruppi.length ? frasi.map(x => nvGruppi(x, gruppi)) : frasi;
+}
+// i vowel_clusters (per esempio [["a","ɪ"]]): i fonemi vicini che ne formano uno diventano uno solo, il più lungo per primo
+function nvGruppi(f, gruppi) {
+  const tutti = new Set(gruppi.map(g => g.join('\u0000'))), max = Math.max(...gruppi.map(g => g.length)), out = [];
+  for (let i = 0; i < f.length;) {
+    let n = Math.min(max, f.length - i);
+    while (n > 1 && !tutti.has(f.slice(i, i + n).join('\u0000'))) n--;
+    if (n > 1) { out.push(f.slice(i, i + n).join('')); i += n; } else out.push(f[i++]);
+  }
+  return out;
+}
+// gli id di una frase per il modello, con la mappa della voce: ^ _ e dopo ogni fonema _, in fondo $ (chi non c'è si salta)
+function nvIds(frase, mappa) {
+  const id = k => (Array.isArray(mappa?.[k]) ? mappa[k] : null), pad = id('_') || [];
   const ids = [...(id('^') || []), ...pad];
-  for (const p of out.phonemes) { const x = id(p); if (x) ids.push(...x, ...pad); }
+  for (const p of frase) { const x = id(p); if (x) ids.push(...x, ...pad); }
   ids.push(...(id('$') || []));
   return ids;
 }
-// la voce pronta per parlare: {id, cfg, sessione, ort}. avanza(preso, tot) segue lo scaricamento del modello
+// la voce pronta per parlare: {id, cfg, sessione, ort, espeak}. avanza(preso, tot) segue lo scaricamento del modello
 async function nvCarica(v, avanza) {
   if (NV.voce?.id === v.id) return NV.voce;
   const g = NV.scarichi.get(v.id); if (g) { if (avanza) g.fns.add(avanza); return g.p; }
@@ -8525,11 +8566,12 @@ async function nvCarica(v, avanza) {
       const [cfg] = await Promise.all([nvScarica(nvCfgUrl(v)), nvScarica(v.onnx, segui)]);
       return {id: v.id, cfg: JSON.parse(new TextDecoder().decode(cfg)), finto: true};
     }
-    const parti = {m: [0, 0], d: [0, 0]}, somma = () => segui(parti.m[0] + parti.d[0], parti.m[1] + parti.d[1]);   // il modello e, la prima volta, i dati di espeak
-    const [ort, cfgBuf, modello] = await Promise.all([nvOrt(), nvScarica(nvCfgUrl(v)), nvScarica(v.onnx, (a, b) => { parti.m = [a, b]; somma(); }), nvPhon((a, b) => { parti.d = [a, b]; somma(); })]);
-    const cfg = JSON.parse(new TextDecoder().decode(cfgBuf));
+    const cfg = JSON.parse(new TextDecoder().decode(await nvScarica(nvCfgUrl(v))));   // dice quale espeak vuole la voce
+    if (!cfg.phoneme_id_map) throw new Error('la voce non ha la mappa dei fonemi');
+    const parti = {m: [0, 0], d: [0, 0]}, somma = () => segui(parti.m[0] + parti.d[0], parti.m[1] + parti.d[1]);   // il modello e, la prima volta, espeak
+    const [ort, modello, espeak] = await Promise.all([nvOrt(), nvScarica(v.onnx, (a, b) => { parti.m = [a, b]; somma(); }), nvEspeak(nvEspeakDi(cfg), (a, b) => { parti.d = [a, b]; somma(); })]);
     const sessione = await ort.InferenceSession.create(modello, {executionProviders: ['wasm']});
-    return {id: v.id, cfg, sessione, ort};
+    return {id: v.id, cfg, sessione, ort, espeak};
   })();
   NV.scarichi.set(v.id, x);
   try {
@@ -8543,20 +8585,26 @@ async function nvCarica(v, avanza) {
 // uno scaricamento in corso: chi riapre le impostazioni ne segue l'avanzamento
 const nvInCorso = id => { const x = NV.scarichi.get(id); return x ? {p: x.p, segui: f => { x.fns.add(f); if (x.ultimo) f(...x.ultimo); }} : null; };
 
-// testo → campioni audio
+// testo → campioni audio: come Piper, il modello gira una volta per frase
 async function nvSintesi(v, testo, vel = 1) {
   const x = await nvCarica(v);
   if (x.finto) { const t = nvTest(); (t.sintesi ||= []).push(testo); if (t.rompi) throw new Error('motore finto rotto'); return {pcm: new Float32Array(2205), sampleRate: 22050}; }
-  const ids = await nvFonemi(testo, x.cfg), inf = x.cfg.inference || {}, T = x.ort.Tensor;
-  if (!ids.length) return {pcm: new Float32Array(0), sampleRate: x.cfg.audio?.sample_rate || 22050};
-  const feeds = {
-    input: new T('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
-    input_lengths: new T('int64', BigInt64Array.from([BigInt(ids.length)]), [1]),
-    scales: new T('float32', Float32Array.from([inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / vel, inf.noise_w ?? 0.8]), [3]),
-  };
-  if (x.cfg.num_speakers > 1) feeds.sid = new T('int64', BigInt64Array.from([0n]), [1]);
-  const out = await x.sessione.run(feeds);
-  return {pcm: out.output.data, sampleRate: x.cfg.audio?.sample_rate || 22050};
+  const c = x.cfg, inf = c.inference || {}, T = x.ort.Tensor, parti = [];
+  for (const frase of nvFrasi(x.espeak, testo, c.espeak?.voice || 'it', c.vowel_clusters)) {
+    const ids = nvIds(frase, c.phoneme_id_map);
+    if (ids.length < 4) continue;   // niente fonemi
+    const feeds = {
+      input: new T('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
+      input_lengths: new T('int64', BigInt64Array.from([BigInt(ids.length)]), [1]),
+      scales: new T('float32', Float32Array.from([inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / vel, inf.noise_w ?? 0.8]), [3]),
+    };
+    if (c.num_speakers > 1) feeds.sid = new T('int64', BigInt64Array.from([0n]), [1]);
+    const out = await x.sessione.run(feeds);
+    parti.push(out[x.sessione.outputNames?.[0] || 'output'].data);
+  }
+  const pcm = new Float32Array(parti.reduce((n, p) => n + p.length, 0));
+  let o = 0; for (const p of parti) { pcm.set(p, o); o += p.length; }
+  return {pcm, sampleRate: c.audio?.sample_rate || 22050};
 }
 
 /* --- suonare: il contesto audio si sveglia dentro un tocco (su iPhone l'audio parte solo così) --- */
@@ -8565,7 +8613,7 @@ function nvSveglia() {
 }
 async function nvSuona({pcm, sampleRate}) {
   const t = nvTest();
-  if (t?.finto) {   // nei test: finisce da sola dopo un attimo, o quando la si ferma
+  if (t?.finto || t?.muto) {   // nei test: finisce da sola dopo un attimo, o quando la si ferma
     let fine; const fatto = new Promise(ok => { fine = ok; }), tm = setTimeout(fine, t.ms ?? 60);
     return {fatto, ferma: () => { clearTimeout(tm); (t.fermate = (t.fermate || 0) + 1); fine(); }};
   }
@@ -8661,7 +8709,7 @@ function voceCorpo() {
       <p class="nv-gr">Voci maschili</p>${NV_VOCI.filter(v => v.chi === 'uomo').map(v => voceRiga(v, c)).join('')}
     </div>
     <div class="fld" style="margin-top:14px"><span>Velocità</span><div class="seg seg-w" role="group" aria-label="Velocità della voce">${VOCE_VEL.map(([x, t]) => `<button type="button" data-act="voce-vel" data-v="${x}" aria-pressed="${c.vel === x}">${t}</button>`).join('')}</div></div>
-    <p class="hint">La prima voce scarica anche il motore che la fa parlare (circa 30 MB); ogni voce circa ${nvMb(63)}, Riccardo ${nvMb(28)}: meglio con il Wi-Fi. Ogni dispositivo ha le sue voci, e si tolgono con «Togli».</p>
+    <p class="hint">La prima voce scarica anche il motore che la fa parlare (circa 12 MB); ogni voce circa ${nvMb(63)}, Riccardo ${nvMb(28)}: meglio con il Wi-Fi. Ogni dispositivo ha le sue voci, e si tolgono con «Togli».</p>
     <p class="hint nv-cred">${esc(NV_CREDITI)}</p>`;
 }
 const impVoce = () => `<div class="setgrp"><h2>Voce dell’assistente</h2><div class="card" id="voce-card">${voceCorpo()}</div></div>`;
@@ -8715,6 +8763,12 @@ async function voceTogli(id) {
   voceRidisegna();
 }
 function voceVel(x) { voceSalva({vel: +x}); voceRidisegna(); voceProva(voceCfg().voce); }
+
+// solo nei test (window.__bfVoce): espeak e la preparazione dei fonemi, da guardare dal browser
+if (nvTest()) nvTest().api = {
+  frasi: async (testo, cfg) => nvFrasi(await nvEspeak(nvEspeakDi(cfg)), testo, cfg.espeak?.voice || 'it', cfg.vowel_clusters),
+  ids: nvIds, pezzi: nvPezzi, di: (id, testo, vel) => new Promise(ok => nvDi(nvVoce(id), testo, {vel, fine: () => ok('fine'), errore: r => ok('errore: ' + r)})),
+};
 
 /* ---------- registro HACCP: l'autocontrollo di tutti i giorni ----------
    Le schede del registro di autocontrollo come quelle di carta che il consulente lascia al bar: le temperature al

@@ -506,6 +506,10 @@ button.row::after{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 0;bor
 .ass-in textarea{flex:1;min-width:0;min-height:46px;max-height:140px;margin:0;padding:12px 16px;resize:none;border:1px solid var(--line2);border-radius:23px;background:var(--surf);color:var(--ink);font:inherit;font-size:16px;line-height:1.3}
 .sh-foot .ass-in .btn{flex:none;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%}
 .ass-in .btn svg.i{width:22px;height:22px;stroke-width:2}
+.sh-foot .ass-in .btn.mic{background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.sh-foot .ass-in .btn.mic.on{background:var(--red);color:var(--surf);box-shadow:none;animation:assAscolta 1.6s ease-out infinite}
+@keyframes assAscolta{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 45%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+@media (prefers-reduced-motion:reduce){.sh-foot .ass-in .btn.mic.on{animation:none}}
 @media (prefers-reduced-motion:reduce){.ass-dots i{animation:none;opacity:.6}}
 .sres h3{margin:18px 4px 8px;font-size:13px;color:var(--ink2);font-weight:550}
 .qrep{grid-column:1/-1;margin:2px 0 4px}

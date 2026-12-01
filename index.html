@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="545011ef93a7">
+<meta name="barista-versione" content="16811696dbd0">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -523,6 +523,10 @@ button.row::after{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 0;bor
 .ass-in textarea{flex:1;min-width:0;min-height:46px;max-height:140px;margin:0;padding:12px 16px;resize:none;border:1px solid var(--line2);border-radius:23px;background:var(--surf);color:var(--ink);font:inherit;font-size:16px;line-height:1.3}
 .sh-foot .ass-in .btn{flex:none;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%}
 .ass-in .btn svg.i{width:22px;height:22px;stroke-width:2}
+.sh-foot .ass-in .btn.mic{background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.sh-foot .ass-in .btn.mic.on{background:var(--red);color:var(--surf);box-shadow:none;animation:assAscolta 1.6s ease-out infinite}
+@keyframes assAscolta{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 45%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+@media (prefers-reduced-motion:reduce){.sh-foot .ass-in .btn.mic.on{animation:none}}
 @media (prefers-reduced-motion:reduce){.ass-dots i{animation:none;opacity:.6}}
 .sres h3{margin:18px 4px 8px;font-size:13px;color:var(--ink2);font-weight:550}
 .qrep{grid-column:1/-1;margin:2px 0 4px}
@@ -866,6 +870,7 @@ const IC = {
   check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
   phone: svg('<path d="M7 3.5h2.6l1.6 4.2-2.1 1.5a11.5 11.5 0 0 0 5.7 5.7l1.5-2.1 4.2 1.6V17a2 2 0 0 1-2 2A15.5 15.5 0 0 1 5 5.5a2 2 0 0 1 2-2z"/>'),
   chat: svg('<path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5z"/><path d="m12 7.6.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z"/>'),
+  mic: svg('<rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
   send: svg('<path d="M12 19V5.5M6.5 11 12 5.5l5.5 5.5"/>'),
   dots: svg('<circle cx="12" cy="5.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.6" fill="currentColor" stroke="none"/>'),
   pen: svg('<path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z"/><path d="m13 7 4 4"/>'),
@@ -5919,14 +5924,15 @@ function sheetAssistente() {
   if (top()?.isAss) return;
   if (AS.rimaste == null && typeof servCache()?.assistenteRimaste === 'number') AS.rimaste = servCache().assistenteRimaste;
   const o = openSheet({title: 'Assistente', isAss: true, live: true, tall: true, body: assCorpo,
-    foot: () => `<div class="ass-in"><textarea id="ass-q" rows="1" maxlength="2000" enterkeyhint="send" placeholder="Chiedi o detta…" aria-label="Scrivi all’assistente"></textarea><button type="button" class="btn pri" data-act="ass-invia" aria-label="Invia">${IC.send}</button></div>`});
+    onClose: () => assMicStop(),
+    foot: () => `<div class="ass-in"><textarea id="ass-q" rows="1" maxlength="2000" enterkeyhint="send" placeholder="Chiedi o detta…" aria-label="Scrivi all’assistente"></textarea><button type="button" class="btn mic" data-act="ass-mic" aria-label="Detta" aria-pressed="false">${IC.mic}</button><button type="button" class="btn pri" data-act="ass-invia" aria-label="Invia">${IC.send}</button></div>`});
   const b = $('.sh-body', o.el); b.scrollTop = b.scrollHeight;
   $('#ass-q', o.el)?.focus({preventScroll: true});
 }
 const AS_SUGG = ['Registra una produzione di biscotti', 'Quali fatture ho ricevuto ad agosto?', 'Cosa scade questa settimana?', 'Quanta farina ho in magazzino?', 'Come si elimina un articolo?'];
 function assCorpo() {
   const pochi = AS.rimaste != null && AS.rimaste <= 10 ? `<p class="hint">${AS.rimaste ? `Ti restano ${AS.rimaste === 1 ? 'una domanda' : AS.rimaste + ' domande'} questo mese.` : 'Le domande di questo mese sono finite.'}</p>` : '';
-  if (!AS.vista.length) return `<div class="ass-intro"><p>Chiedimi dei dati del bar, fammi preparare una registrazione o chiedimi come si usa l’app. Puoi anche dettare con il microfono della tastiera.</p>
+  if (!AS.vista.length) return `<div class="ass-intro"><p>Chiedimi dei dati del bar, fammi preparare una registrazione o chiedimi come si usa l’app. Per dettare tocca il microfono.</p>
     <div class="ass-sugg">${AS_SUGG.map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare. Le registrazioni le prepara nel modulo, e salvi tu. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`;
   return `<div class="ass-top"><button type="button" class="lnk" data-act="ass-nuova" ${AS.busy ? 'disabled' : ''}>Nuova conversazione</button></div>
@@ -5974,8 +5980,57 @@ function assDipingi(giu) {
 function assAltezza(t) { t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight + 2) + 'px'; }
 function assInvia() {
   const t = $('#ass-q'); if (!t || AS.busy) return;
+  if (AS_MIC.attivo) assMicStop();   // si manda quello che si è dettato fin qui
   const v = t.value.trim(); if (!v) { t.focus(); return; }
   t.value = ''; assAltezza(t); assChiedi(v);
+}
+
+/* --- il microfono: la dettatura del telefono (Web Speech API, in italiano). Il testo dettato va nel campo, dopo quello
+   già scritto: si rilegge e si manda con ↑. Dove la dettatura del browser non c'è, o non parte, il tocco apre la tastiera
+   e dice dov'è il suo microfono. --- */
+const AS_MIC = {rec: null, base: '', attivo: false, partito: false, errore: ''};
+const AS_TASTIERA = 'Per dettare tocca il microfono della tastiera. Se non c’è: Impostazioni del telefono → Generali → Tastiera → Dettatura.';
+function assMic() {
+  const t = $('#ass-q'); if (!t) return;
+  if (AS_MIC.attivo) { assMicStop(); return; }
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let r = null; try { r = R ? new R() : null; } catch { r = null; }
+  if (!r) { t.focus(); toast(AS_TASTIERA); return; }
+  r.lang = 'it-IT'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  Object.assign(AS_MIC, {rec: r, base: t.value.trim(), attivo: true, partito: false, errore: ''});
+  r.onstart = () => { AS_MIC.partito = true; };
+  r.onresult = e => {
+    let detto = '';
+    for (const x of e.results) detto += x[0]?.transcript || '';
+    const q = $('#ass-q'); if (!q) return;
+    q.value = [AS_MIC.base, detto.trim()].filter(Boolean).join(' '); assAltezza(q);
+  };
+  r.onerror = e => { AS_MIC.errore = e?.error || 'errore'; };
+  r.onend = () => {
+    if (AS_MIC.rec !== r) return;
+    const err = AS_MIC.errore; Object.assign(AS_MIC, {rec: null, attivo: false, errore: ''}); assMicStato();
+    if (err && err !== 'aborted') toast(assMicErr(err), err !== 'no-speech');
+  };
+  assMicStato();
+  try { r.start(); } catch { Object.assign(AS_MIC, {rec: null, attivo: false}); assMicStato(); t.focus(); toast(AS_TASTIERA); return; }
+  setTimeout(() => {   // il permesso chiesto e mai arrivato, o una dettatura che non parte: si torna alla tastiera
+    if (AS_MIC.rec === r && !AS_MIC.partito) { AS_MIC.errore = 'non-parte'; try { r.abort(); } catch { r.onend(); } }
+  }, 15000);
+}
+function assMicStop() { const r = AS_MIC.rec; if (!r) return; try { r.stop(); } catch { r.onend?.(); } }
+function assMicStato() {
+  const b = $('[data-act=ass-mic]'), t = $('#ass-q');
+  if (b) { b.classList.toggle('on', AS_MIC.attivo); b.setAttribute('aria-pressed', String(AS_MIC.attivo)); b.setAttribute('aria-label', AS_MIC.attivo ? 'Ferma la dettatura' : 'Detta'); }
+  if (t) t.placeholder = AS_MIC.attivo ? 'Ti ascolto…' : 'Chiedi o detta…';
+}
+function assMicErr(e) {
+  if (e === 'not-allowed' || e === 'service-not-allowed') return 'Per dettare servono il permesso del microfono e la Dettatura accesa (Impostazioni del telefono → Generali → Tastiera). Intanto puoi usare il microfono della tastiera.';
+  if (e === 'no-speech') return 'Non ho sentito niente: tocca il microfono e parla.';
+  if (e === 'audio-capture') return 'Il microfono non è disponibile.';
+  if (e === 'network') return 'Per dettare serve la rete.';
+  if (e === 'language-not-supported') return 'La dettatura in italiano non c’è su questo dispositivo: usa il microfono della tastiera.';
+  if (e === 'non-parte') return 'La dettatura non è partita. ' + AS_TASTIERA;
+  return 'La dettatura non è riuscita: riprova, o usa il microfono della tastiera.';
 }
 
 /* ---------- registro HACCP: l'autocontrollo di tutti i giorni ----------
@@ -7395,6 +7450,7 @@ const ACT = {
   azioni: b => apriAzioni(b.dataset.k, b.dataset.id),
   assistente: () => sheetAssistente(),
   'ass-invia': () => assInvia(),
+  'ass-mic': () => assMic(),
   'ass-sugg': b => assChiedi(b.dataset.v),
   'ass-nuova': () => { if (AS.busy) return; AS.msg = []; AS.vista = []; AS.moduli = []; assDipingi(); $('#ass-q')?.focus(); },
   'ass-riprova': b => { const v = b.dataset.v; if (AS.vista.at(-1)?.err) AS.vista.pop(); if (AS.vista.at(-1)?.tu === v) AS.vista.pop(); assChiedi(v); },

@@ -82,10 +82,22 @@ def risposta(*blocchi): return {"ok": True, "contenuto": list(blocchi), "fine": 
 def posts(): return [c["post"] for c in STATE["calls"] if "post" in c]
 def risultati(body): return [json.loads(b["content"]) for b in body["messaggi"][-1]["content"] if b["type"] == "tool_result"]
 
-def newpage(br, w=390, h=844, touch=True):
+# la dettatura del browser, finta: si comanda dal test (parla, fine, errore) e ricorda le istanze
+MIC_FINTO = """window.__mic = {istanze: []};
+window.webkitSpeechRecognition = window.SpeechRecognition = class {
+  constructor() { window.__mic.istanze.push(this); }
+  start() { this.avviato = true; setTimeout(() => this.onstart && this.onstart(), 5); }
+  stop() { this.fermato = true; setTimeout(() => this.onend && this.onend(), 5); }
+  abort() { this.onerror && this.onerror({error: 'aborted'}); this.onend && this.onend(); }
+};
+window.__mic.parla = (t, fin) => { const r = window.__mic.istanze.at(-1), res = [[{transcript: t}]]; res[0].isFinal = fin; r.onresult && r.onresult({results: res}); };
+window.__mic.fine = () => { const r = window.__mic.istanze.at(-1); r.onend && r.onend(); };
+window.__mic.errore = e => { const r = window.__mic.istanze.at(-1); r.onerror && r.onerror({error: e}); r.onend && r.onend(); };"""
+MIC_NIENTE = "window.webkitSpeechRecognition = undefined; window.SpeechRecognition = undefined;"
+def newpage(br, w=390, h=844, touch=True, mic=MIC_FINTO):
     ctx = br.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, timezone_id="Europe/Rome", locale="it-IT", has_touch=touch)
     pg = ctx.new_page(); pg.clock.set_fixed_time("2026-11-24T10:00:00+01:00")
-    pg.add_init_script(INIT)
+    pg.add_init_script(INIT); pg.add_init_script(mic)
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") and "favicon" not in m.text else None)
     return ctx, pg
@@ -251,9 +263,42 @@ with sync_playwright() as p:
     chat(pg).locator("[data-act=ass-nuova]").click(); pg.wait_for_timeout(200)
     chat(pg).locator(".ass-sugg .dchip").nth(2).click(); pg.wait_for_function("!document.querySelector('.ass-busy')", timeout=15000); pg.wait_for_timeout(200)
     check(T(chat(pg).locator(".ass-tu").last.inner_text()) == "Cosa scade questa settimana?", "un suggerimento si manda con un tocco")
+
+    # 11. il microfono: detta nel campo, si rilegge e si manda con ↑; un tocco ferma; gli errori si spiegano
+    m, q = pg.locator("[data-act=ass-mic]"), pg.locator("#ass-q")
+    check(m.is_visible() and m.get_attribute("aria-label") == "Detta" and m.bounding_box()["x"] < pg.locator("[data-act=ass-invia]").bounding_box()["x"], "accanto al campo c'è il microfono, prima di ↑")
+    q.fill(""); m.click(); pg.wait_for_timeout(60)
+    check(m.get_attribute("aria-pressed") == "true" and "on" in m.get_attribute("class") and q.get_attribute("placeholder") == "Ti ascolto…" and pg.evaluate("window.__mic.istanze.at(-1).lang") == "it-IT", "toccato: ascolta, in italiano")
+    pg.screenshot(path=str(SHOTS / "assistente_microfono.png"))
+    pg.evaluate("window.__mic.parla('registra una', false)")
+    check(q.input_value() == "registra una", "mentre parli il testo compare nel campo")
+    n = len(posts())
+    pg.evaluate("window.__mic.parla('registra una produzione di biscotti', true)"); pg.evaluate("window.__mic.fine()"); pg.wait_for_timeout(60)
+    check(q.input_value() == "registra una produzione di biscotti" and m.get_attribute("aria-pressed") == "false" and q.get_attribute("placeholder") == "Chiedi o detta…" and len(posts()) == n, "finito: il testo resta nel campo da rileggere, non parte da solo")
+    m.click(); pg.wait_for_timeout(30); pg.evaluate("window.__mic.parla('da 2 kg', true)"); pg.evaluate("window.__mic.fine()"); pg.wait_for_timeout(30)
+    check(q.input_value() == "registra una produzione di biscotti da 2 kg", "una seconda dettatura si aggiunge al testo")
+    m.click(); pg.wait_for_timeout(30); m.click(); pg.wait_for_timeout(60)
+    check(pg.evaluate("window.__mic.istanze.at(-1).fermato") is True and m.get_attribute("aria-pressed") == "false", "un altro tocco ferma la dettatura")
+    pg.evaluate("document.getElementById('toast').replaceChildren()")
+    m.click(); pg.wait_for_timeout(30); pg.evaluate("window.__mic.errore('not-allowed')"); pg.wait_for_timeout(100)
+    check("permesso del microfono" in pg.locator("#toast").inner_text() and m.get_attribute("aria-pressed") == "false", "permesso negato: dice dove accenderlo")
+    q.fill(""); STATE["copione"] = [risposta(testo("Ricevuto."))]; n = len(posts())
+    m.click(); pg.wait_for_timeout(30); pg.evaluate("window.__mic.parla('quanta farina ho', true)")
+    pg.locator("[data-act=ass-invia]").click(); pg.wait_for_function("!document.querySelector('.ass-busy')", timeout=15000); pg.wait_for_timeout(100)
+    check(pg.evaluate("window.__mic.istanze.at(-1).fermato") is True, "↑ ferma la dettatura")
+    check(T(chat(pg).locator(".ass-tu").last.inner_text()) == "quanta farina ho" and m.get_attribute("aria-pressed") == "false" and q.input_value() == "", "↑ mentre detta: si ferma e manda quello che ha sentito")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     ctx.close()
 
-    # 11. iPad: il pulsante in alto accanto alla ricerca
+    # 12. senza la dettatura del browser: il microfono apre la tastiera e dice dov'è il suo microfono
+    ctx, pg = newpage(br, mic=MIC_NIENTE)
+    pg.goto(URL); pg.wait_for_selector("#assBtn:not([hidden])", timeout=10000)
+    pg.locator("#assBtn").click(); pg.wait_for_timeout(300); pg.locator("#ass-q").blur()
+    pg.locator("[data-act=ass-mic]").click(); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.activeElement.id") == "ass-q" and "microfono della tastiera" in pg.locator("#toast").inner_text(), "senza dettatura del browser: si apre la tastiera, con dove trovare il suo microfono")
+    ctx.close()
+
+    # 13. iPad: il pulsante in alto accanto alla ricerca
     ctx, pg = newpage(br, 1180, 820, touch=True)
     pg.goto(URL); pg.wait_for_selector("#assBtn:not([hidden])", timeout=10000)
     check(pg.locator("#assBtn").is_visible() and pg.locator(".searchbox").is_visible(), "sull'iPad il pulsante sta accanto alla ricerca")
@@ -261,7 +306,7 @@ with sync_playwright() as p:
     pg.screenshot(path=str(SHOTS / "assistente_ipad.png"))
     ctx.close()
 
-    # 12. ponte vecchio (versione 7): l'assistente non compare
+    # 14. ponte vecchio (versione 7): l'assistente non compare
     STATE["assistente"] = False
     ctx, pg = newpage(br)
     pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(1500)

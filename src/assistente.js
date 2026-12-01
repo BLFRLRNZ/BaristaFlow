@@ -269,14 +269,15 @@ function sheetAssistente() {
   if (top()?.isAss) return;
   if (AS.rimaste == null && typeof servCache()?.assistenteRimaste === 'number') AS.rimaste = servCache().assistenteRimaste;
   const o = openSheet({title: 'Assistente', isAss: true, live: true, tall: true, body: assCorpo,
-    foot: () => `<div class="ass-in"><textarea id="ass-q" rows="1" maxlength="2000" enterkeyhint="send" placeholder="Chiedi o detta…" aria-label="Scrivi all’assistente"></textarea><button type="button" class="btn pri" data-act="ass-invia" aria-label="Invia">${IC.send}</button></div>`});
+    onClose: () => assMicStop(),
+    foot: () => `<div class="ass-in"><textarea id="ass-q" rows="1" maxlength="2000" enterkeyhint="send" placeholder="Chiedi o detta…" aria-label="Scrivi all’assistente"></textarea><button type="button" class="btn mic" data-act="ass-mic" aria-label="Detta" aria-pressed="false">${IC.mic}</button><button type="button" class="btn pri" data-act="ass-invia" aria-label="Invia">${IC.send}</button></div>`});
   const b = $('.sh-body', o.el); b.scrollTop = b.scrollHeight;
   $('#ass-q', o.el)?.focus({preventScroll: true});
 }
 const AS_SUGG = ['Registra una produzione di biscotti', 'Quali fatture ho ricevuto ad agosto?', 'Cosa scade questa settimana?', 'Quanta farina ho in magazzino?', 'Come si elimina un articolo?'];
 function assCorpo() {
   const pochi = AS.rimaste != null && AS.rimaste <= 10 ? `<p class="hint">${AS.rimaste ? `Ti restano ${AS.rimaste === 1 ? 'una domanda' : AS.rimaste + ' domande'} questo mese.` : 'Le domande di questo mese sono finite.'}</p>` : '';
-  if (!AS.vista.length) return `<div class="ass-intro"><p>Chiedimi dei dati del bar, fammi preparare una registrazione o chiedimi come si usa l’app. Puoi anche dettare con il microfono della tastiera.</p>
+  if (!AS.vista.length) return `<div class="ass-intro"><p>Chiedimi dei dati del bar, fammi preparare una registrazione o chiedimi come si usa l’app. Per dettare tocca il microfono.</p>
     <div class="ass-sugg">${AS_SUGG.map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare. Le registrazioni le prepara nel modulo, e salvi tu. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`;
   return `<div class="ass-top"><button type="button" class="lnk" data-act="ass-nuova" ${AS.busy ? 'disabled' : ''}>Nuova conversazione</button></div>
@@ -324,6 +325,55 @@ function assDipingi(giu) {
 function assAltezza(t) { t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight + 2) + 'px'; }
 function assInvia() {
   const t = $('#ass-q'); if (!t || AS.busy) return;
+  if (AS_MIC.attivo) assMicStop();   // si manda quello che si è dettato fin qui
   const v = t.value.trim(); if (!v) { t.focus(); return; }
   t.value = ''; assAltezza(t); assChiedi(v);
+}
+
+/* --- il microfono: la dettatura del telefono (Web Speech API, in italiano). Il testo dettato va nel campo, dopo quello
+   già scritto: si rilegge e si manda con ↑. Dove la dettatura del browser non c'è, o non parte, il tocco apre la tastiera
+   e dice dov'è il suo microfono. --- */
+const AS_MIC = {rec: null, base: '', attivo: false, partito: false, errore: ''};
+const AS_TASTIERA = 'Per dettare tocca il microfono della tastiera. Se non c’è: Impostazioni del telefono → Generali → Tastiera → Dettatura.';
+function assMic() {
+  const t = $('#ass-q'); if (!t) return;
+  if (AS_MIC.attivo) { assMicStop(); return; }
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let r = null; try { r = R ? new R() : null; } catch { r = null; }
+  if (!r) { t.focus(); toast(AS_TASTIERA); return; }
+  r.lang = 'it-IT'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  Object.assign(AS_MIC, {rec: r, base: t.value.trim(), attivo: true, partito: false, errore: ''});
+  r.onstart = () => { AS_MIC.partito = true; };
+  r.onresult = e => {
+    let detto = '';
+    for (const x of e.results) detto += x[0]?.transcript || '';
+    const q = $('#ass-q'); if (!q) return;
+    q.value = [AS_MIC.base, detto.trim()].filter(Boolean).join(' '); assAltezza(q);
+  };
+  r.onerror = e => { AS_MIC.errore = e?.error || 'errore'; };
+  r.onend = () => {
+    if (AS_MIC.rec !== r) return;
+    const err = AS_MIC.errore; Object.assign(AS_MIC, {rec: null, attivo: false, errore: ''}); assMicStato();
+    if (err && err !== 'aborted') toast(assMicErr(err), err !== 'no-speech');
+  };
+  assMicStato();
+  try { r.start(); } catch { Object.assign(AS_MIC, {rec: null, attivo: false}); assMicStato(); t.focus(); toast(AS_TASTIERA); return; }
+  setTimeout(() => {   // il permesso chiesto e mai arrivato, o una dettatura che non parte: si torna alla tastiera
+    if (AS_MIC.rec === r && !AS_MIC.partito) { AS_MIC.errore = 'non-parte'; try { r.abort(); } catch { r.onend(); } }
+  }, 15000);
+}
+function assMicStop() { const r = AS_MIC.rec; if (!r) return; try { r.stop(); } catch { r.onend?.(); } }
+function assMicStato() {
+  const b = $('[data-act=ass-mic]'), t = $('#ass-q');
+  if (b) { b.classList.toggle('on', AS_MIC.attivo); b.setAttribute('aria-pressed', String(AS_MIC.attivo)); b.setAttribute('aria-label', AS_MIC.attivo ? 'Ferma la dettatura' : 'Detta'); }
+  if (t) t.placeholder = AS_MIC.attivo ? 'Ti ascolto…' : 'Chiedi o detta…';
+}
+function assMicErr(e) {
+  if (e === 'not-allowed' || e === 'service-not-allowed') return 'Per dettare servono il permesso del microfono e la Dettatura accesa (Impostazioni del telefono → Generali → Tastiera). Intanto puoi usare il microfono della tastiera.';
+  if (e === 'no-speech') return 'Non ho sentito niente: tocca il microfono e parla.';
+  if (e === 'audio-capture') return 'Il microfono non è disponibile.';
+  if (e === 'network') return 'Per dettare serve la rete.';
+  if (e === 'language-not-supported') return 'La dettatura in italiano non c’è su questo dispositivo: usa il microfono della tastiera.';
+  if (e === 'non-parte') return 'La dettatura non è partita. ' + AS_TASTIERA;
+  return 'La dettatura non è riuscita: riprova, o usa il microfono della tastiera.';
 }

@@ -204,6 +204,7 @@ const ACT = {
   azioni: b => apriAzioni(b.dataset.k, b.dataset.id),
   assistente: () => sheetAssistente(),
   'ass-invia': () => assInvia(),
+  'ass-mic': () => assMic(),
   'ass-sugg': b => assChiedi(b.dataset.v),
   'ass-nuova': () => { if (AS.busy) return; AS.msg = []; AS.vista = []; AS.moduli = []; assDipingi(); $('#ass-q')?.focus(); },
   'ass-riprova': b => { const v = b.dataset.v; if (AS.vista.at(-1)?.err) AS.vista.pop(); if (AS.vista.at(-1)?.tu === v) AS.vista.pop(); assChiedi(v); },

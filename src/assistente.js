@@ -341,11 +341,12 @@ function assCorpo() {
   const pochi = AS.rimaste != null && AS.rimaste <= 10 ? `<p class="hint">${AS.rimaste ? `Ti ${AS.rimaste === 1 ? `resta una ${cosa[0]}` : `restano ${AS.rimaste} ${cosa[1]}`} questo mese.` : `Le ${cosa[1]} di questo mese sono finite.`}</p>` : '';
   if (!AS.vista.length) return ass ? `<div class="ass-intro"><p>Chiedimi dei dati del bar, o dimmi cosa registrare, cambiare o eliminare: preparo il riepilogo e confermi tu. Tocca il microfono per parlarmi a mani libere.</p>
     <div class="ass-sugg">${(postaCoda().length ? ['Importa le fatture arrivate dalla posta', ...AS_SUGG.slice(0, 4)] : AS_SUGG).map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-    <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare. Ogni modifica la confermi tu, e si può annullare. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`
+    <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare. Ogni modifica la confermi tu, e si può annullare. Per parlare con una persona: Impostazioni → Aiuto.</p>
+    <p class="hint"><button type="button" class="lnk ass-vc" data-act="voce-apri">${IC.voce}<span>La voce che ti risponde: ${esc(voceRiassunto())}</span></button></p>${pochi}</div>`
     : `<div class="ass-intro"><p>Chiedimi come si usa Barista Flow: dove si trova una funzione, come si fa una cosa, passo per passo.</p>
     <div class="ass-sugg">${AIUTO_SUGG.map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare, e non vede i dati del bar. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`;
-  return `<div class="ass-top"><button type="button" class="lnk" data-act="ass-nuova" ${AS.busy ? 'disabled' : ''}>Nuova conversazione</button></div>
+  return `<div class="ass-top">${ass ? `<button type="button" class="lnk ass-vc" data-act="voce-apri">${IC.voce}<span>${esc(voceRiassunto())}</span></button>` : ''}<button type="button" class="lnk" data-act="ass-nuova" ${AS.busy ? 'disabled' : ''}>Nuova conversazione</button></div>
     <div class="ass-log" role="log" aria-live="polite">${AS.vista.map(assVoce).join('')}${AS.busy ? '<div class="ass-ai ass-busy" aria-label="Sto pensando"><span class="ass-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>' : ''}</div>${pochi}`;
 }
 function assVoce(v, n) {

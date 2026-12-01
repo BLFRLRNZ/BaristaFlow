@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="aa73e3a0b989">
+<meta name="barista-versione" content="8f6c16900d98">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -523,7 +523,8 @@ button.row::after{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 0;bor
 .ass-intro .hint{margin:0}
 .ass-sugg{display:flex;flex-wrap:wrap;gap:8px}
 .ass-sugg .dchip{min-height:40px;font-size:14.5px;text-align:left}
-.ass-top{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+.ass-top{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin:-4px 0 10px}
+.ass-top .ass-vc{margin-right:auto}
 .ass-log{display:grid;gap:16px;padding-bottom:4px}
 .ass-tu{justify-self:end;max-width:86%;padding:10px 14px;border-radius:18px 18px 6px 18px;background:var(--pri);color:var(--onpri);font-size:16px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
 .ass-ai{display:grid;gap:10px;font-size:16px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
@@ -857,6 +858,23 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 .hc-mese b{font-size:18px;font-weight:650;letter-spacing:-.01em}
 .hc-acts{margin:0 0 16px}
 
+/* la voce dell'assistente: le voci da scaricare, provare e scegliere */
+.nv-list{display:grid;gap:8px;margin-top:12px}
+.nv-gr{margin:10px 0 0;font-size:13px;font-weight:650;color:var(--ink2)}
+.nv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:12px;border-radius:14px;background:var(--bg);box-shadow:var(--ring)}
+.nv.on{box-shadow:0 0 0 2px var(--good)}
+.nv .m{display:grid;gap:2px;min-width:0}
+.nv .m b{font-size:16px;font-weight:600}
+.nv .m>span{font-size:14px;color:var(--ink2)}
+.nv .nv-st{font-size:13px;font-weight:600;color:var(--ink2)}
+.nv.on .nv-st{color:var(--good)}
+.nv progress{width:100%;height:6px;accent-color:var(--good)}
+.nv-az{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.nv-az:empty{display:none}
+.nv-cred{font-size:12.5px;margin-top:8px}
+.ass-vc{display:inline-flex;align-items:center;gap:6px}
+.ass-vc svg{width:18px;height:18px}
+
 </style>
 </head>
 <body class="nodl">
@@ -931,6 +949,7 @@ const IC = {
   phone: svg('<path d="M7 3.5h2.6l1.6 4.2-2.1 1.5a11.5 11.5 0 0 0 5.7 5.7l1.5-2.1 4.2 1.6V17a2 2 0 0 1-2 2A15.5 15.5 0 0 1 5 5.5a2 2 0 0 1 2-2z"/>'),
   chat: svg('<path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5z"/><path d="m12 7.6.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z"/>'),
   mic: svg('<rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
+  voce: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
   send: svg('<path d="M12 19V5.5M6.5 11 12 5.5l5.5 5.5"/>'),
   dots: svg('<circle cx="12" cy="5.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.6" fill="currentColor" stroke="none"/>'),
   pen: svg('<path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z"/><path d="m13 7 4 4"/>'),
@@ -1641,7 +1660,7 @@ const route = () => { const h = location.hash.slice(1).split('/')[0]; return VIE
 /* le sezioni delle Impostazioni: #impostazioni è l'indice, #impostazioni/servizio una sezione */
 const SEZ_SET = {
   bar: ['Il tuo bar', IC.shop], lotti: ['Codice dei lotti', IC.tag], haccp: ['Registro HACCP', IC.reg], dispositivi: ['Dispositivi del bar', IC.disp],
-  servizio: ['Servizio e collegamenti', IC.link], dati: ['Dati e backup', IC.db], aspetto: ['Aspetto', IC.tema]};
+  servizio: ['Servizio e collegamenti', IC.link], dati: ['Dati e backup', IC.db], voce: ['Voce dell’assistente', IC.voce], aspetto: ['Aspetto', IC.tema]};
 const setSez = () => { const m = /^#impostazioni\/([a-z]+)$/.exec(location.hash); return m && SEZ_SET[m[1]] ? m[1] : ''; };
 
 function renderChrome() {
@@ -2166,15 +2185,16 @@ function impRiassunto(k) {
     const n = COLS.reduce((t, x) => t + S.data[x].size, 0);
     return `${n ? `${NF.format(n)} ${n === 1 ? 'elemento' : 'elementi'} su questo dispositivo` : 'Archivio vuoto'}${sincroOn() ? ' · dispositivi del bar sincronizzati' : ''}`;
   }
+  if (k === 'voce') return voceRiassunto();
   if (k === 'aspetto') return `Tema ${(TEMI.find(t => t[0] === temaScelto()) || TEMI[0])[1].toLowerCase()}`;
   return '';
 }
-const SEZ_VISTE = {bar: impBar, lotti: impLotti, haccp: () => haccpSetCard(), dispositivi: () => impDispositivi(), servizio: impServizio, dati: impDati, aspetto: () => temaCard()};
+const SEZ_VISTE = {bar: impBar, lotti: impLotti, haccp: () => haccpSetCard(), dispositivi: () => impDispositivi(), servizio: impServizio, dati: impDati, voce: () => impVoce(), aspetto: () => temaCard()};
 function vImpostazioni() {
   const z = setSez();
   if (z) return `<section id="v-impostazioni" data-sez="${z}"><div class="ph"><div><a class="indietro" href="#impostazioni">${IC.left}<span>Impostazioni</span></a><h1>${SEZ_SET[z][0]}</h1></div></div>
     ${SEZ_VISTE[z]()}</section>`;
-  const righe = Object.entries(SEZ_SET).map(([k, [t, ic]]) => `<a class="row" href="#impostazioni/${k}" data-sez="${k}">${av(ic, k === 'servizio' && daAttivare() ? 'red' : 'tint')}<span class="m"><b>${t}</b><span>${esc(impRiassunto(k))}</span></span></a>`).join('');
+  const righe = Object.entries(SEZ_SET).filter(([k]) => k !== 'voce' || assOn() || voceCfg().voce).map(([k, [t, ic]]) => `<a class="row" href="#impostazioni/${k}" data-sez="${k}">${av(ic, k === 'servizio' && daAttivare() ? 'red' : 'tint')}<span class="m"><b>${t}</b><span>${esc(impRiassunto(k))}</span></span></a>`).join('');
   return `<section id="v-impostazioni"><div class="ph"><div><h1>Impostazioni</h1><p>${esc(impDove())}</p></div></div>
     ${attivaBox()}
     <nav class="list setidx" aria-label="Sezioni delle impostazioni">${righe}</nav>
@@ -6833,7 +6853,7 @@ function avvisoLetto(b) {
    I bar che non hanno l'assistente nel piano hanno la chat Aiuto: risponde solo su come si usa l'app, senza strumenti. */
 const AS = {msg: [], vista: [], busy: false, rimaste: null, prop: [], note: [], modo: ''};
 const AS_GIRI = 8;   // giri di strumenti per richiesta, al massimo
-const GUIDA = "# Barista Flow: guida per chi lavora al bar\n\nBarista Flow tiene banco e laboratorio di un bar: schede tecniche, lotti di produzione con scadenze e ingredienti, magazzino, acquisti con fatture e DDT, prezzi d'acquisto, registro HACCP. Funziona sul telefono, sull'iPad e sul computer; si installa sulla schermata Home.\n\n## Le sezioni\n- **Oggi**: le cose da fare per urgenza: lotti scaduti da smaltire (con «Smaltisci» o «Smaltisci tutti»), cosa scade oggi e nei prossimi giorni, fatture da importare, articoli sotto la scorta minima («Riordina» apre l'acquisto già compilato), prezzi in aumento, promemoria dell'abbonamento.\n- **Banco** (se in Impostazioni → Il tuo bar le vendite si scaricano al Banco): lo scontrino interno con i prodotti a tasti grandi; si toccano quelli venduti, si preme Invio e il magazzino scarica prima i lotti che scadono prima. L'ultimo scontrino si può annullare. Se le vendite sono impostate su «solo scadenze», il Banco non c'è: dei prodotti fatti si seguono solo le scadenze.\n- **Produzione**: i lotti prodotti e, in alto, le **Schede tecniche**.\n- **Magazzino**: gli articoli acquistati (materie prime, rivendita, imballaggi) e i prodotti fatti, con le giacenze lotto per lotto.\n- **Acquisti**: i documenti (fatture, DDT, scontrini, inventario iniziale), i **Prezzi** e i **Fornitori**.\n- **HACCP** (se il registro è attivo): il registro di autocontrollo del mese.\n- **Impostazioni** (icona in alto a destra): Il tuo bar, Codice dei lotti, Registro HACCP, Servizio e collegamenti, Dati e backup, Aspetto; in fondo **Aiuto**.\n- Il pulsante **+** apre le registrazioni rapide: produzione, acquisto, scarico, scheda, articolo, fornitore, importa fatture; «Produci di nuovo» propone le produzioni più frequenti.\n- La **lente** in alto cerca in tutta l'app.\n\n## Schede tecniche\nUna scheda ha ricetta e grammature, resa (in pezzi, kg o litri, con il peso di un pezzo), durata in giorni, tipo di scadenza («da consumarsi entro» o «preferibilmente entro»), conservazione, procedimento e prezzo di vendita. Gli ingredienti sono articoli del magazzino o semilavorati (altre schede, per esempio la crema pasticcera). I 14 allergeni si calcolano dagli ingredienti; «Può contenere tracce di» viene dalle etichette degli articoli e da quello che scrivi sulla scheda. L'elenco ingredienti per il cartello è in ordine di peso con gli allergeni in MAIUSCOLO; «Libro ingredienti» li raccoglie tutti. Costo e food cost vengono dai prezzi delle fatture. Una scheda si può duplicare, archiviare (sparisce dai prodotti da produrre) o scaricare in PDF.\n\n## Registrare una produzione\nCon + → Produzione (o «Produci un lotto» dalla scheda): si sceglie la scheda, la quantità fatta, la data. La scadenza si calcola con la durata della scheda e si può cambiare. L'app sceglie i lotti degli ingredienti, prima quelli che scadono prima, e scarta gli scaduti; le quantità si possono cambiare. Il codice del lotto si crea da solo (per esempio BIS-241126-1; come si scrive si sceglie in Impostazioni → Codice dei lotti). Dal lotto si risale a ogni ingrediente, con lotto del fornitore, scadenza e documento d'acquisto; da un lotto del fornitore si vede in quali prodotti è finito (utile per un richiamo). La scheda di produzione del lotto si scarica in PDF.\n\n## Registrare un acquisto\nCon + → Acquisto (o Acquisti → Registra documento): fornitore, tipo (fattura, DDT, scontrino), numero e data, poi le righe: articolo, quantità, unità, importo in euro senza IVA, lotto del fornitore e scadenza. Ogni riga diventa un lotto di magazzino. «Leggi l'etichetta» fotografa la confezione e scrive lotto e scadenza (serve il servizio attivo). Un documento può essere «solo storico prezzi»: non carica merce. L'inventario iniziale è la merce già in magazzino quando si comincia.\nLe **fatture elettroniche** si importano dai file XML (Acquisti → Importa fatture): l'app propone fornitore e articoli, ricorda gli abbinamenti e converte le unità (per esempio 1 pezzo = 1,5 kg). Con lo script del bar le fatture arrivano anche dalla posta: appena arrivano l'app le scarica, e in Oggi c'è «N fatture arrivate dalla posta». Finché non si importano non sono negli Acquisti. Si possono leggere anche fatture in PDF.\nCon il servizio attivo **Claude** controlla le righe che l'app non sa ancora abbinare, da solo, appena la fattura arriva dalla posta o si sceglie il file (non serve aprirla): propone l'articolo giusto, oppure un **articolo nuovo** (nome, tipo, unità, confezione, conservazione, allergeni certi: si crea con «Importa fattura», o si sistema con «Modifica»), la conversione per il magazzino, lotto e scadenza scritti nella descrizione, e dice se una riga non è merce (trasporto, cauzioni) o se la fattura non è di merce (bollette, servizi). Le proposte sono segnate «Proposto da Claude: controlla»: si conferma sempre. Quando Claude ha abbinato tutte le righe, nell'elenco la fattura dice «Proposte di Claude»: con il pulsante **Proposte di Claude** si vede il riepilogo di tutte (righe, conversioni, articoli e fornitori nuovi, avvisi) e si importano con un tocco; per cambiare qualcosa si apre la fattura. La risposta di Claude resta sul dispositivo finché la fattura non si importa: riaprendo l'app non si rifà il controllo. L'app avvisa dei **prezzi strani** rispetto all'ultimo acquisto (di solito è una conversione sbagliata) e delle quantità insolite. I PDF che l'app non legge bene li rilegge Claude. Se in Il tuo bar c'è la partita IVA, l'app segnala le fatture intestate a qualcun altro. Dal fornitore successivo in poi l'app ricorda gli abbinamenti confermati e Claude non serve più. Questi controlli non tolgono foto al bar.\n**Riordina con Claude** (Magazzino → Acquistati): Claude propone doppioni da unire (acquisti, lotti e ricette passano all'articolo che resta, l'altro va in archivio), nomi da sistemare, tipo, unità (solo per articoli senza lotti né ricette), confezione, conservazione e allergeni che mancano; si toglie la spunta a quello che non si vuole e si applica.\n\n## Articoli\nMagazzino → Nuovo articolo (o la fotocamera accanto, che parte dalla foto dell'etichetta). Si scrivono nome, tipo (materia prima, rivendita, imballaggio), **Una confezione contiene** (quanto e in che unità: kg, g, litri, ml o pezzi; il magazzino conta in kg, litri o pezzi), allergeni, tracce, conservazione, scorta minima, fornitore abituale. Creando l'articolo si possono scrivere le **Confezioni comprate**: con «Crea e continua» si apre l'acquisto già compilato. Con la foto dell'etichetta Claude compila nome, confezione, ingredienti, allergeni, tracce e conservazione; poi si controlla e si salva.\n\n## Magazzino, scarichi, scadenze\nLe giacenze si calcolano dai lotti: entrano con gli acquisti, escono con le produzioni, le vendite al Banco e gli scarichi. Uno scarico (+ → Scarico, o dal lotto) è una vendita, uno scarto o un uso interno; dal singolo lotto anche una rettifica d'inventario. I lotti scaduti si smaltiscono da Oggi; le operazioni veloci si annullano dall'avviso in basso. I giorni di preavviso delle scadenze si scelgono in Impostazioni → Il tuo bar.\n\n## Prezzi\nAcquisti → Prezzi: lo storico del prezzo al kg, al litro o al pezzo di ogni articolo, con grafico e confronto fra fornitori, i rincari e i cali del periodo e quanto è cambiato il costo delle schede. La soglia dei rincari si sceglie in Impostazioni → Il tuo bar.\n\n## Cercare\nLa lente in alto (sul computer anche il tasto /): si sceglie cosa cercare (lotti prodotti, lotti acquistati, documenti, articoli, schede, fornitori) e il periodo; si cerca per parole, data (21/11) o mese (agosto), anche senza scrivere niente.\n\n## Modificare, eliminare, archiviare\nOgni riga degli elenchi ha **⋮** a sinistra (sulle schede in alto a destra): Modifica, Archivia, Duplica, Elimina. Sul telefono si trascina la riga a sinistra per Modifica ed Elimina; sul computer c'è il tasto destro. Quello che deve restare nello storico non si elimina: un articolo usato in una scheda o con merce già usata, una scheda con lotti prodotti, un documento con lotti usati, un fornitore con documenti. Articoli e schede si possono **archiviare**: spariscono dagli elenchi e restano nello storico. Un articolo con acquisti solo suoi e merce non toccata si elimina insieme a quegli acquisti.\n\n## Assistente\nSe l'assistente è nel piano del bar, si apre dal fumetto in alto o dal +. Gli si chiede a parole quello che si farebbe nell'app: cercare (fatture di agosto, cosa scade, quanta farina c'è), registrare (produzioni, acquisti anche con articoli nuovi, scarichi, rettifiche di giacenza), cambiare (articoli, schede tecniche, lotti, documenti, fornitori, dati del bar), archiviare, unire doppioni, il registro HACCP (temperature, pulizie, giorni di chiusura), aprire una scheda o una sezione, scaricare un PDF. Vede anche le **fatture arrivate dalla posta** e non ancora importate («sono arrivate le fatture?»): le importa con il riepilogo, una per una o tutte insieme, e apre quelle da abbinare a mano. Dei documenti sa quando sono entrati nell'app («le fatture registrate oggi»): la data di un documento è quella della fattura. Per ogni modifica prepara un **riepilogo**: si applica con **Conferma** (o dicendo «sì»), si lascia con **Lascia stare** (o «no»), e dopo si torna indietro con **Annulla**. «Apri il modulo» lo porta nel modulo, da completare a mano. Più cose chieste insieme si confermano insieme. Se nel frattempo i dati cambiano, il riepilogo si aggiorna e si conferma di nuovo. **Eliminare per sempre** si conferma solo con il tasto rosso, mai a voce. Non tocca servizio, collegamenti, dispositivi, posta, sincronizzazione e backup.\n**A mani libere**: un tocco sul microfono e l'assistente ascolta, risponde a voce e riascolta; «sì» conferma, «basta» (o «Fine») chiude. Toccando il microfono mentre ascolta si manda subito, mentre parla lo si interrompe.\nSenza l'assistente nel piano c'è la **chat Aiuto** (Impostazioni → Aiuto): risponde su come si usa l'app, senza vedere i dati del bar.\n\n## Registro HACCP\nIl registro di autocontrollo (temperature e pulizie) si importa o si ricopia in Impostazioni → Registro HACCP. Ogni giorno si conferma con un tocco: la scheda si compila con i valori soliti, con nome e ora di chi conferma; le non conformità si segnano come NC con una nota. Il mese si scarica in PDF.\n\n## Impostazioni e dati\n- **Il tuo bar**: nome, indirizzo, partita IVA (compaiono in alto e sui PDF), vendite al Banco o solo scadenze, giorni di avviso, soglia dei rincari, IVA.\n- **Dispositivi del bar**: lo stesso bar su telefono, iPad, computer. Sul dispositivo che ha già il bar: «Mostra il QR» (se manca, fa prima collegare lo script del bar e accende la sincronizzazione). Sul dispositivo nuovo: dal benvenuto «Collega a un bar già avviato», oppure qui «Collega questo dispositivo» → «Inquadra il QR»: la fotocamera si apre dentro l'app (su iPhone e iPad non serve la fotocamera di sistema, che aprirebbe Safari invece dell'app sulla schermata Home). In alternativa «Con il link» e «Incolla il link». Sotto, lo stato della sincronizzazione e l'elenco dei dispositivi.\n- **Servizio e collegamenti**: l'attivazione del servizio (indirizzo e codice del bar, da chi ha installato Barista Flow) e lo script del bar per fatture dalla posta, notifiche e dispositivi.\n- **Dati e backup**: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi). Con lo script del bar telefono, computer e tablet hanno gli stessi dati (vedi Dispositivi del bar).\n- **Aspetto**: tema chiaro, scuro o automatico.\n- **Aiuto**: la chat (l'assistente, o la chat Aiuto se l'assistente non è nel piano), «Chiama l'assistenza» e «Scrivi a Barista Flow».\n\n## Servizio e abbonamento\nLettura delle etichette, controllo delle fatture, assistente e chat Aiuto passano dal servizio di chi ha installato Barista Flow, con un numero di foto e di richieste al mese; l'assistente c'è nei piani che lo comprendono. Se l'abbonamento è in scadenza compare un promemoria in Oggi; se è limitato si fermano lettura con Claude, assistente e fatture dalla posta; se è sospeso l'app va in sola lettura: si vede ed esporta tutto, ma non si registra niente di nuovo. Per pagamenti e problemi: Impostazioni → Aiuto → Chiama l'assistenza.\n";
+const GUIDA = "# Barista Flow: guida per chi lavora al bar\n\nBarista Flow tiene banco e laboratorio di un bar: schede tecniche, lotti di produzione con scadenze e ingredienti, magazzino, acquisti con fatture e DDT, prezzi d'acquisto, registro HACCP. Funziona sul telefono, sull'iPad e sul computer; si installa sulla schermata Home.\n\n## Le sezioni\n- **Oggi**: le cose da fare per urgenza: lotti scaduti da smaltire (con «Smaltisci» o «Smaltisci tutti»), cosa scade oggi e nei prossimi giorni, fatture da importare, articoli sotto la scorta minima («Riordina» apre l'acquisto già compilato), prezzi in aumento, promemoria dell'abbonamento.\n- **Banco** (se in Impostazioni → Il tuo bar le vendite si scaricano al Banco): lo scontrino interno con i prodotti a tasti grandi; si toccano quelli venduti, si preme Invio e il magazzino scarica prima i lotti che scadono prima. L'ultimo scontrino si può annullare. Se le vendite sono impostate su «solo scadenze», il Banco non c'è: dei prodotti fatti si seguono solo le scadenze.\n- **Produzione**: i lotti prodotti e, in alto, le **Schede tecniche**.\n- **Magazzino**: gli articoli acquistati (materie prime, rivendita, imballaggi) e i prodotti fatti, con le giacenze lotto per lotto.\n- **Acquisti**: i documenti (fatture, DDT, scontrini, inventario iniziale), i **Prezzi** e i **Fornitori**.\n- **HACCP** (se il registro è attivo): il registro di autocontrollo del mese.\n- **Impostazioni** (icona in alto a destra): Il tuo bar, Codice dei lotti, Registro HACCP, Servizio e collegamenti, Dati e backup, Aspetto; in fondo **Aiuto**.\n- Il pulsante **+** apre le registrazioni rapide: produzione, acquisto, scarico, scheda, articolo, fornitore, importa fatture; «Produci di nuovo» propone le produzioni più frequenti.\n- La **lente** in alto cerca in tutta l'app.\n\n## Schede tecniche\nUna scheda ha ricetta e grammature, resa (in pezzi, kg o litri, con il peso di un pezzo), durata in giorni, tipo di scadenza («da consumarsi entro» o «preferibilmente entro»), conservazione, procedimento e prezzo di vendita. Gli ingredienti sono articoli del magazzino o semilavorati (altre schede, per esempio la crema pasticcera). I 14 allergeni si calcolano dagli ingredienti; «Può contenere tracce di» viene dalle etichette degli articoli e da quello che scrivi sulla scheda. L'elenco ingredienti per il cartello è in ordine di peso con gli allergeni in MAIUSCOLO; «Libro ingredienti» li raccoglie tutti. Costo e food cost vengono dai prezzi delle fatture. Una scheda si può duplicare, archiviare (sparisce dai prodotti da produrre) o scaricare in PDF.\n\n## Registrare una produzione\nCon + → Produzione (o «Produci un lotto» dalla scheda): si sceglie la scheda, la quantità fatta, la data. La scadenza si calcola con la durata della scheda e si può cambiare. L'app sceglie i lotti degli ingredienti, prima quelli che scadono prima, e scarta gli scaduti; le quantità si possono cambiare. Il codice del lotto si crea da solo (per esempio BIS-241126-1; come si scrive si sceglie in Impostazioni → Codice dei lotti). Dal lotto si risale a ogni ingrediente, con lotto del fornitore, scadenza e documento d'acquisto; da un lotto del fornitore si vede in quali prodotti è finito (utile per un richiamo). La scheda di produzione del lotto si scarica in PDF.\n\n## Registrare un acquisto\nCon + → Acquisto (o Acquisti → Registra documento): fornitore, tipo (fattura, DDT, scontrino), numero e data, poi le righe: articolo, quantità, unità, importo in euro senza IVA, lotto del fornitore e scadenza. Ogni riga diventa un lotto di magazzino. «Leggi l'etichetta» fotografa la confezione e scrive lotto e scadenza (serve il servizio attivo). Un documento può essere «solo storico prezzi»: non carica merce. L'inventario iniziale è la merce già in magazzino quando si comincia.\nLe **fatture elettroniche** si importano dai file XML (Acquisti → Importa fatture): l'app propone fornitore e articoli, ricorda gli abbinamenti e converte le unità (per esempio 1 pezzo = 1,5 kg). Con lo script del bar le fatture arrivano anche dalla posta: appena arrivano l'app le scarica, e in Oggi c'è «N fatture arrivate dalla posta». Finché non si importano non sono negli Acquisti. Si possono leggere anche fatture in PDF.\nCon il servizio attivo **Claude** controlla le righe che l'app non sa ancora abbinare, da solo, appena la fattura arriva dalla posta o si sceglie il file (non serve aprirla): propone l'articolo giusto, oppure un **articolo nuovo** (nome, tipo, unità, confezione, conservazione, allergeni certi: si crea con «Importa fattura», o si sistema con «Modifica»), la conversione per il magazzino, lotto e scadenza scritti nella descrizione, e dice se una riga non è merce (trasporto, cauzioni) o se la fattura non è di merce (bollette, servizi). Le proposte sono segnate «Proposto da Claude: controlla»: si conferma sempre. Quando Claude ha abbinato tutte le righe, nell'elenco la fattura dice «Proposte di Claude»: con il pulsante **Proposte di Claude** si vede il riepilogo di tutte (righe, conversioni, articoli e fornitori nuovi, avvisi) e si importano con un tocco; per cambiare qualcosa si apre la fattura. La risposta di Claude resta sul dispositivo finché la fattura non si importa: riaprendo l'app non si rifà il controllo. L'app avvisa dei **prezzi strani** rispetto all'ultimo acquisto (di solito è una conversione sbagliata) e delle quantità insolite. I PDF che l'app non legge bene li rilegge Claude. Se in Il tuo bar c'è la partita IVA, l'app segnala le fatture intestate a qualcun altro. Dal fornitore successivo in poi l'app ricorda gli abbinamenti confermati e Claude non serve più. Questi controlli non tolgono foto al bar.\n**Riordina con Claude** (Magazzino → Acquistati): Claude propone doppioni da unire (acquisti, lotti e ricette passano all'articolo che resta, l'altro va in archivio), nomi da sistemare, tipo, unità (solo per articoli senza lotti né ricette), confezione, conservazione e allergeni che mancano; si toglie la spunta a quello che non si vuole e si applica.\n\n## Articoli\nMagazzino → Nuovo articolo (o la fotocamera accanto, che parte dalla foto dell'etichetta). Si scrivono nome, tipo (materia prima, rivendita, imballaggio), **Una confezione contiene** (quanto e in che unità: kg, g, litri, ml o pezzi; il magazzino conta in kg, litri o pezzi), allergeni, tracce, conservazione, scorta minima, fornitore abituale. Creando l'articolo si possono scrivere le **Confezioni comprate**: con «Crea e continua» si apre l'acquisto già compilato. Con la foto dell'etichetta Claude compila nome, confezione, ingredienti, allergeni, tracce e conservazione; poi si controlla e si salva.\n\n## Magazzino, scarichi, scadenze\nLe giacenze si calcolano dai lotti: entrano con gli acquisti, escono con le produzioni, le vendite al Banco e gli scarichi. Uno scarico (+ → Scarico, o dal lotto) è una vendita, uno scarto o un uso interno; dal singolo lotto anche una rettifica d'inventario. I lotti scaduti si smaltiscono da Oggi; le operazioni veloci si annullano dall'avviso in basso. I giorni di preavviso delle scadenze si scelgono in Impostazioni → Il tuo bar.\n\n## Prezzi\nAcquisti → Prezzi: lo storico del prezzo al kg, al litro o al pezzo di ogni articolo, con grafico e confronto fra fornitori, i rincari e i cali del periodo e quanto è cambiato il costo delle schede. La soglia dei rincari si sceglie in Impostazioni → Il tuo bar.\n\n## Cercare\nLa lente in alto (sul computer anche il tasto /): si sceglie cosa cercare (lotti prodotti, lotti acquistati, documenti, articoli, schede, fornitori) e il periodo; si cerca per parole, data (21/11) o mese (agosto), anche senza scrivere niente.\n\n## Modificare, eliminare, archiviare\nOgni riga degli elenchi ha **⋮** a sinistra (sulle schede in alto a destra): Modifica, Archivia, Duplica, Elimina. Sul telefono si trascina la riga a sinistra per Modifica ed Elimina; sul computer c'è il tasto destro. Quello che deve restare nello storico non si elimina: un articolo usato in una scheda o con merce già usata, una scheda con lotti prodotti, un documento con lotti usati, un fornitore con documenti. Articoli e schede si possono **archiviare**: spariscono dagli elenchi e restano nello storico. Un articolo con acquisti solo suoi e merce non toccata si elimina insieme a quegli acquisti.\n\n## Assistente\nSe l'assistente è nel piano del bar, si apre dal fumetto in alto o dal +. Gli si chiede a parole quello che si farebbe nell'app: cercare (fatture di agosto, cosa scade, quanta farina c'è), registrare (produzioni, acquisti anche con articoli nuovi, scarichi, rettifiche di giacenza), cambiare (articoli, schede tecniche, lotti, documenti, fornitori, dati del bar), archiviare, unire doppioni, il registro HACCP (temperature, pulizie, giorni di chiusura), aprire una scheda o una sezione, scaricare un PDF. Vede anche le **fatture arrivate dalla posta** e non ancora importate («sono arrivate le fatture?»): le importa con il riepilogo, una per una o tutte insieme, e apre quelle da abbinare a mano. Dei documenti sa quando sono entrati nell'app («le fatture registrate oggi»): la data di un documento è quella della fattura. Per ogni modifica prepara un **riepilogo**: si applica con **Conferma** (o dicendo «sì»), si lascia con **Lascia stare** (o «no»), e dopo si torna indietro con **Annulla**. «Apri il modulo» lo porta nel modulo, da completare a mano. Più cose chieste insieme si confermano insieme. Se nel frattempo i dati cambiano, il riepilogo si aggiorna e si conferma di nuovo. **Eliminare per sempre** si conferma solo con il tasto rosso, mai a voce. Non tocca servizio, collegamenti, dispositivi, posta, sincronizzazione e backup. La voce che risponde a mani libere si sceglie in Impostazioni → Voce dell’assistente (o toccando la voce in cima alla chat): quella del telefono, oppure una voce neurale (Serena, Paola, Aurora, Leonardo, Giorgio, Riccardo) che si scarica una volta sul dispositivo e poi funziona anche senza rete; «Prova» la fa sentire, «Togli» libera lo spazio, e c’è la velocità.\n**A mani libere**: un tocco sul microfono e l'assistente ascolta, risponde a voce e riascolta; «sì» conferma, «basta» (o «Fine») chiude. Toccando il microfono mentre ascolta si manda subito, mentre parla lo si interrompe.\nSenza l'assistente nel piano c'è la **chat Aiuto** (Impostazioni → Aiuto): risponde su come si usa l'app, senza vedere i dati del bar.\n\n## Registro HACCP\nIl registro di autocontrollo (temperature e pulizie) si importa o si ricopia in Impostazioni → Registro HACCP. Ogni giorno si conferma con un tocco: la scheda si compila con i valori soliti, con nome e ora di chi conferma; le non conformità si segnano come NC con una nota. Il mese si scarica in PDF.\n\n## Impostazioni e dati\n- **Il tuo bar**: nome, indirizzo, partita IVA (compaiono in alto e sui PDF), vendite al Banco o solo scadenze, giorni di avviso, soglia dei rincari, IVA.\n- **Dispositivi del bar**: lo stesso bar su telefono, iPad, computer. Sul dispositivo che ha già il bar: «Mostra il QR» (se manca, fa prima collegare lo script del bar e accende la sincronizzazione). Sul dispositivo nuovo: dal benvenuto «Collega a un bar già avviato», oppure qui «Collega questo dispositivo» → «Inquadra il QR»: la fotocamera si apre dentro l'app (su iPhone e iPad non serve la fotocamera di sistema, che aprirebbe Safari invece dell'app sulla schermata Home). In alternativa «Con il link» e «Incolla il link». Sotto, lo stato della sincronizzazione e l'elenco dei dispositivi.\n- **Servizio e collegamenti**: l'attivazione del servizio (indirizzo e codice del bar, da chi ha installato Barista Flow) e lo script del bar per fatture dalla posta, notifiche e dispositivi.\n- **Dati e backup**: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi). Con lo script del bar telefono, computer e tablet hanno gli stessi dati (vedi Dispositivi del bar).\n- **Aspetto**: tema chiaro, scuro o automatico.\n- **Aiuto**: la chat (l'assistente, o la chat Aiuto se l'assistente non è nel piano), «Chiama l'assistenza» e «Scrivi a Barista Flow».\n\n## Servizio e abbonamento\nLettura delle etichette, controllo delle fatture, assistente e chat Aiuto passano dal servizio di chi ha installato Barista Flow, con un numero di foto e di richieste al mese; l'assistente c'è nei piani che lo comprendono. Se l'abbonamento è in scadenza compare un promemoria in Oggi; se è limitato si fermano lettura con Claude, assistente e fatture dalla posta; se è sospeso l'app va in sola lettura: si vede ed esporta tutto, ma non si registra niente di nuovo. Per pagamenti e problemi: Impostazioni → Aiuto → Chiama l'assistenza.\n";
 const assOn = () => claudeOn() && servCache()?.assistente === true;
 const aiutoOn = () => claudeOn() && !assOn() && servCache()?.aiuto === true;   // la chat Aiuto, dal ponte versione 11
 const assStrumenti = () => [...ASS_STRUMENTI, ...AZI_STRUMENTI];
@@ -7165,11 +7185,12 @@ function assCorpo() {
   const pochi = AS.rimaste != null && AS.rimaste <= 10 ? `<p class="hint">${AS.rimaste ? `Ti ${AS.rimaste === 1 ? `resta una ${cosa[0]}` : `restano ${AS.rimaste} ${cosa[1]}`} questo mese.` : `Le ${cosa[1]} di questo mese sono finite.`}</p>` : '';
   if (!AS.vista.length) return ass ? `<div class="ass-intro"><p>Chiedimi dei dati del bar, o dimmi cosa registrare, cambiare o eliminare: preparo il riepilogo e confermi tu. Tocca il microfono per parlarmi a mani libere.</p>
     <div class="ass-sugg">${(postaCoda().length ? ['Importa le fatture arrivate dalla posta', ...AS_SUGG.slice(0, 4)] : AS_SUGG).map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-    <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare. Ogni modifica la confermi tu, e si può annullare. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`
+    <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare. Ogni modifica la confermi tu, e si può annullare. Per parlare con una persona: Impostazioni → Aiuto.</p>
+    <p class="hint"><button type="button" class="lnk ass-vc" data-act="voce-apri">${IC.voce}<span>La voce che ti risponde: ${esc(voceRiassunto())}</span></button></p>${pochi}</div>`
     : `<div class="ass-intro"><p>Chiedimi come si usa Barista Flow: dove si trova una funzione, come si fa una cosa, passo per passo.</p>
     <div class="ass-sugg">${AIUTO_SUGG.map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare, e non vede i dati del bar. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`;
-  return `<div class="ass-top"><button type="button" class="lnk" data-act="ass-nuova" ${AS.busy ? 'disabled' : ''}>Nuova conversazione</button></div>
+  return `<div class="ass-top">${ass ? `<button type="button" class="lnk ass-vc" data-act="voce-apri">${IC.voce}<span>${esc(voceRiassunto())}</span></button>` : ''}<button type="button" class="lnk" data-act="ass-nuova" ${AS.busy ? 'disabled' : ''}>Nuova conversazione</button></div>
     <div class="ass-log" role="log" aria-live="polite">${AS.vista.map(assVoce).join('')}${AS.busy ? '<div class="ass-ai ass-busy" aria-label="Sto pensando"><span class="ass-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>' : ''}</div>${pochi}`;
 }
 function assVoce(v, n) {
@@ -8247,12 +8268,14 @@ function aziCarte(v, vi) {
    «no» lo lascia stare, «annulla» torna indietro, «basta» chiude. Eliminare per sempre resta un tocco sul tasto rosso.
    Toccando il microfono mentre ascolta si manda subito; mentre parla, la si interrompe. Se il telefono non lascia
    riascoltare da solo, si tocca il microfono a ogni turno. Dove il riconoscimento vocale non c'è, il microfono resta
-   la dettatura della tastiera. */
+   la dettatura della tastiera. La voce che legge è quella scelta in Impostazioni → Voce dell'assistente: una voce
+   neurale scaricata sul dispositivo (neurale.js) o, se non c'è o non parte, quella del telefono. */
 const VC = {on: false, rec: null, stato: '', zitti: 0, manuale: false, timer: 0, voce: undefined};
 const VC_TESTI = {ascolto: 'Ti ascolto…', penso: 'Ci penso…', parlo: 'Ti rispondo: tocca il microfono per interrompere', tocca: 'Tocca il microfono e parla'};
 const vcPuo = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition) && typeof window.speechSynthesis?.speak === 'function';
 
 function vcTocco() {   // il microfono dell'assistente
+  nvSveglia();   // l'audio della voce neurale si sveglia dentro un tocco
   if (!vcPuo()) { assMic(); return; }
   if (!VC.on) { vcAccendi(); return; }
   if (VC.stato === 'parlo') { vcZitto(); vcAscolta(true); return; }
@@ -8263,6 +8286,7 @@ function vcAccendi() {
   VC.on = true; VC.zitti = 0; VC.manuale = false;
   // su iPhone la voce si sblocca solo dentro un tocco: una frase vuota, subito
   try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch { /* senza voce */ }
+  const v = voceNeurale(); if (v) nvCarica(v).catch(() => {});   // la voce neurale si prepara mentre si parla
   vcAscolta(true);
 }
 function vcSpegni(msg) {
@@ -8270,10 +8294,11 @@ function vcSpegni(msg) {
   VC.on = false; clearInterval(VC.timer);
   const r = VC.rec; VC.rec = null; try { r?.abort(); } catch { /* già fermo */ }
   try { speechSynthesis.cancel(); } catch { /* senza voce */ }
+  nvZitto();
   VC.stato = ''; vcCampo(''); vcMostra();
   if (msg) toast(msg);
 }
-function vcZitto() { clearInterval(VC.timer); try { speechSynthesis.cancel(); } catch { /* senza voce */ } if (VC.stato === 'parlo') VC.stato = ''; }
+function vcZitto() { clearInterval(VC.timer); try { speechSynthesis.cancel(); } catch { /* senza voce */ } nvZitto(); if (VC.stato === 'parlo') VC.stato = ''; }
 
 function vcAscolta(daTocco) {
   if (!VC.on || AS.busy) return;
@@ -8306,30 +8331,63 @@ async function vcDetto(t) {
 /* dopo ogni risposta: si legge, poi si riascolta (o si aspetta il tocco) */
 function vcRisposta(testo) {
   if (!VC.on) return;
-  const t = vcPulito(testo);
+  const t = vcParlato(vcPulito(testo));
   if (t) vcDi(t, vcDopo); else vcDopo();
 }
 function vcDopo() { if (!VC.on) return; if (VC.manuale) vcTocca(); else vcAscolta(false); }
 function vcDi(t, poi) {
   let finito = false;
-  const fine = () => { if (finito) return; finito = true; clearInterval(VC.timer); if (VC.stato === 'parlo') VC.stato = ''; vcMostra(); poi?.(); };
+  const fine = () => { if (finito) return; finito = true; if (VC.stato === 'parlo') VC.stato = ''; vcMostra(); poi?.(); };
+  VC.stato = 'parlo'; vcMostra();
+  const nv = voceNeurale();
+  if (nv) { nvDi(nv, t, {vel: voceCfg().vel, fine, errore: resto => vcDiTelefono(resto, fine)}); return; }   // se non parte, il resto con la voce del telefono
+  vcDiTelefono(t, fine);
+}
+// la voce del telefono (anche fuori dalle mani libere: la prova della voce)
+function vcDiTelefono(t, fine = () => {}) {
+  let fatto = false, iv = 0;
+  const basta = () => { if (fatto) return; fatto = true; clearInterval(iv); fine(); };
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(t), v = vcVoce();
     u.lang = 'it-IT'; if (v) u.voice = v;
-    u.onend = fine; u.onerror = fine;
-    VC.stato = 'parlo'; vcMostra();
+    u.rate = voceCfg().vel;
+    u.onend = basta; u.onerror = basta;
     speechSynthesis.speak(u);
     // su alcuni telefoni la fine della lettura non arriva: si guarda ogni tanto se sta ancora parlando
     const t0 = Date.now(); let sentita = false;
     clearInterval(VC.timer);
-    VC.timer = setInterval(() => { if (speechSynthesis.speaking) sentita = true; else if (sentita || Date.now() - t0 > 3000) fine(); }, 400);
-  } catch { fine(); }
+    VC.timer = iv = setInterval(() => { if (speechSynthesis.speaking) sentita = true; else if (sentita || Date.now() - t0 > 3000) basta(); }, 400);
+  } catch { basta(); }
 }
 function vcVoce() {   // una voce italiana, se il telefono ne ha una
   if (VC.voce !== undefined && VC.voce) return VC.voce;
   try { const vs = speechSynthesis.getVoices().filter(v => /^it([-_]|$)/i.test(v.lang)); VC.voce = vs.find(v => v.localService) || vs[0] || null; } catch { VC.voce = null; }
   return VC.voce;
+}
+/* come si legge a voce: unità, euro, date e sigle a parole («2 kg» → «2 chili», «28/11/2026» → «28 novembre 2026») */
+const VC_MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const VC_UNITA = {kg: ['chilo', 'chili'], g: ['grammo', 'grammi'], gr: ['grammo', 'grammi'], l: ['litro', 'litri'], lt: ['litro', 'litri'], ml: ['millilitro', 'millilitri'], cl: ['centilitro', 'centilitri'], pz: ['pezzo', 'pezzi']};
+function vcParlato(s) {
+  const data = (d, m, y) => (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 ? `${+d === 1 ? 'primo' : +d} ${VC_MESI[+m - 1]}${y ? ' ' + y : ''}` : null);
+  const soldi = (n, c) => `${n.replace(/\./g, '')} euro${c && c !== '00' ? ' e ' + c : ''}`;
+  return String(s || '')
+    .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (x, y, m, d) => data(d, m, y) || x)
+    .replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g, (x, d, m, y) => data(d, m, y) || x)
+    .replace(/\b(\d{2})\/(\d{2})\b(?!\/)/g, (x, d, m) => data(d, m) || x)
+    .replace(/\b(\d{1,2})°(?=\s+[a-z])/g, (x, d) => (+d === 1 ? 'primo' : x))
+    .replace(/(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})\s?€/g, (x, n, c) => soldi(n, c)).replace(/€\s?(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?/g, (x, n, c) => soldi(n, c))
+    .replace(/(\d)\s?€/g, '$1 euro').replace(/€/g, ' euro').replace(/\bEUR\b/g, 'euro')
+    .replace(/\s?\/\s?(kg|l|lt|pz)\b/gi, (x, u) => ` al ${VC_UNITA[u.toLowerCase()][0]}`).replace(/\bal (kg|l|lt|pz)\b/gi, (x, u) => `al ${VC_UNITA[u.toLowerCase()][0]}`)
+    .replace(/(\d+(?:,\d+)?)\s?(kg|gr|g|lt|l|ml|cl|pz)\b\.?/gi, (x, n, u) => {
+      const [uno, tanti] = VC_UNITA[u.toLowerCase()];
+      if (n === '1') return `un ${uno}`;
+      if (/^\d+,5$/.test(n) && ['chilo', 'litro'].includes(uno)) { const i = n.slice(0, -2); return i === '0' ? `mezzo ${uno}` : `${i === '1' ? 'un ' + uno : i + ' ' + tanti} e mezzo`; }
+      return `${n} ${tanti}`;
+    })
+    .replace(/(\d)\s?°C\b/g, '$1 gradi').replace(/(^|[\s(])-(\d)/g, '$1meno $2').replace(/(\d)\s?%/g, '$1 per cento')
+    .replace(/\bn[r]?\.\s?(?=[\w\d])/gi, 'numero ').replace(/\bP\.\s?IVA\b/gi, 'partita IVA').replace(/\bDDT\b/g, 'di di ti').replace(/\bHACCP\b/g, 'acca a ci ci pi')
+    .replace(/\becc\./g, 'eccetera').replace(/\s?[×]\s?/g, ' per ').replace(/\s{2,}/g, ' ').trim();
 }
 /* il testo da leggere: senza segni di formattazione, a frasi; se è lungo, l'inizio e il resto sullo schermo */
 function vcPulito(t) {
@@ -8348,6 +8406,315 @@ function vcMostra() {
   if (s) { s.hidden = !VC.on; s.dataset.stato = VC.stato; const t = $('.t', s); if (t) t.textContent = VC_TESTI[VC.stato] || 'A mani libere'; }
   if (q && assOn()) q.placeholder = VC.on ? (VC.stato === 'ascolto' ? 'Ti ascolto…' : 'A mani libere') : 'Chiedi, scrivi o parla…';
 }
+
+/* ---------- le voci neurali dell'assistente: Piper, dentro il browser (come in PhisiArc) ----------
+   espeak-ng (in WebAssembly) trasforma il testo in fonemi, onnxruntime-web fa girare il modello della voce, il Web Audio
+   lo suona. Motore e voce si scaricano una volta sola, quando si sceglie la voce, e restano sul dispositivo nella cache
+   «barista-flow-voci» (il service worker non la tocca). Si legge una frase alla volta preparando intanto la successiva;
+   se la voce neurale non parte (rete, memoria, cache svuotata dal telefono) legge la voce del telefono. Ogni voce ha la
+   sua licenza: vedi NV_VOCI e il README. La scelta vale per questo dispositivo (bf-voce).
+   Solo per i test: window.__bfVoce = {base, finto: true} prende i file da base e usa un motore finto. */
+const NV_ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
+const NV_PHON = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/';
+const NV_RH = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/it/it_IT/', NV_KI = 'https://huggingface.co/kirys79/piper_italiano/resolve/main/';
+const NV_VOCI = [
+  {id: 'serena', nome: 'Serena', chi: 'donna', mb: 63, nota: 'italiano standard, senza accento', onnx: NV_RH + 'serena/medium/it_IT-serena-medium.onnx'},
+  {id: 'paola', nome: 'Paola', chi: 'donna', mb: 63, nota: 'prima versione', onnx: 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/it/it_IT/paola/medium/it_IT-paola-medium.onnx'},
+  {id: 'paola-nuova', nome: 'Paola, nuova versione', chi: 'donna', mb: 63, nota: 'riaddestrata nel 2026', onnx: NV_RH + 'paola/medium/it_IT-paola-medium.onnx'},
+  {id: 'aurora', nome: 'Aurora', chi: 'donna', mb: 63, nota: 'accento marcato', onnx: NV_KI + 'Aurora/it_IT-aurora-medium.onnx'},
+  {id: 'leonardo', nome: 'Leonardo', chi: 'uomo', mb: 63, nota: '', onnx: NV_KI + 'Leonardo/leonardo-epoch=2024-step=996300.onnx', cfg: NV_KI + 'Leonardo/leonardo-epoch=2024-step=996300.json'},
+  {id: 'giorgio', nome: 'Giorgio', chi: 'uomo', mb: 63, nota: 'sperimentale', onnx: NV_KI + 'Giorgio/giorgio-epoch=5028-step=1098436.onnx', cfg: NV_KI + 'Giorgio/giorgio-epoch=5028-step=1098436.json'},
+  {id: 'riccardo', nome: 'Riccardo', chi: 'uomo', mb: 28, nota: 'più leggera, meno naturale', onnx: NV_RH + 'riccardo/x_low/it_IT-riccardo-x_low.onnx'},
+];
+const NV_CREDITI = 'Voci di Piper (rhasspy/piper-voices): Serena (dati serena-synthetic-it di committa, CC BY 4.0), Paola (voce di Paola Persico, CC0), Riccardo (dati M-AILABS). Aurora, Leonardo e Giorgio: kirys79/piper_italiano (CC BY 4.0), da Multilingual LibriSpeech. Il testo diventa fonemi con espeak-ng (GPL-3.0); il modello gira con onnxruntime-web.';
+const NV = {cache: 'barista-flow-voci', pronte: new Set(), controllate: false, ort: null, phon: null, voce: null, carica: null, ac: null, gen: 0, suona: null, timer: 0, scarichi: new Map()};
+const nvTest = () => window.__bfVoce || null;
+const nvUrl = u => { const t = nvTest(); return t ? t.base + u.replace(/^https?:\/\/[^/]+\//, '').replace(/[^\w.=-]+/g, '_') : u; };
+const nvCfgUrl = v => v.cfg || v.onnx + '.json';
+const nvVoce = id => NV_VOCI.find(v => v.id === id) || null;
+
+/* --- la scelta: quale voce e a che velocità, su questo dispositivo --- */
+const VOCE_VEL = [[0.9, 'Calma'], [1, 'Normale'], [1.12, 'Svelta']];
+function voceCfg() {
+  let x = null; try { x = JSON.parse(lsGet('bf-voce') || 'null'); } catch { x = null; }
+  return {voce: nvVoce(x?.voce) ? x.voce : '', vel: VOCE_VEL.some(([v]) => v === +x?.vel) ? +x.vel : 1};
+}
+const voceSalva = p => lsSet('bf-voce', JSON.stringify({...voceCfg(), ...p}));
+// la voce neurale da usare adesso: scelta e scaricata (altrimenti si legge con la voce del telefono)
+const voceNeurale = () => { const c = voceCfg(); return c.voce && NV.pronte.has(c.voce) ? nvVoce(c.voce) : null; };
+
+/* --- la cache dei file grandi: si scaricano una volta, con l'avanzamento --- */
+async function nvScarica(url, avanza) {
+  url = nvUrl(url);
+  let cache = null;
+  try { cache = await caches.open(NV.cache); const c = await cache.match(url); if (c) return await c.arrayBuffer(); } catch { cache = null; }
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('scaricamento ' + r.status);
+  const tot = +(r.headers.get('Content-Length') || 0), lettore = r.body?.getReader?.();
+  let buf;
+  if (lettore) {
+    const parti = []; let preso = 0;
+    for (;;) { const {done, value} = await lettore.read(); if (done) break; parti.push(value); preso += value.length; avanza?.(preso, tot); }
+    const u8 = new Uint8Array(preso); let o = 0; for (const p of parti) { u8.set(p, o); o += p.length; }
+    buf = u8.buffer;
+  } else buf = await r.arrayBuffer();
+  try { await cache?.put(url, new Response(buf.slice(0), {headers: {'Content-Type': 'application/octet-stream'}})); } catch { /* spazio finito: la prossima volta si riscarica */ }
+  return buf;
+}
+async function nvInCache(url) { try { return !!(await (await caches.open(NV.cache)).match(nvUrl(url))); } catch { return false; } }
+// quali voci sono già sul dispositivo (all'avvio e quando si aprono le impostazioni della voce)
+async function nvControlla() {
+  const ok = await Promise.all(NV_VOCI.map(async v => (await nvInCache(v.onnx)) && (await nvInCache(nvCfgUrl(v)))));
+  NV.pronte = new Set(NV_VOCI.filter((v, i) => ok[i]).map(v => v.id));
+  NV.controllate = true;
+  return NV.pronte;
+}
+async function nvTogli(v) {
+  try { const c = await caches.open(NV.cache); await c.delete(nvUrl(v.onnx)); await c.delete(nvUrl(nvCfgUrl(v))); } catch { /* niente cache */ }
+  NV.pronte.delete(v.id);
+  if (NV.voce?.id === v.id) { try { NV.voce.sessione?.release?.(); } catch { /* già libera */ } NV.voce = null; }
+}
+
+/* --- i motori: onnxruntime-web ed espeak-ng (piper_phonemize), da jsDelivr --- */
+function nvScript(src, nome) {
+  return new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = src; s.async = true;
+    s.onload = () => (window[nome] ? ok(window[nome]) : ko(new Error(nome)));
+    s.onerror = () => { s.remove(); ko(new Error(nome)); };
+    document.head.append(s);
+  });
+}
+const nvOrt = () => window.ort ? Promise.resolve(window.ort) : (NV.ort ||= nvScript(NV_ORT + 'ort.wasm.min.js', 'ort').then(ort => {
+  ort.env.wasm.wasmPaths = NV_ORT; ort.env.wasm.numThreads = 1; return ort;
+}).catch(e => { NV.ort = null; throw e; }));
+const nvPhon = avanza => (NV.phon ||= Promise.all([
+  window.createPiperPhonemize ? Promise.resolve(window.createPiperPhonemize) : nvScript(NV_PHON + 'piper_phonemize.js', 'createPiperPhonemize'),
+  nvScarica(NV_PHON + 'piper_phonemize.wasm'), nvScarica(NV_PHON + 'piper_phonemize.data', avanza),   // i dati di espeak: circa 18 MB
+]).catch(e => { NV.phon = null; throw e; }));
+// i fonemi del testo, e gli id per il modello: con la mappa della voce, se ce l'ha (le voci addestrate con Piper 1.5
+// possono averne una loro), altrimenti quelli di espeak
+async function nvFonemi(testo, cfg) {
+  const [crea, wasm, data] = await nvPhon();
+  const out = await new Promise((ok, ko) => {
+    let fatto = false;
+    const t = setTimeout(() => { if (!fatto) ko(new Error('espeak non risponde')); }, 20000);
+    crea({wasmBinary: wasm, getPreloadedPackage: () => data, print: x => { try { fatto = true; clearTimeout(t); ok(JSON.parse(x)); } catch (e) { ko(e); } }, printErr: () => {}, locateFile: f => NV_PHON + f})
+      .then(m => { const rc = m.callMain(['-l', cfg.espeak?.voice || 'it', '--input', JSON.stringify([{text: testo}]), '--espeak_data', '/espeak-ng-data']); if (!fatto) { clearTimeout(t); ko(new Error('espeak ' + rc)); } })
+      .catch(e => { clearTimeout(t); ko(e); });
+  });
+  return nvIds(out, cfg);
+}
+function nvIds(out, cfg) {
+  const m = cfg.phoneme_id_map;
+  if (!m || !Array.isArray(out?.phonemes) || !out.phonemes.length) return out?.phoneme_ids || [];
+  const id = k => (Array.isArray(m[k]) ? m[k] : null), pad = id('_') || [];
+  const ids = [...(id('^') || []), ...pad];
+  for (const p of out.phonemes) { const x = id(p); if (x) ids.push(...x, ...pad); }
+  ids.push(...(id('$') || []));
+  return ids;
+}
+// la voce pronta per parlare: {id, cfg, sessione, ort}. avanza(preso, tot) segue lo scaricamento del modello
+async function nvCarica(v, avanza) {
+  if (NV.voce?.id === v.id) return NV.voce;
+  const g = NV.scarichi.get(v.id); if (g) { if (avanza) g.fns.add(avanza); return g.p; }
+  const fns = new Set(avanza ? [avanza] : []), x = {fns, ultimo: null};
+  const segui = (preso, tot) => { x.ultimo = [preso, tot]; for (const f of fns) f(preso, tot); };
+  try { navigator.storage?.persist?.().catch(() => {}); } catch { /* non c'è */ }
+  x.p = (async () => {
+    if (nvTest()?.finto) {   // nei test: si scaricano i file veri dal server di prova, il motore è finto
+      const [cfg] = await Promise.all([nvScarica(nvCfgUrl(v)), nvScarica(v.onnx, segui)]);
+      return {id: v.id, cfg: JSON.parse(new TextDecoder().decode(cfg)), finto: true};
+    }
+    const parti = {m: [0, 0], d: [0, 0]}, somma = () => segui(parti.m[0] + parti.d[0], parti.m[1] + parti.d[1]);   // il modello e, la prima volta, i dati di espeak
+    const [ort, cfgBuf, modello] = await Promise.all([nvOrt(), nvScarica(nvCfgUrl(v)), nvScarica(v.onnx, (a, b) => { parti.m = [a, b]; somma(); }), nvPhon((a, b) => { parti.d = [a, b]; somma(); })]);
+    const cfg = JSON.parse(new TextDecoder().decode(cfgBuf));
+    const sessione = await ort.InferenceSession.create(modello, {executionProviders: ['wasm']});
+    return {id: v.id, cfg, sessione, ort};
+  })();
+  NV.scarichi.set(v.id, x);
+  try {
+    const pronta = await x.p;
+    NV.pronte.add(v.id);
+    if (NV.voce && NV.voce.id !== pronta.id) { try { NV.voce.sessione?.release?.(); } catch { /* già libera */ } }
+    NV.voce = pronta;
+    return pronta;
+  } finally { if (NV.scarichi.get(v.id) === x) NV.scarichi.delete(v.id); }
+}
+// uno scaricamento in corso: chi riapre le impostazioni ne segue l'avanzamento
+const nvInCorso = id => { const x = NV.scarichi.get(id); return x ? {p: x.p, segui: f => { x.fns.add(f); if (x.ultimo) f(...x.ultimo); }} : null; };
+
+// testo → campioni audio
+async function nvSintesi(v, testo, vel = 1) {
+  const x = await nvCarica(v);
+  if (x.finto) { const t = nvTest(); (t.sintesi ||= []).push(testo); if (t.rompi) throw new Error('motore finto rotto'); return {pcm: new Float32Array(2205), sampleRate: 22050}; }
+  const ids = await nvFonemi(testo, x.cfg), inf = x.cfg.inference || {}, T = x.ort.Tensor;
+  if (!ids.length) return {pcm: new Float32Array(0), sampleRate: x.cfg.audio?.sample_rate || 22050};
+  const feeds = {
+    input: new T('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
+    input_lengths: new T('int64', BigInt64Array.from([BigInt(ids.length)]), [1]),
+    scales: new T('float32', Float32Array.from([inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / vel, inf.noise_w ?? 0.8]), [3]),
+  };
+  if (x.cfg.num_speakers > 1) feeds.sid = new T('int64', BigInt64Array.from([0n]), [1]);
+  const out = await x.sessione.run(feeds);
+  return {pcm: out.output.data, sampleRate: x.cfg.audio?.sample_rate || 22050};
+}
+
+/* --- suonare: il contesto audio si sveglia dentro un tocco (su iPhone l'audio parte solo così) --- */
+function nvSveglia() {
+  try { NV.ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (NV.ac.state === 'suspended') NV.ac.resume().catch(() => {}); } catch { NV.ac = null; }
+}
+async function nvSuona({pcm, sampleRate}) {
+  const t = nvTest();
+  if (t?.finto) {   // nei test: finisce da sola dopo un attimo, o quando la si ferma
+    let fine; const fatto = new Promise(ok => { fine = ok; }), tm = setTimeout(fine, t.ms ?? 60);
+    return {fatto, ferma: () => { clearTimeout(tm); (t.fermate = (t.fermate || 0) + 1); fine(); }};
+  }
+  nvSveglia();
+  const ctx = NV.ac;
+  if (!ctx) throw new Error('audio');
+  if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), sleep(800)]); } catch { /* resta sospeso */ } }
+  if (ctx.state !== 'running') throw new Error('audio sospeso');   // allora legge la voce del telefono
+  const buf = ctx.createBuffer(1, Math.max(1, pcm.length), sampleRate);
+  buf.copyToChannel(pcm instanceof Float32Array ? pcm : Float32Array.from(pcm), 0);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  // un compressore leggero: il volume resta uniforme, e al bar si sente meglio
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
+  const vol = ctx.createGain(); vol.gain.value = 1;
+  src.connect(comp).connect(vol).connect(ctx.destination);
+  let ferma;
+  const fatto = new Promise(ok => {
+    const tm = setTimeout(ok, pcm.length / sampleRate * 1000 + 1500);   // se la fine non arriva, si va avanti lo stesso
+    src.onended = () => { clearTimeout(tm); ok(); };
+    ferma = () => { clearTimeout(tm); try { src.stop(); } catch { /* già finita */ } ok(); };
+  });
+  src.start();
+  return {fatto, ferma};
+}
+
+/* --- leggere un testo a pezzi: mentre suona un pezzo si prepara il successivo, fra i due la pausa della
+   punteggiatura. fine() quando ha finito; errore(resto) se la voce non va, con il testo ancora da leggere --- */
+const NV_PAUSA = {'.': 420, '!': 420, '?': 480, '…': 480, ':': 300, ';': 260, ',': 160};
+function nvPezzi(s) {
+  const out = [];
+  for (let f of String(s || '').match(/[^.!?…]+(?:[.!?…]+|$)/g) || []) {
+    f = f.trim(); if (!/[\p{L}\d]/u.test(f)) continue;
+    const grezzi = f.length > 80 ? f.split(/(?<=[:;,])\s+/u) : [f], parti = [];   // le frasi lunghe alle virgole, senza pezzetti troppo corti
+    for (const r of grezzi) { if (parti.length && (parti[parti.length - 1].length < 28 || r.length < 18)) parti[parti.length - 1] += ' ' + r; else parti.push(r); }
+    for (const p of parti) if (/[\p{L}\d]/u.test(p)) out.push({t: p.trim(), pausa: NV_PAUSA[p.trim().slice(-1)] ?? 250});
+  }
+  return out;
+}
+async function nvDi(v, testo, {vel = 1, fine, errore} = {}) {
+  nvZitto();
+  const mio = NV.gen, pezzi = nvPezzi(testo);
+  if (!pezzi.length) { fine?.(); return; }
+  let i = 0;
+  try {
+    let prossimo = nvSintesi(v, pezzi[0].t, vel);
+    for (; i < pezzi.length; i++) {
+      const cur = await prossimo;
+      if (mio !== NV.gen) return;
+      prossimo = i + 1 < pezzi.length ? nvSintesi(v, pezzi[i + 1].t, vel) : null;
+      prossimo?.catch(() => {});   // se la si interrompe, il pezzo dopo non serve più
+      const s = await nvSuona(cur);
+      if (mio !== NV.gen) { s.ferma(); return; }
+      NV.suona = s;
+      await s.fatto;
+      NV.suona = null;
+      if (mio !== NV.gen) return;
+      if (i + 1 < pezzi.length) await new Promise(ok => { NV.timer = setTimeout(ok, pezzi[i].pausa); });
+      if (mio !== NV.gen) return;
+    }
+    fine?.();
+  } catch (e) {
+    if (mio !== NV.gen) return;
+    console.warn('voce neurale non disponibile:', e);
+    if (!NV.scarichi.has(v.id) && !(await nvInCache(v.onnx))) NV.pronte.delete(v.id);   // il telefono ha svuotato la cache: va riscaricata
+    if (mio !== NV.gen) return;
+    errore?.(pezzi.slice(i).map(p => p.t).join(' '));
+  }
+}
+function nvZitto() {
+  NV.gen++; clearTimeout(NV.timer);
+  if (NV.suona) { const s = NV.suona; NV.suona = null; s.ferma(); }
+}
+
+/* ---------- la scelta della voce: in Impostazioni → Voce dell'assistente, e dalla chat ---------- */
+const nvMb = n => `${NF.format(n)} MB`;
+const VOCE_PROVA = 'Ciao, sono {nome}. Ti leggo le risposte dell’assistente: per esempio, «Ho registrato 1,5 kg di biscotti al burro, lotto BIS-0112. Confermi?»';
+function voceRiga(v, c) {
+  const pronta = NV.pronte.has(v.id), usa = c.voce === v.id, g = nvInCorso(v.id);
+  const sub = [v.chi === 'uomo' ? 'voce maschile' : 'voce femminile', v.nota, nvMb(v.mb)].filter(Boolean).join(' · ');
+  const stato = g ? '<span class="nv-st" id="nv-s-' + v.id + '">Scarico…</span><progress id="nv-p-' + v.id + '" max="1" value="0"></progress>'
+    : pronta ? `<span class="nv-st">${usa ? 'In uso' : 'Scaricata'}</span>` : '<span class="nv-st">Da scaricare</span>';
+  const az = g ? '' : pronta
+    ? `<button type="button" class="btn sm" data-act="voce-prova" data-v="${v.id}">Prova</button>${usa ? '' : `<button type="button" class="btn sm pri" data-act="voce-usa" data-v="${v.id}">Usa</button>`}<button type="button" class="lnk" data-act="voce-togli" data-v="${v.id}">Togli</button>`
+    : `<button type="button" class="btn sm${c.voce === v.id ? ' pri' : ''}" data-act="voce-scarica" data-v="${v.id}">Scarica</button>`;
+  return `<div class="nv${usa ? ' on' : ''}" data-voce="${v.id}">${av(IC.voce, usa ? 'good' : 'tint')}<span class="m"><b>${esc(v.nome)}</b><span>${esc(sub)}</span>${stato}</span><span class="nv-az">${az}</span></div>`;
+}
+function voceCorpo() {
+  const c = voceCfg(), tel = !c.voce, ok = !!window.speechSynthesis;
+  return `<p class="muted">A mani libere l’assistente ti risponde a voce. Le voci neurali sono voci vere, ricreate da un modello che gira sul telefono: si scaricano una volta e poi funzionano anche senza rete, senza costi. Scegli quella che ti piace di più: si sente con «Prova».</p>
+    <div class="nv-list">
+      <div class="nv${tel ? ' on' : ''}" data-voce="">${av(IC.phone, tel ? 'good' : 'tint')}<span class="m"><b>Voce del telefono</b><span>Non scarica niente, ma spesso suona robotica</span><span class="nv-st">${tel ? 'In uso' : ok ? 'Sempre pronta' : 'Non c’è su questo dispositivo'}</span></span><span class="nv-az"><button type="button" class="btn sm" data-act="voce-prova" data-v="">Prova</button>${tel ? '' : '<button type="button" class="btn sm pri" data-act="voce-usa" data-v="">Usa</button>'}</span></div>
+      <p class="nv-gr">Voci femminili</p>${NV_VOCI.filter(v => v.chi === 'donna').map(v => voceRiga(v, c)).join('')}
+      <p class="nv-gr">Voci maschili</p>${NV_VOCI.filter(v => v.chi === 'uomo').map(v => voceRiga(v, c)).join('')}
+    </div>
+    <div class="fld" style="margin-top:14px"><span>Velocità</span><div class="seg seg-w" role="group" aria-label="Velocità della voce">${VOCE_VEL.map(([x, t]) => `<button type="button" data-act="voce-vel" data-v="${x}" aria-pressed="${c.vel === x}">${t}</button>`).join('')}</div></div>
+    <p class="hint">La prima voce scarica anche il motore che la fa parlare (circa 30 MB); ogni voce circa ${nvMb(63)}, Riccardo ${nvMb(28)}: meglio con il Wi-Fi. Ogni dispositivo ha le sue voci, e si tolgono con «Togli».</p>
+    <p class="hint nv-cred">${esc(NV_CREDITI)}</p>`;
+}
+const impVoce = () => `<div class="setgrp"><h2>Voce dell’assistente</h2><div class="card" id="voce-card">${voceCorpo()}</div></div>`;
+function sheetVoce() {
+  openSheet({title: 'Voce dell’assistente', live: true, tall: true, voce: true, body: voceCorpo});
+  if (!NV.controllate) nvControlla().then(voceRidisegna);
+}
+function voceRidisegna() {   // la scheda (in Impostazioni o nel foglio) com'è adesso
+  const card = $('#voce-card'); if (card) card.innerHTML = voceCorpo();
+  refreshSheets();
+}
+const voceRiassunto = () => { const c = voceCfg(), v = nvVoce(c.voce); return !v ? 'Voce del telefono' : NV.controllate && !NV.pronte.has(v.id) ? `${v.nome}: da scaricare` : v.nome; };
+
+// la frase di prova, con la voce scelta (id vuoto: quella del telefono)
+function voceProva(id) {
+  nvSveglia(); vcZitto();
+  const v = nvVoce(id), t = vcParlato(VOCE_PROVA.replace('{nome}', v ? v.nome.split(',')[0] : 'la voce del telefono'));
+  if (v && NV.pronte.has(v.id)) nvDi(v, t, {vel: voceCfg().vel, errore: resto => { vcDiTelefono(resto); toast(`${v.nome} non è partita: ho letto con la voce del telefono.`, true); }});
+  else vcDiTelefono(t);
+}
+async function voceScarica(id) {
+  const v = nvVoce(id); if (!v || nvInCorso(v.id)) return;
+  nvSveglia();
+  const segui = (preso, tot) => {
+    const p = $('#nv-p-' + v.id), s = $('#nv-s-' + v.id);
+    if (p && tot) p.value = preso / tot;
+    if (s) s.textContent = !tot ? 'Scarico…' : preso >= tot ? 'Preparo la voce…' : `Scarico… ${Math.round(preso / tot * 100)}%`;
+  };
+  const p = nvCarica(v, segui);
+  voceRidisegna();
+  try {
+    await p;
+    voceSalva({voce: v.id});
+    voceRidisegna(); voceProva(v.id);
+  } catch (e) {
+    console.warn(e);
+    voceRidisegna();
+    toast(navigator.onLine ? `${v.nome} non si è scaricata: riprova tra poco.` : 'Sei senza connessione: la voce si scarica con la rete.', true);
+  }
+}
+function voceUsa(id) {
+  const v = nvVoce(id);
+  if (v && !NV.pronte.has(v.id)) { voceScarica(v.id); return; }
+  voceSalva({voce: v ? v.id : ''}); voceRidisegna(); voceProva(v ? v.id : '');
+}
+async function voceTogli(id) {
+  const v = nvVoce(id); if (!v) return;
+  if (!(await ask(`Togli ${v.nome} da questo dispositivo? Libera ${nvMb(v.mb)}; la puoi scaricare di nuovo quando vuoi.`, 'Togli'))) return;
+  nvZitto(); await nvTogli(v);
+  if (voceCfg().voce === v.id) voceSalva({voce: ''});
+  voceRidisegna();
+}
+function voceVel(x) { voceSalva({vel: +x}); voceRidisegna(); voceProva(voceCfg().voce); }
 
 /* ---------- registro HACCP: l'autocontrollo di tutti i giorni ----------
    Le schede del registro di autocontrollo come quelle di carta che il consulente lascia al bar: le temperature al
@@ -9768,6 +10135,12 @@ const ACT = {
   'ass-invia': () => assInvia(),
   'ass-mic': () => assOn() ? vcTocco() : assMic(),   // l'assistente a mani libere; la chat Aiuto detta e basta
   'ass-voce-fine': () => vcSpegni(),
+  'voce-apri': () => sheetVoce(),
+  'voce-prova': b => voceProva(b.dataset.v),
+  'voce-usa': b => voceUsa(b.dataset.v),
+  'voce-scarica': b => voceScarica(b.dataset.v),
+  'voce-togli': b => voceTogli(b.dataset.v),
+  'voce-vel': b => voceVel(b.dataset.v),
   'ass-sugg': b => assChiedi(b.dataset.v),
   'ass-nuova': () => { if (AS.busy || AZI.lavora) return; Object.assign(AS, {msg: [], vista: [], prop: [], note: []}); assDipingi(); $('#ass-q')?.focus(); },
   'ass-riprova': b => { const v = b.dataset.v; if (AS.vista.at(-1)?.err) AS.vista.pop(); if (AS.vista.at(-1)?.tu === v) AS.vista.pop(); assChiedi(v); },
@@ -10204,6 +10577,7 @@ async function init() {
   subscribe();
   paint();
   if (S.mode === 'local' && ARCHIVIO.tipo !== 'errore') { postaBoot(); servBoot(); sincroBoot(); setTimeout(archivioProtetto, 1500); }
+  if (voceCfg().voce) nvControlla().then(() => bump()).catch(() => {});   // la voce neurale scelta è ancora sul dispositivo?
   if (collega) { let n = 0; const t = setInterval(() => { if (allLoaded() || ++n > 40) { clearInterval(t); collegaArrivo(collega); } }, 150); }
   // tocco su una notifica con l'app già aperta: il service worker dice quale pagina mostrare
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo === 'apri' && /^#[a-z-]*$/.test(e.data.hash || '')) location.hash = e.data.hash; });

@@ -506,7 +506,8 @@ button.row::after{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 0;bor
 .ass-intro .hint{margin:0}
 .ass-sugg{display:flex;flex-wrap:wrap;gap:8px}
 .ass-sugg .dchip{min-height:40px;font-size:14.5px;text-align:left}
-.ass-top{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+.ass-top{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin:-4px 0 10px}
+.ass-top .ass-vc{margin-right:auto}
 .ass-log{display:grid;gap:16px;padding-bottom:4px}
 .ass-tu{justify-self:end;max-width:86%;padding:10px 14px;border-radius:18px 18px 6px 18px;background:var(--pri);color:var(--onpri);font-size:16px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
 .ass-ai{display:grid;gap:10px;font-size:16px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
@@ -839,3 +840,20 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 .hc-mese{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:420px;margin:0 0 14px}
 .hc-mese b{font-size:18px;font-weight:650;letter-spacing:-.01em}
 .hc-acts{margin:0 0 16px}
+
+/* la voce dell'assistente: le voci da scaricare, provare e scegliere */
+.nv-list{display:grid;gap:8px;margin-top:12px}
+.nv-gr{margin:10px 0 0;font-size:13px;font-weight:650;color:var(--ink2)}
+.nv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:12px;border-radius:14px;background:var(--bg);box-shadow:var(--ring)}
+.nv.on{box-shadow:0 0 0 2px var(--good)}
+.nv .m{display:grid;gap:2px;min-width:0}
+.nv .m b{font-size:16px;font-weight:600}
+.nv .m>span{font-size:14px;color:var(--ink2)}
+.nv .nv-st{font-size:13px;font-weight:600;color:var(--ink2)}
+.nv.on .nv-st{color:var(--good)}
+.nv progress{width:100%;height:6px;accent-color:var(--good)}
+.nv-az{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.nv-az:empty{display:none}
+.nv-cred{font-size:12.5px;margin-top:8px}
+.ass-vc{display:inline-flex;align-items:center;gap:6px}
+.ass-vc svg{width:18px;height:18px}

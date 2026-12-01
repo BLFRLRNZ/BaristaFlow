@@ -10,7 +10,7 @@ const route = () => { const h = location.hash.slice(1).split('/')[0]; return VIE
 /* le sezioni delle Impostazioni: #impostazioni è l'indice, #impostazioni/servizio una sezione */
 const SEZ_SET = {
   bar: ['Il tuo bar', IC.shop], lotti: ['Codice dei lotti', IC.tag], haccp: ['Registro HACCP', IC.reg], dispositivi: ['Dispositivi del bar', IC.disp],
-  servizio: ['Servizio e collegamenti', IC.link], dati: ['Dati e backup', IC.db], aspetto: ['Aspetto', IC.tema]};
+  servizio: ['Servizio e collegamenti', IC.link], dati: ['Dati e backup', IC.db], voce: ['Voce dell’assistente', IC.voce], aspetto: ['Aspetto', IC.tema]};
 const setSez = () => { const m = /^#impostazioni\/([a-z]+)$/.exec(location.hash); return m && SEZ_SET[m[1]] ? m[1] : ''; };
 
 function renderChrome() {
@@ -535,15 +535,16 @@ function impRiassunto(k) {
     const n = COLS.reduce((t, x) => t + S.data[x].size, 0);
     return `${n ? `${NF.format(n)} ${n === 1 ? 'elemento' : 'elementi'} su questo dispositivo` : 'Archivio vuoto'}${sincroOn() ? ' · dispositivi del bar sincronizzati' : ''}`;
   }
+  if (k === 'voce') return voceRiassunto();
   if (k === 'aspetto') return `Tema ${(TEMI.find(t => t[0] === temaScelto()) || TEMI[0])[1].toLowerCase()}`;
   return '';
 }
-const SEZ_VISTE = {bar: impBar, lotti: impLotti, haccp: () => haccpSetCard(), dispositivi: () => impDispositivi(), servizio: impServizio, dati: impDati, aspetto: () => temaCard()};
+const SEZ_VISTE = {bar: impBar, lotti: impLotti, haccp: () => haccpSetCard(), dispositivi: () => impDispositivi(), servizio: impServizio, dati: impDati, voce: () => impVoce(), aspetto: () => temaCard()};
 function vImpostazioni() {
   const z = setSez();
   if (z) return `<section id="v-impostazioni" data-sez="${z}"><div class="ph"><div><a class="indietro" href="#impostazioni">${IC.left}<span>Impostazioni</span></a><h1>${SEZ_SET[z][0]}</h1></div></div>
     ${SEZ_VISTE[z]()}</section>`;
-  const righe = Object.entries(SEZ_SET).map(([k, [t, ic]]) => `<a class="row" href="#impostazioni/${k}" data-sez="${k}">${av(ic, k === 'servizio' && daAttivare() ? 'red' : 'tint')}<span class="m"><b>${t}</b><span>${esc(impRiassunto(k))}</span></span></a>`).join('');
+  const righe = Object.entries(SEZ_SET).filter(([k]) => k !== 'voce' || assOn() || voceCfg().voce).map(([k, [t, ic]]) => `<a class="row" href="#impostazioni/${k}" data-sez="${k}">${av(ic, k === 'servizio' && daAttivare() ? 'red' : 'tint')}<span class="m"><b>${t}</b><span>${esc(impRiassunto(k))}</span></span></a>`).join('');
   return `<section id="v-impostazioni"><div class="ph"><div><h1>Impostazioni</h1><p>${esc(impDove())}</p></div></div>
     ${attivaBox()}
     <nav class="list setidx" aria-label="Sezioni delle impostazioni">${righe}</nav>

@@ -4,12 +4,14 @@
    «no» lo lascia stare, «annulla» torna indietro, «basta» chiude. Eliminare per sempre resta un tocco sul tasto rosso.
    Toccando il microfono mentre ascolta si manda subito; mentre parla, la si interrompe. Se il telefono non lascia
    riascoltare da solo, si tocca il microfono a ogni turno. Dove il riconoscimento vocale non c'è, il microfono resta
-   la dettatura della tastiera. */
+   la dettatura della tastiera. La voce che legge è quella scelta in Impostazioni → Voce dell'assistente: una voce
+   neurale scaricata sul dispositivo (neurale.js) o, se non c'è o non parte, quella del telefono. */
 const VC = {on: false, rec: null, stato: '', zitti: 0, manuale: false, timer: 0, voce: undefined};
 const VC_TESTI = {ascolto: 'Ti ascolto…', penso: 'Ci penso…', parlo: 'Ti rispondo: tocca il microfono per interrompere', tocca: 'Tocca il microfono e parla'};
 const vcPuo = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition) && typeof window.speechSynthesis?.speak === 'function';
 
 function vcTocco() {   // il microfono dell'assistente
+  nvSveglia();   // l'audio della voce neurale si sveglia dentro un tocco
   if (!vcPuo()) { assMic(); return; }
   if (!VC.on) { vcAccendi(); return; }
   if (VC.stato === 'parlo') { vcZitto(); vcAscolta(true); return; }
@@ -20,6 +22,7 @@ function vcAccendi() {
   VC.on = true; VC.zitti = 0; VC.manuale = false;
   // su iPhone la voce si sblocca solo dentro un tocco: una frase vuota, subito
   try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch { /* senza voce */ }
+  const v = voceNeurale(); if (v) nvCarica(v).catch(() => {});   // la voce neurale si prepara mentre si parla
   vcAscolta(true);
 }
 function vcSpegni(msg) {
@@ -27,10 +30,11 @@ function vcSpegni(msg) {
   VC.on = false; clearInterval(VC.timer);
   const r = VC.rec; VC.rec = null; try { r?.abort(); } catch { /* già fermo */ }
   try { speechSynthesis.cancel(); } catch { /* senza voce */ }
+  nvZitto();
   VC.stato = ''; vcCampo(''); vcMostra();
   if (msg) toast(msg);
 }
-function vcZitto() { clearInterval(VC.timer); try { speechSynthesis.cancel(); } catch { /* senza voce */ } if (VC.stato === 'parlo') VC.stato = ''; }
+function vcZitto() { clearInterval(VC.timer); try { speechSynthesis.cancel(); } catch { /* senza voce */ } nvZitto(); if (VC.stato === 'parlo') VC.stato = ''; }
 
 function vcAscolta(daTocco) {
   if (!VC.on || AS.busy) return;
@@ -63,30 +67,63 @@ async function vcDetto(t) {
 /* dopo ogni risposta: si legge, poi si riascolta (o si aspetta il tocco) */
 function vcRisposta(testo) {
   if (!VC.on) return;
-  const t = vcPulito(testo);
+  const t = vcParlato(vcPulito(testo));
   if (t) vcDi(t, vcDopo); else vcDopo();
 }
 function vcDopo() { if (!VC.on) return; if (VC.manuale) vcTocca(); else vcAscolta(false); }
 function vcDi(t, poi) {
   let finito = false;
-  const fine = () => { if (finito) return; finito = true; clearInterval(VC.timer); if (VC.stato === 'parlo') VC.stato = ''; vcMostra(); poi?.(); };
+  const fine = () => { if (finito) return; finito = true; if (VC.stato === 'parlo') VC.stato = ''; vcMostra(); poi?.(); };
+  VC.stato = 'parlo'; vcMostra();
+  const nv = voceNeurale();
+  if (nv) { nvDi(nv, t, {vel: voceCfg().vel, fine, errore: resto => vcDiTelefono(resto, fine)}); return; }   // se non parte, il resto con la voce del telefono
+  vcDiTelefono(t, fine);
+}
+// la voce del telefono (anche fuori dalle mani libere: la prova della voce)
+function vcDiTelefono(t, fine = () => {}) {
+  let fatto = false, iv = 0;
+  const basta = () => { if (fatto) return; fatto = true; clearInterval(iv); fine(); };
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(t), v = vcVoce();
     u.lang = 'it-IT'; if (v) u.voice = v;
-    u.onend = fine; u.onerror = fine;
-    VC.stato = 'parlo'; vcMostra();
+    u.rate = voceCfg().vel;
+    u.onend = basta; u.onerror = basta;
     speechSynthesis.speak(u);
     // su alcuni telefoni la fine della lettura non arriva: si guarda ogni tanto se sta ancora parlando
     const t0 = Date.now(); let sentita = false;
     clearInterval(VC.timer);
-    VC.timer = setInterval(() => { if (speechSynthesis.speaking) sentita = true; else if (sentita || Date.now() - t0 > 3000) fine(); }, 400);
-  } catch { fine(); }
+    VC.timer = iv = setInterval(() => { if (speechSynthesis.speaking) sentita = true; else if (sentita || Date.now() - t0 > 3000) basta(); }, 400);
+  } catch { basta(); }
 }
 function vcVoce() {   // una voce italiana, se il telefono ne ha una
   if (VC.voce !== undefined && VC.voce) return VC.voce;
   try { const vs = speechSynthesis.getVoices().filter(v => /^it([-_]|$)/i.test(v.lang)); VC.voce = vs.find(v => v.localService) || vs[0] || null; } catch { VC.voce = null; }
   return VC.voce;
+}
+/* come si legge a voce: unità, euro, date e sigle a parole («2 kg» → «2 chili», «28/11/2026» → «28 novembre 2026») */
+const VC_MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const VC_UNITA = {kg: ['chilo', 'chili'], g: ['grammo', 'grammi'], gr: ['grammo', 'grammi'], l: ['litro', 'litri'], lt: ['litro', 'litri'], ml: ['millilitro', 'millilitri'], cl: ['centilitro', 'centilitri'], pz: ['pezzo', 'pezzi']};
+function vcParlato(s) {
+  const data = (d, m, y) => (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 ? `${+d === 1 ? 'primo' : +d} ${VC_MESI[+m - 1]}${y ? ' ' + y : ''}` : null);
+  const soldi = (n, c) => `${n.replace(/\./g, '')} euro${c && c !== '00' ? ' e ' + c : ''}`;
+  return String(s || '')
+    .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (x, y, m, d) => data(d, m, y) || x)
+    .replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g, (x, d, m, y) => data(d, m, y) || x)
+    .replace(/\b(\d{2})\/(\d{2})\b(?!\/)/g, (x, d, m) => data(d, m) || x)
+    .replace(/\b(\d{1,2})°(?=\s+[a-z])/g, (x, d) => (+d === 1 ? 'primo' : x))
+    .replace(/(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})\s?€/g, (x, n, c) => soldi(n, c)).replace(/€\s?(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?/g, (x, n, c) => soldi(n, c))
+    .replace(/(\d)\s?€/g, '$1 euro').replace(/€/g, ' euro').replace(/\bEUR\b/g, 'euro')
+    .replace(/\s?\/\s?(kg|l|lt|pz)\b/gi, (x, u) => ` al ${VC_UNITA[u.toLowerCase()][0]}`).replace(/\bal (kg|l|lt|pz)\b/gi, (x, u) => `al ${VC_UNITA[u.toLowerCase()][0]}`)
+    .replace(/(\d+(?:,\d+)?)\s?(kg|gr|g|lt|l|ml|cl|pz)\b\.?/gi, (x, n, u) => {
+      const [uno, tanti] = VC_UNITA[u.toLowerCase()];
+      if (n === '1') return `un ${uno}`;
+      if (/^\d+,5$/.test(n) && ['chilo', 'litro'].includes(uno)) { const i = n.slice(0, -2); return i === '0' ? `mezzo ${uno}` : `${i === '1' ? 'un ' + uno : i + ' ' + tanti} e mezzo`; }
+      return `${n} ${tanti}`;
+    })
+    .replace(/(\d)\s?°C\b/g, '$1 gradi').replace(/(^|[\s(])-(\d)/g, '$1meno $2').replace(/(\d)\s?%/g, '$1 per cento')
+    .replace(/\bn[r]?\.\s?(?=[\w\d])/gi, 'numero ').replace(/\bP\.\s?IVA\b/gi, 'partita IVA').replace(/\bDDT\b/g, 'di di ti').replace(/\bHACCP\b/g, 'acca a ci ci pi')
+    .replace(/\becc\./g, 'eccetera').replace(/\s?[×]\s?/g, ' per ').replace(/\s{2,}/g, ' ').trim();
 }
 /* il testo da leggere: senza segni di formattazione, a frasi; se è lungo, l'inizio e il resto sullo schermo */
 function vcPulito(t) {

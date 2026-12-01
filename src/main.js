@@ -206,6 +206,12 @@ const ACT = {
   'ass-invia': () => assInvia(),
   'ass-mic': () => assOn() ? vcTocco() : assMic(),   // l'assistente a mani libere; la chat Aiuto detta e basta
   'ass-voce-fine': () => vcSpegni(),
+  'voce-apri': () => sheetVoce(),
+  'voce-prova': b => voceProva(b.dataset.v),
+  'voce-usa': b => voceUsa(b.dataset.v),
+  'voce-scarica': b => voceScarica(b.dataset.v),
+  'voce-togli': b => voceTogli(b.dataset.v),
+  'voce-vel': b => voceVel(b.dataset.v),
   'ass-sugg': b => assChiedi(b.dataset.v),
   'ass-nuova': () => { if (AS.busy || AZI.lavora) return; Object.assign(AS, {msg: [], vista: [], prop: [], note: []}); assDipingi(); $('#ass-q')?.focus(); },
   'ass-riprova': b => { const v = b.dataset.v; if (AS.vista.at(-1)?.err) AS.vista.pop(); if (AS.vista.at(-1)?.tu === v) AS.vista.pop(); assChiedi(v); },
@@ -642,6 +648,7 @@ async function init() {
   subscribe();
   paint();
   if (S.mode === 'local' && ARCHIVIO.tipo !== 'errore') { postaBoot(); servBoot(); sincroBoot(); setTimeout(archivioProtetto, 1500); }
+  if (voceCfg().voce) nvControlla().then(() => bump()).catch(() => {});   // la voce neurale scelta è ancora sul dispositivo?
   if (collega) { let n = 0; const t = setInterval(() => { if (allLoaded() || ++n > 40) { clearInterval(t); collegaArrivo(collega); } }, 150); }
   // tocco su una notifica con l'app già aperta: il service worker dice quale pagina mostrare
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo === 'apri' && /^#[a-z-]*$/.test(e.data.hash || '')) location.hash = e.data.hash; });

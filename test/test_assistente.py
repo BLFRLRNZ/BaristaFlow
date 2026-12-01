@@ -1,10 +1,12 @@
 """L'assistente: dove si apre (in alto, nel +, in Aiuto) e quando no (ponte vecchio); la chat con i suggerimenti; le
 richieste al ponte (istruzioni con la data e la guida, strumenti, conversazione, domanda contata solo al primo giro); gli
 strumenti che girano nell'app e i risultati che tornano a Claude (fatture di agosto, lotti, giacenze, scadenze, prezzi,
-scheda); i moduli preparati e aperti compilati (produzione di 1,5 kg di biscotti in pezzi, acquisto con due righe e
-fornitore, scarico, articolo con confezione); nomi ambigui o sconosciuti; le righe vere sotto la risposta e «Vedi tutti»
-nella lente; errori (tetto, ponte vecchio, rete) con «Riprova»; troppi giri; Invio e Maiuscolo+Invio; «Nuova
-conversazione». Il ponte è finto, con lo stesso rinvio di script.google.com e gli stessi controlli sulla conversazione."""
+scheda); i riepiloghi da confermare (produzione di 1,5 kg di biscotti in pezzi, con «Apri il modulo» che apre il modulo
+compilato; acquisto con due righe e fornitore, scarico, articolo con confezione); nomi ambigui o sconosciuti; le righe
+vere sotto la risposta e «Vedi tutti» nella lente; errori (tetto, ponte vecchio, rete) con «Riprova»; troppi giri; Invio
+e Maiuscolo+Invio; «Nuova conversazione»; la dettatura dove il telefono non legge ad alta voce. Conferma, Annulla, a mani
+libere e la chat Aiuto stanno in test_assistente_azioni.py. Il ponte è finto, con lo stesso rinvio di script.google.com
+e gli stessi controlli sulla conversazione."""
 import functools, http.server, json, pathlib, re, socket, sys, threading, uuid
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
@@ -92,7 +94,8 @@ window.webkitSpeechRecognition = window.SpeechRecognition = class {
 };
 window.__mic.parla = (t, fin) => { const r = window.__mic.istanze.at(-1), res = [[{transcript: t}]]; res[0].isFinal = fin; r.onresult && r.onresult({results: res}); };
 window.__mic.fine = () => { const r = window.__mic.istanze.at(-1); r.onend && r.onend(); };
-window.__mic.errore = e => { const r = window.__mic.istanze.at(-1); r.onerror && r.onerror({error: e}); r.onend && r.onend(); };"""
+window.__mic.errore = e => { const r = window.__mic.istanze.at(-1); r.onerror && r.onerror({error: e}); r.onend && r.onend(); };
+Object.defineProperty(window, 'speechSynthesis', {configurable: true, value: undefined});"""
 MIC_NIENTE = "window.webkitSpeechRecognition = undefined; window.SpeechRecognition = undefined;"
 def newpage(br, w=390, h=844, touch=True, mic=MIC_FINTO):
     ctx = br.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, timezone_id="Europe/Rome", locale="it-IT", has_touch=touch)
@@ -134,26 +137,26 @@ with sync_playwright() as p:
     check(titolo(pg) == "Assistente" and pg.evaluate("document.activeElement.id") == "ass-q" and chat(pg).locator(".ass-sugg .dchip").count() == 5, "la chat si apre con i suggerimenti, pronta a scrivere")
     pg.screenshot(path=str(SHOTS / "assistente_vuoto.png"))
 
-    # 2. una produzione: «1,5 kg di biscotti» diventano pezzi, il modulo si apre compilato
+    # 2. una produzione: «1,5 kg di biscotti» diventano 94 pezzi; il riepilogo da confermare, e il modulo compilato a richiesta
     c = chiedi(pg, "Registrami una produzione di 1,5 kg di biscotti",
-               risposta(usa("prepara_produzione", scheda="biscotti", quantita=1.5, unita="kg")),
-               lambda b: risposta(testo("Ho preparato la produzione di Biscotti al burro: 94 pezzi. Controlla e salva.")))
+               risposta(usa("registra_produzione", scheda="biscotti", quantita=1.5, unita="kg")),
+               lambda b: risposta(testo("Registro 94 pezzi di Biscotti al burro. Confermi?")))
     b0, b1 = c[0], c[1]
     check(len(c) == 2 and b0["cosa"] == "assistente" and b0["codice"] == "BF-7KQ3-M9XT" and b0["domanda"] is True and b1["domanda"] is False, "due giri: solo il primo conta come domanda")
     nomi = [s["name"] for s in b0["strumenti"]]
-    check(nomi == ["cerca", "giacenze", "scadenze", "prezzi", "scheda", "prepara_produzione", "prepara_acquisto", "prepara_scarico", "prepara_articolo"] and all(s["input_schema"]["type"] == "object" for s in b0["strumenti"]), f"gli strumenti dell'app: {nomi}")
+    check(nomi[:7] == ["cerca", "giacenze", "scadenze", "prezzi", "scheda", "documento", "registro_haccp"] and "registra_produzione" in nomi and all(s["input_schema"]["type"] == "object" for s in b0["strumenti"]), f"gli strumenti dell'app: {nomi}")
     check("Oggi è martedì 24 novembre 2026 (2026-11-24)" in b0["sistema"] and "Il bar si chiama Bar di prova" in b0["sistema"] and "Guida dell'app" in b0["sistema"] and "Registrare una produzione" in b0["sistema"], "le istruzioni: oggi, il bar e la guida dell'app")
     check(b0["messaggi"] == [{"role": "user", "content": "Registrami una produzione di 1,5 kg di biscotti"}], "la domanda come l'ha scritta")
-    r = risultati(b1)
-    check(r == [{"pronto": True, "scheda": "Biscotti al burro", "quantita": 94, "unita": "pz", "data": "2026-11-24"}], f"a Claude: modulo pronto, 1,5 kg con il pezzo da 16 g sono 94 pezzi ({r})")
+    r = risultati(b1)[0]
+    check(r.get("pronto") is True and r["riepilogo"].startswith("Nuova produzione: Biscotti al burro · 94 pz, prodotti oggi"), f"a Claude: il riepilogo pronto, 1,5 kg con il pezzo da 16 g sono 94 pezzi ({r})")
     pg.wait_for_timeout(300)
-    check(titolo(pg) == "Nuova produzione" and top(pg).locator("[data-k=ricettaId]").input_value() == "r-biscotti" and top(pg).locator("[data-k=qta]").input_value() == "94", f"il modulo «Nuova produzione» si apre compilato ({titolo(pg)})")
+    carta = chat(pg).locator(".ass-prop").last
+    check(titolo(pg) == "Assistente" and "94 pezzi" in ultima(pg) and "Nuova produzione: Biscotti al burro" in T(carta.inner_text()) and carta.locator("[data-act=ass-conferma]").count() == 1, "nella chat la risposta e il riepilogo con «Conferma»: nessun modulo si apre da solo")
+    carta.locator("[data-act=ass-prop-modulo]").click(); pg.wait_for_timeout(400)
+    check(titolo(pg) == "Nuova produzione" and top(pg).locator("[data-k=ricettaId]").input_value() == "r-biscotti" and top(pg).locator("[data-k=qta]").input_value() == "94", f"«Apri il modulo»: il modulo compilato ({titolo(pg)})")
     pg.screenshot(path=str(SHOTS / "assistente_modulo.png"))
     chiudi_moduli(pg)
-    check(titolo(pg) == "Assistente" and "94 pezzi" in ultima(pg) and chat(pg).locator(".ass-mod", has_text="Nuova produzione: Biscotti al burro").count() == 1, "nella chat la risposta e il modulo da riaprire")
-    chat(pg).locator(".ass-mod .btn").last.click(); pg.wait_for_timeout(400)
-    check(titolo(pg) == "Nuova produzione" and top(pg).locator("[data-k=qta]").input_value() == "94", "«Apri il modulo» lo riapre")
-    chiudi_moduli(pg)
+    check("Aperto nel modulo" in T(carta.inner_text()) and carta.locator("[data-act=ass-conferma]").count() == 0, "aperto nel modulo: il riepilogo non si conferma più (si salva dal modulo)")
 
     # 3. le fatture di agosto: lo strumento gira nell'app, le righe vere sotto la risposta
     c = chiedi(pg, "Quali fatture ho ricevuto ad agosto?",
@@ -197,44 +200,38 @@ with sync_playwright() as p:
     r = risultati(c[1])[0]
     check(r["nome"] == "Crema pasticcera" and r["semilavorato"] and r["ingredienti"] and "Latte" in r["allergeni"] and "Uova" in r["allergeni"], f"«crema» è la Crema pasticcera, non le tartellette: {r['nome']}, {r['allergeni']}")
 
-    # 6. nomi sconosciuti o ambigui: niente modulo, Claude riceve i nomi possibili
-    c = chiedi(pg, "Produzione di 10 cornetti", risposta(usa("prepara_produzione", scheda="cornetti", quantita=10)), risposta(testo("Non c'è una scheda dei cornetti.")))
+    # 6. nomi sconosciuti o ambigui: niente riepilogo, Claude riceve i nomi possibili
+    c = chiedi(pg, "Produzione di 10 cornetti", risposta(usa("registra_produzione", scheda="cornetti", quantita=10)), risposta(testo("Non c'è una scheda dei cornetti.")))
     r = risultati(c[1])[0]
-    check("errore" in r and titolo(pg) == "Assistente", f"scheda che non c'è: errore, nessun modulo ({r})")
-    c = chiedi(pg, "Burro", risposta(usa("prepara_scarico", cosa="b")), risposta(testo("Quale?")))
+    check("errore" in r and chat(pg).locator(".ass-ai").last.locator(".ass-prop").count() == 0, f"scheda che non c'è: errore, nessun riepilogo ({r})")
+    c = chiedi(pg, "Burro", risposta(usa("registra_scarico", cosa="b", quantita=1)), risposta(testo("Quale?")))
     r = risultati(c[1])[0]
-    check("errore" in r and titolo(pg) == "Assistente", f"nome troppo vago: niente modulo ({r.get('errore')})")
-    c = chiedi(pg, "Produzione di biscotti", risposta(usa("prepara_produzione", scheda="biscotti", quantita=0)), risposta(testo("Quanti?")))
-    check("quantità" in risultati(c[1])[0]["errore"] and titolo(pg) == "Assistente", "quantità mancante: Claude la chiede")
+    check("errore" in r and r.get("candidati"), f"nome troppo vago: i nomi possibili ({r.get('errore')})")
+    c = chiedi(pg, "Produzione di biscotti", risposta(usa("registra_produzione", scheda="biscotti", quantita=0)), risposta(testo("Quanti?")))
+    check("quantità" in risultati(c[1])[0]["errore"], "quantità mancante: Claude la chiede")
 
     # 7. un acquisto con due righe e il fornitore; uno scarico; un articolo nuovo con la confezione
     c = chiedi(pg, "DDT della latteria: 10 litri di latte e 2 kg di burro, 18 euro il burro",
-               risposta(usa("prepara_acquisto", fornitore="latteria", tipo="ddt", numero="460", righe=[{"articolo": "latte", "quantita": 10, "unita": "l"}, {"articolo": "burro", "quantita": 2, "unita": "kg", "importo": 18}])),
-               risposta(testo("Il DDT è pronto da controllare.")))
-    r = risultati(c[1])[0]
-    s = top(pg)
-    check(r == {"pronto": True, "fornitore": "Latteria Val Verde", "righe": 2} and titolo(pg) == "Registra acquisto" and s.locator("[data-k=fornitoreId]").input_value() == "f-latteria" and s.locator("[data-k=numero]").input_value() == "460"
-          and s.locator('[data-k="righe.0.articoloId"]').input_value() == "a-latte" and s.locator('[data-k="righe.0.qta"]').input_value() == "10" and s.locator('[data-k="righe.0.unita"]').input_value() == "l"
-          and s.locator('[data-k="righe.1.articoloId"]').input_value() == "a-burro" and s.locator('[data-k="righe.1.importo"]').input_value() == "18", f"l'acquisto si apre con fornitore, numero e le due righe ({r})")
-    check(s.locator("[data-act=seg][data-v=ddt][aria-pressed=true], [data-k=tipo][data-v=ddt][aria-pressed=true], .fseg [data-v=ddt][aria-pressed=true]").count() >= 1 or "ddt" in s.inner_html(), "tipo DDT")
-    chiudi_moduli(pg)
-    c = chiedi(pg, "Butta 2 confezioni di farina", risposta(usa("prepara_acquisto", righe=[{"articolo": "farina", "quantita": 2, "unita": "pz"}])), risposta(testo("Ok.")))
+               risposta(usa("registra_acquisto", fornitore="latteria", tipo="ddt", numero="460", righe=[{"articolo": "latte", "quantita": 10, "unita": "l"}, {"articolo": "burro", "quantita": 2, "unita": "kg", "importo": 18}])),
+               risposta(testo("Il DDT è pronto da confermare.")))
+    r = risultati(c[1])[0]; k = T(chat(pg).locator(".ass-prop").last.inner_text())
+    check(r.get("pronto") is True and "Acquisto: DDT n. 460 del 24/11/2026 · Latteria Val Verde" in k and "Latte intero fresco: 10 l" in k and "Burro: 2 kg, 18,00 €" in k and "Totale senza IVA: 18,00 €" in k,
+          f"l'acquisto: fornitore, numero e le due righe ({k[:200]})")
+    c = chiedi(pg, "Butta 2 confezioni di farina", risposta(usa("registra_acquisto", fornitore="molino", righe=[{"articolo": "farina", "quantita": 2, "unita": "pz"}])), risposta(testo("Ok.")))
     r = risultati(c[1])[0]
     check("errore" in r and "si compra in kg o g" in json.dumps(r, ensure_ascii=False), f"in pezzi un articolo senza confezione: lo dice ({r.get('righe')})")
-    chiudi_moduli(pg)
-    c = chiedi(pg, "Ho buttato 0,5 kg di burro scaduto", risposta(usa("prepara_scarico", cosa="burro", quantita=0.5, unita="kg", motivo="scarto")), risposta(testo("Scarico pronto.")))
-    check(titolo(pg) == "Scarico: Burro" and top(pg).locator("[data-k=qta]").input_value() == "0,5" and top(pg).locator("[data-act=fseg][data-k=tipo][data-v=scarto]").get_attribute("aria-pressed") == "true", f"lo scarico si apre con quantità e motivo ({titolo(pg)})")
-    chiudi_moduli(pg)
-    c = chiedi(pg, "Crea l'articolo pistacchi da 1 kg", risposta(usa("prepara_articolo", nome="pistacchi", confezione_quantita=1, confezione_unita="kg")), risposta(testo("Articolo pronto.")))
-    check(titolo(pg) == "Nuovo articolo" and top(pg).locator("[data-k=nome]").input_value() == "Pistacchi" and top(pg).locator("[data-k=confQta]").input_value() == "1" and top(pg).locator("[data-k=confUnita]").input_value() == "kg", "l'articolo si apre con nome e confezione")
-    chiudi_moduli(pg)
-    c = chiedi(pg, "Crea l'articolo burro", risposta(usa("prepara_articolo", nome="Burro")), risposta(testo("C'è già.")))
-    check("c’è già" in risultati(c[1])[0]["errore"] and titolo(pg) == "Assistente", "un articolo che c'è già non si ricrea")
+    c = chiedi(pg, "Ho buttato 0,5 kg di burro scaduto", risposta(usa("registra_scarico", cosa="burro", quantita=0.5, unita="kg", motivo="scarto")), risposta(testo("Scarico pronto.")))
+    check("Scarico: Burro" in T(chat(pg).locator(".ass-prop").last.inner_text()) and "Scartato: 500 g" in T(chat(pg).locator(".ass-prop").last.inner_text()), "lo scarico: quantità e motivo")
+    c = chiedi(pg, "Crea l'articolo pistacchi da 1 kg", risposta(usa("nuovo_articolo", nome="pistacchi", confezione_quantita=1, confezione_unita="kg")), risposta(testo("Articolo pronto.")))
+    k = T(chat(pg).locator(".ass-prop").last.inner_text())
+    check("Articolo nuovo: Pistacchi" in k and "Una confezione: 1 kg" in k, "l'articolo nuovo con nome e confezione")
+    c = chiedi(pg, "Crea l'articolo burro", risposta(usa("nuovo_articolo", nome="Burro")), risposta(testo("C'è già.")))
+    check("c’è già" in risultati(c[1])[0]["errore"], "un articolo che c'è già non si ricrea")
 
     # 8. errori: tetto, ponte vecchio, «Riprova» che rifà la domanda e la conversazione resta giusta
     n_vista = chat(pg).locator(".ass-tu").count()
     chiedi(pg, "E il latte?", {"ok": False, "errore": "tetto", "tetto": 100})
-    check("domande all’assistente di questo mese sono finite (100)" in ultima(pg) and chat(pg).locator("[data-act=ass-riprova]").count() == 1, "tetto del mese: lo dice, con «Riprova»")
+    check("richieste all’assistente di questo mese sono finite (100)" in ultima(pg) and chat(pg).locator("[data-act=ass-riprova]").count() == 1, "tetto del mese: lo dice, con «Riprova»")
     STATE["copione"] = [risposta(usa("giacenze", testo="latte")), risposta(testo("Hai del latte."))]; n = len(posts())
     chat(pg).locator("[data-act=ass-riprova]").click(); pg.wait_for_function("!document.querySelector('.ass-busy')", timeout=15000); pg.wait_for_timeout(300)
     c = posts()[n:]
@@ -244,8 +241,8 @@ with sync_playwright() as p:
 
     # 9. troppi giri: la domanda finisce, la conversazione resta valida per la prossima
     giro = lambda b: risposta(usa("giacenze", testo="zucchero"))
-    c = chiedi(pg, "Fammi un giro lungo", giro, giro, giro, giro, giro)
-    check(len(c) == 5 and titolo(pg) == "Assistente", "al quinto giro di strumenti l'app si ferma")
+    c = chiedi(pg, "Fammi un giro lungo", *[giro] * 8)
+    check(len(c) == 8 and titolo(pg) == "Assistente", "all'ottavo giro di strumenti l'app si ferma")
     c = chiedi(pg, "E adesso?", risposta(testo("Eccomi.")))
     last = c[0]["messaggi"][-1]
     check(c[0]["domanda"] is True and last["role"] == "user" and last["content"][-1] == {"type": "text", "text": "E adesso?"} and last["content"][0]["type"] == "tool_result" and "Eccomi." in ultima(pg), "la domanda dopo si aggiunge ai risultati rimasti: niente errori")
@@ -261,10 +258,10 @@ with sync_playwright() as p:
     check(c[0]["messaggi"] == [{"role": "user", "content": "Ciao"}], "e al ponte va solo la domanda nuova")
     STATE["copione"] = [risposta(testo("Un suggerimento."))]
     chat(pg).locator("[data-act=ass-nuova]").click(); pg.wait_for_timeout(200)
-    chat(pg).locator(".ass-sugg .dchip").nth(2).click(); pg.wait_for_function("!document.querySelector('.ass-busy')", timeout=15000); pg.wait_for_timeout(200)
+    chat(pg).locator(".ass-sugg .dchip").nth(3).click(); pg.wait_for_function("!document.querySelector('.ass-busy')", timeout=15000); pg.wait_for_timeout(200)
     check(T(chat(pg).locator(".ass-tu").last.inner_text()) == "Cosa scade questa settimana?", "un suggerimento si manda con un tocco")
 
-    # 11. il microfono: detta nel campo, si rilegge e si manda con ↑; un tocco ferma; gli errori si spiegano
+    # 11. il microfono, su un telefono che non legge ad alta voce: detta nel campo, si rilegge e si manda con ↑; un tocco ferma
     m, q = pg.locator("[data-act=ass-mic]"), pg.locator("#ass-q")
     check(m.is_visible() and m.get_attribute("aria-label") == "Detta" and m.bounding_box()["x"] < pg.locator("[data-act=ass-invia]").bounding_box()["x"], "accanto al campo c'è il microfono, prima di ↑")
     q.fill(""); m.click(); pg.wait_for_timeout(60)
@@ -274,7 +271,7 @@ with sync_playwright() as p:
     check(q.input_value() == "registra una", "mentre parli il testo compare nel campo")
     n = len(posts())
     pg.evaluate("window.__mic.parla('registra una produzione di biscotti', true)"); pg.evaluate("window.__mic.fine()"); pg.wait_for_timeout(60)
-    check(q.input_value() == "registra una produzione di biscotti" and m.get_attribute("aria-pressed") == "false" and q.get_attribute("placeholder") == "Chiedi o detta…" and len(posts()) == n, "finito: il testo resta nel campo da rileggere, non parte da solo")
+    check(q.input_value() == "registra una produzione di biscotti" and m.get_attribute("aria-pressed") == "false" and q.get_attribute("placeholder") == "Chiedi, scrivi o parla…" and len(posts()) == n, "finito: il testo resta nel campo da rileggere, non parte da solo")
     m.click(); pg.wait_for_timeout(30); pg.evaluate("window.__mic.parla('da 2 kg', true)"); pg.evaluate("window.__mic.fine()"); pg.wait_for_timeout(30)
     check(q.input_value() == "registra una produzione di biscotti da 2 kg", "una seconda dettatura si aggiunge al testo")
     m.click(); pg.wait_for_timeout(30); m.click(); pg.wait_for_timeout(60)

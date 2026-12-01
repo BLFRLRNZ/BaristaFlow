@@ -40,6 +40,11 @@ La lente in alto (sul computer anche il tasto /): si sceglie cosa cercare (lotti
 ## Modificare, eliminare, archiviare
 Ogni riga degli elenchi ha **⋮** a sinistra (sulle schede in alto a destra): Modifica, Archivia, Duplica, Elimina. Sul telefono si trascina la riga a sinistra per Modifica ed Elimina; sul computer c'è il tasto destro. Quello che deve restare nello storico non si elimina: un articolo usato in una scheda o con merce già usata, una scheda con lotti prodotti, un documento con lotti usati, un fornitore con documenti. Articoli e schede si possono **archiviare**: spariscono dagli elenchi e restano nello storico. Un articolo con acquisti solo suoi e merce non toccata si elimina insieme a quegli acquisti.
 
+## Assistente
+Se l'assistente è nel piano del bar, si apre dal fumetto in alto o dal +. Gli si chiede a parole quello che si farebbe nell'app: cercare (fatture di agosto, cosa scade, quanta farina c'è), registrare (produzioni, acquisti anche con articoli nuovi, scarichi, rettifiche di giacenza), cambiare (articoli, schede tecniche, lotti, documenti, fornitori, dati del bar), archiviare, unire doppioni, il registro HACCP (temperature, pulizie, giorni di chiusura), aprire una scheda o una sezione, scaricare un PDF. Per ogni modifica prepara un **riepilogo**: si applica con **Conferma** (o dicendo «sì»), si lascia con **Lascia stare** (o «no»), e dopo si torna indietro con **Annulla**. «Apri il modulo» lo porta nel modulo, da completare a mano. Più cose chieste insieme si confermano insieme. Se nel frattempo i dati cambiano, il riepilogo si aggiorna e si conferma di nuovo. **Eliminare per sempre** si conferma solo con il tasto rosso, mai a voce. Non tocca servizio, collegamenti, dispositivi, posta, sincronizzazione e backup.
+**A mani libere**: un tocco sul microfono e l'assistente ascolta, risponde a voce e riascolta; «sì» conferma, «basta» (o «Fine») chiude. Toccando il microfono mentre ascolta si manda subito, mentre parla lo si interrompe.
+Senza l'assistente nel piano c'è la **chat Aiuto** (Impostazioni → Aiuto): risponde su come si usa l'app, senza vedere i dati del bar.
+
 ## Registro HACCP
 Il registro di autocontrollo (temperature e pulizie) si importa o si ricopia in Impostazioni → Registro HACCP. Ogni giorno si conferma con un tocco: la scheda si compila con i valori soliti, con nome e ora di chi conferma; le non conformità si segnano come NC con una nota. Il mese si scarica in PDF.
 
@@ -49,7 +54,7 @@ Il registro di autocontrollo (temperature e pulizie) si importa o si ricopia in 
 - **Servizio e collegamenti**: l'attivazione del servizio (indirizzo e codice del bar, da chi ha installato Barista Flow) e lo script del bar per fatture dalla posta, notifiche e dispositivi.
 - **Dati e backup**: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi). Con lo script del bar telefono, computer e tablet hanno gli stessi dati (vedi Dispositivi del bar).
 - **Aspetto**: tema chiaro, scuro o automatico.
-- **Aiuto**: «Chiama l'assistenza» e «Scrivi a Barista Flow».
+- **Aiuto**: la chat (l'assistente, o la chat Aiuto se l'assistente non è nel piano), «Chiama l'assistenza» e «Scrivi a Barista Flow».
 
 ## Servizio e abbonamento
-Lettura delle etichette e assistente passano dal servizio di chi ha installato Barista Flow, con un numero di foto e di domande al mese. Se l'abbonamento è in scadenza compare un promemoria in Oggi; se è limitato si fermano lettura con Claude, assistente e fatture dalla posta; se è sospeso l'app va in sola lettura: si vede ed esporta tutto, ma non si registra niente di nuovo. Per pagamenti e problemi: Impostazioni → Aiuto → Chiama l'assistenza.
+Lettura delle etichette, controllo delle fatture, assistente e chat Aiuto passano dal servizio di chi ha installato Barista Flow, con un numero di foto e di richieste al mese; l'assistente c'è nei piani che lo comprendono. Se l'abbonamento è in scadenza compare un promemoria in Oggi; se è limitato si fermano lettura con Claude, assistente e fatture dalla posta; se è sospeso l'app va in sola lettura: si vede ed esporta tutto, ma non si registra niente di nuovo. Per pagamenti e problemi: Impostazioni → Aiuto → Chiama l'assistenza.

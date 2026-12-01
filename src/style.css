@@ -527,6 +527,42 @@ button.row::after{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 0;bor
 @keyframes assAscolta{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 45%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
 @media (prefers-reduced-motion:reduce){.sh-foot .ass-in .btn.mic.on{animation:none}}
 @media (prefers-reduced-motion:reduce){.ass-dots i{animation:none;opacity:.6}}
+/* i riepiloghi dell'assistente: da confermare, fatti, annullati; eliminare per sempre è rosso */
+.ass-prop{display:grid;gap:10px;padding:14px 14px 12px;border-radius:16px;background:var(--surf);box-shadow:var(--ring)}
+.ass-prop-h{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:650;letter-spacing:.01em;color:var(--pri)}
+.ass-prop-h svg.i{width:16px;height:16px;stroke-width:2.4}
+.ass-prop-x{display:grid;gap:4px}
+.ass-prop-x b{font-size:16px;line-height:1.35;font-weight:650}
+.ass-prop-x ul{margin:2px 0 0;padding-left:20px;color:var(--ink2);font-size:15px;line-height:1.45}
+.ass-prop-x+.ass-prop-x{padding-top:10px;border-top:1px solid var(--line2)}
+.ass-prop .note{margin:6px 0 0;padding:9px 12px;font-size:14px;background:var(--ambbg);color:var(--amb);box-shadow:none}
+.ass-prop .err{margin:0;font-size:14.5px}
+.ass-prop-az{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:2px}
+.ass-prop-az .btn{min-height:42px}
+.ass-prop-az .btn svg.i{width:18px;height:18px}
+.ass-prop-az .lnk{margin-left:auto}
+.ass-prop.s-fatta .ass-prop-h{color:var(--good)}
+.ass-prop.s-errore .ass-prop-h{color:var(--red)}
+.ass-prop.s-scartata,.ass-prop.s-annullata,.ass-prop.s-modulo{box-shadow:inset 0 0 0 1px var(--line2);background:transparent}
+.ass-prop.s-scartata .ass-prop-h,.ass-prop.s-annullata .ass-prop-h,.ass-prop.s-modulo .ass-prop-h{color:var(--ink3)}
+.ass-prop.s-scartata .ass-prop-x,.ass-prop.s-annullata .ass-prop-x,.ass-prop.s-modulo .ass-prop-x{opacity:.62}
+.ass-prop.del.s-attesa,.ass-prop.del.s-errore{background:var(--redbg);box-shadow:none}
+.ass-prop.del.s-attesa .ass-prop-h,.ass-prop.del.s-errore .ass-prop-h{color:var(--red)}
+.ass-prop.del .btn.dan{background:var(--red);color:var(--surf)}
+.ass-prop.del .btn.dan:hover{background:color-mix(in srgb,var(--red) 88%,#000)}
+/* a mani libere: la riga di stato sopra il campo, con l'onda quando ascolta o parla */
+.sh-foot .ass-voce{flex:1 1 100%;display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:6px 6px 6px 14px;border-radius:999px;background:var(--pritint);color:var(--pri);font-size:14.5px;font-weight:600}
+.ass-voce[hidden]{display:none}
+.ass-voce .t{flex:1;min-width:0;color:var(--ink)}
+.ass-voce .btn{flex:none;min-height:34px}
+.ass-onda{display:inline-flex;align-items:center;gap:3px;height:18px}
+.ass-onda i{width:3px;height:6px;border-radius:2px;background:currentColor;opacity:.5}
+.ass-voce[data-stato=ascolto] .ass-onda i,.ass-voce[data-stato=parlo] .ass-onda i{animation:assOnda 1s ease-in-out infinite;opacity:1}
+.ass-voce[data-stato=ascolto]{color:var(--red)}
+.ass-onda i:nth-child(2){animation-delay:.12s}.ass-onda i:nth-child(3){animation-delay:.24s}.ass-onda i:nth-child(4){animation-delay:.36s}
+@keyframes assOnda{0%,100%{height:5px}50%{height:17px}}
+.sh-foot .ass-in .btn.mic.on:not(.vivo){animation:none;background:var(--pri);color:var(--onpri)}
+@media (prefers-reduced-motion:reduce){.ass-onda i{animation:none!important}}
 .sres h3{margin:18px 4px 8px;font-size:13px;color:var(--ink2);font-weight:550}
 .qrep{grid-column:1/-1;margin:2px 0 4px}
 .qrep h3{margin:8px 4px 8px;font-size:13.5px;font-weight:600;color:var(--ink2)}

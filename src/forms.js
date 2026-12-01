@@ -362,34 +362,41 @@ function formRicetta(id, fromId) {
     }});
 }
 
+/* gli ingredienti di una produzione con i lotti proposti: per ognuno quanto serve e, dai lotti non scaduti alla data di
+   produzione, prima quelli che scadono prima. La usano il modulo della produzione e l'assistente. */
+function prodAlloca(rg) {
+  let rem = rg.valid ? rg.needBase : 0;
+  for (const l of rg.lots) { const q = Math.min(l.res, Math.max(0, rem)); l.q = q > EPS ? fmtIn(q / rg.fct) : ''; rem = r6(rem - q); }
+}
+function prodRighe(r, qta, data) {
+  const k = qta / +r.resaQta, Dd = drv();
+  return (r.ingredienti || []).map(g => {
+    const it = itemOf(g.tipo, g.refId), base = baseOf(g.tipo, it), pz = +it?.pesoPz || 0;
+    const du = unitOk(g.unita) || base, fct = conv(1, du, base, pz), baseQ = it ? conv(+g.qta, g.unita, base, pz) : NaN;
+    const ok = !!it && baseQ > 0 && fct > 0, needBase = ok && k > 0 ? r6(baseQ * k) : NaN;
+    const all = (g.tipo === 'ric' ? Dd.ricLots : Dd.artLots).get(g.refId) || [];
+    const live = all.filter(l => l.res > EPS);
+    const avail = live.filter(l => !(l.scad && l.scad < data));
+    const rg = {tipo: g.tipo, refId: g.refId, nome: it?.nome || 'Ingrediente eliminato', base, du, fct, baseQ, ok, needBase, valid: ok && needBase > 0, expired: live.length - avail.length,
+      lots: avail.map(l => ({key: l.key, res: l.res, scad: l.scad, q: '', label: l.kind === 'prod' ? `Lotto ${l.p.lotto}` : `Lotto ${l.lottoF || 'senza codice'}`,
+        meta: l.kind === 'prod' ? `prodotto ${fmtDs(l.data)} · scad. ${fmtDs(l.scad)} · disponibili ${fmtQ(l.res, base)}` : `scad. ${fmtDs(l.scad)} · disponibili ${fmtQ(l.res, base)} · ${l.doc.tipo === 'inventario' ? 'inventario' : (TIPI[l.doc.tipo] || 'Doc.') + (l.doc.numero ? ' ' + l.doc.numero : '')}`}))};
+    prodAlloca(rg);
+    return rg;
+  });
+}
+
 /* produzione di un lotto con scelta dei lotti degli ingredienti (prima quelli che scadono prima) */
 function formProduzione(ricId, pre) {
   const recs = [...S.data.ricette.values()].filter(r => !r.archiviato).sort(byName);
   if (!recs.length) { toast('Prima crea una scheda tecnica.', true); return; }
   const st = {ricettaId: ricId && S.data.ricette.has(ricId) ? ricId : '', data: validIso(pre?.data) && pre.data <= today() ? pre.data : today(), qta: pre?.qta ? String(pre.qta) : '', scadenza: '', scadTouched: false, operatore: lsGet('bf-operatore') || '', note: '', forza: false, righe: []};
-  const alloc = rg => {
-    let rem = rg.valid ? rg.needBase : 0;
-    for (const l of rg.lots) { const q = Math.min(l.res, Math.max(0, rem)); l.q = q > EPS ? fmtIn(q / rg.fct) : ''; rem = r6(rem - q); }
-  };
+  const alloc = prodAlloca;
   const build = () => {
     const r = S.data.ricette.get(st.ricettaId); st.righe = [];
     if (!r) return;
     if (!String(st.qta).trim()) st.qta = fmtIn(+r.resaQta);
     if (!st.scadTouched && validIso(st.data)) st.scadenza = addDays(st.data, Math.max(0, Math.round(+r.shelfLife || 0)));
-    const k = pnum(st.qta) / +r.resaQta, Dd = drv();
-    st.righe = (r.ingredienti || []).map(g => {
-      const it = itemOf(g.tipo, g.refId), base = baseOf(g.tipo, it), pz = +it?.pesoPz || 0;
-      const du = unitOk(g.unita) || base, fct = conv(1, du, base, pz), baseQ = it ? conv(+g.qta, g.unita, base, pz) : NaN;
-      const ok = !!it && baseQ > 0 && fct > 0, needBase = ok && k > 0 ? r6(baseQ * k) : NaN;
-      const all = (g.tipo === 'ric' ? Dd.ricLots : Dd.artLots).get(g.refId) || [];
-      const live = all.filter(l => l.res > EPS);
-      const avail = live.filter(l => !(l.scad && l.scad < st.data));
-      const rg = {tipo: g.tipo, refId: g.refId, nome: it?.nome || 'Ingrediente eliminato', base, du, fct, baseQ, ok, needBase, valid: ok && needBase > 0, expired: live.length - avail.length,
-        lots: avail.map(l => ({key: l.key, res: l.res, scad: l.scad, q: '', label: l.kind === 'prod' ? `Lotto ${l.p.lotto}` : `Lotto ${l.lottoF || 'senza codice'}`,
-          meta: l.kind === 'prod' ? `prodotto ${fmtDs(l.data)} · scad. ${fmtDs(l.scad)} · disponibili ${fmtQ(l.res, base)}` : `scad. ${fmtDs(l.scad)} · disponibili ${fmtQ(l.res, base)} · ${l.doc.tipo === 'inventario' ? 'inventario' : (TIPI[l.doc.tipo] || 'Doc.') + (l.doc.numero ? ' ' + l.doc.numero : '')}`}))};
-      alloc(rg);
-      return rg;
-    });
+    st.righe = prodRighe(r, pnum(st.qta), st.data);
   };
   const rescale = o => {
     const r = S.data.ricette.get(st.ricettaId); if (!r) return;

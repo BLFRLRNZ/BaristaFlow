@@ -558,7 +558,8 @@ function aiutoBox() {
   const scrivi = a => `mailto:${a}?subject=${encodeURIComponent(`Barista Flow: aiuto${c.nome ? ' per ' + c.nome : ''}`)}&body=${encodeURIComponent(`\n\n—\n${c.nome ? 'Bar: ' + c.nome + '\n' : ''}${ver ? 'Versione dell’app: ' + ver : ''}`)}`;
   const riga = (href, ic, t, s) => href ? `<a class="row" href="${esc(href)}">${av(ic, 'tint')}<span class="m"><b>${t}</b><span>${esc(s)}</span></span></a>` : `<div class="row">${av(ic, 'tint')}<span class="m"><b>${t}</b><span>${esc(s)}</span></span></div>`;
   const righe = [
-    assOn() ? `<button type="button" class="row" data-act="assistente">${av(IC.chat, 'tint')}<span class="m"><b>Chiedi all’assistente</b><span>Come si usa l’app, i dati del bar, una registrazione da preparare</span></span></button>` : '',
+    assOn() ? `<button type="button" class="row" data-act="assistente">${av(IC.chat, 'tint')}<span class="m"><b>Chiedi all’assistente</b><span>Come si usa l’app, i dati del bar; registra e modifica per te, con la tua conferma</span></span></button>`
+      : aiutoOn() ? `<button type="button" class="row" data-act="assistente">${av(IC.chat, 'tint')}<span class="m"><b>Chiedi come si usa l’app</b><span>La chat Aiuto risponde su Barista Flow, passo per passo</span></span></button>` : '',
     ct ? riga(tel ? `tel:${tel.replace(/[^\d+]/g, '')}` : '', IC.phone, tel ? 'Chiama l’assistenza' : 'Assistenza', (mail && ct.split(/\s*[·|;,]\s*/).filter(x => x && x !== mail).join(' · ')) || ct) : '',
     mail && mail.toLowerCase() !== BF_MAIL ? riga(scrivi(mail), IC.mail, 'Scrivi all’assistenza', mail) : '',
     riga(scrivi(BF_MAIL), IC.mail, 'Scrivi a Barista Flow', BF_MAIL),

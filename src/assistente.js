@@ -1,26 +1,48 @@
-/* ---------- l'assistente: chiedi, cerca, registra ----------
-   Una chat con Claude che passa dal ponte, come la lettura delle etichette (servizio attivo, un tetto di domande al
+/* ---------- l'assistente: chiedi, cerca, fai fare ----------
+   Una chat con Claude che passa dal ponte, come la lettura delle etichette (servizio attivo, un tetto di richieste al
    mese). Risponde su come si usa l'app, con la guida dell'app (src/guida.md), e sul lavoro del bar. I dati li legge
    con gli strumenti qui sotto, che girano sul telefono: Claude chiede, per esempio, «lotti prodotti dal 1° al 31
    agosto», l'app cerca nei suoi dati e gli manda solo quello che serve alla risposta; sotto la risposta si vedono
-   le righe vere, da toccare. Per registrare prepara il modulo compilato (produzione, acquisto, scarico, articolo):
-   la persona controlla e salva. L'assistente non scrive mai nei dati da solo. */
-const AS = {msg: [], vista: [], busy: false, moduli: [], rimaste: null};
-const AS_GIRI = 5;   // giri di strumenti per domanda, al massimo
+   le righe vere, da toccare. Per cambiare i dati usa gli strumenti di azioni.js: registrare, modificare, archiviare,
+   eliminare, il registro HACCP, i dati del bar. Ognuno prepara un riepilogo che la persona conferma con un tocco (o
+   dicendo «sì», a mani libere: voce.js) e poi può annullare. L'assistente non scrive mai nei dati da solo.
+   I bar che non hanno l'assistente nel piano hanno la chat Aiuto: risponde solo su come si usa l'app, senza strumenti. */
+const AS = {msg: [], vista: [], busy: false, rimaste: null, prop: [], note: [], modo: ''};
+const AS_GIRI = 8;   // giri di strumenti per richiesta, al massimo
 const GUIDA = /*GUIDA*/'';
 const assOn = () => claudeOn() && servCache()?.assistente === true;
+const aiutoOn = () => claudeOn() && !assOn() && servCache()?.aiuto === true;   // la chat Aiuto, dal ponte versione 11
+const assStrumenti = () => [...ASS_STRUMENTI, ...AZI_STRUMENTI];
+function assModo() {   // se cambia il piano, la conversazione riparte
+  const m = assOn() ? 'assistente' : 'aiuto';
+  if (AS.modo !== m) Object.assign(AS, {msg: [], vista: [], prop: [], note: [], rimaste: null, modo: m});
+}
 
 /* --- le istruzioni dell'app: oggi, il bar, come usare gli strumenti, la guida --- */
 function assSistema() {
-  const c = cfg(), t = today(), d = parseIso(t);
+  const c = cfg(), t = today(), d = parseIso(t), h = hcfg();
   const giorno = d.toLocaleDateString('it-IT', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
-  return `Oggi è ${giorno} (${t}).${c.nome ? ` Il bar si chiama ${c.nome}.` : ''} ${vendite() ? 'Le vendite si scaricano al Banco.' : 'Le vendite non si scaricano: dei prodotti fatti si seguono solo le scadenze.'}
+  const reg = h && hcOn() ? ` Il registro HACCP è attivo${h.persone.length ? ` (persone: ${h.persone.join(', ')})` : ''}.` : ' Il registro HACCP non è impostato.';
+  return `Oggi è ${giorno} (${t}).${c.nome ? ` Il bar si chiama ${c.nome}.` : ''} ${vendite() ? 'Le vendite si scaricano al Banco.' : 'Le vendite non si scaricano: dei prodotti fatti si seguono solo le scadenze.'}${reg}${S.ro ? ' Ora l’app è in sola lettura: si può guardare, non cambiare.' : ''}
 Come lavori dentro l'app:
-- Per i dati del bar usa gli strumenti. Nelle date scrivi AAAA-MM-GG; un mese intero va dal primo all'ultimo giorno; «la settimana scorsa», «quest'anno» e simili calcolali da oggi.
-- Sotto la tua risposta l'app mostra le righe trovate dagli strumenti, che si possono toccare: tu riassumi (quanti sono, i totali, cosa spicca) senza ricopiarle tutte.
-- Per registrare usa gli strumenti prepara_…: l'app apre il modulo compilato; poi di' in una frase che il modulo è pronto da controllare e salvare. Se un nome è ambiguo o manca qualcosa che serve (per esempio la quantità), chiedilo prima.
+- Per i dati del bar usa gli strumenti di lettura. Nelle date scrivi AAAA-MM-GG; un mese intero va dal primo all'ultimo giorno; «la settimana scorsa», «quest'anno» e simili calcolali da oggi.
+- Sotto la tua risposta l'app mostra le righe trovate, che si possono toccare: tu riassumi (quanti sono, i totali, cosa spicca) senza ricopiarle tutte.
+- Per cambiare i dati usa gli strumenti che preparano un riepilogo (registra_…, nuovo_…, modifica_…, rettifica_giacenza, archivia, unisci_articoli, elimina, haccp_…, modifica_bar). L'app lo mostra con «Conferma»: la persona lo applica con un tocco o dicendo «sì», e dopo può annullarlo. Quando il riepilogo è pronto di' in una frase cosa farai e chiedi «Confermi?». Non dire mai che è già fatto.
+- Più cose nella stessa richiesta: chiama più strumenti nella stessa risposta, si confermano insieme. Un articolo che ancora non c'è, dentro un acquisto: nella sua riga con nuovo_articolo. Se una cosa dipende da un'altra che non è ancora confermata, prepara la prima e la seconda dopo la conferma.
+- Se un nome è ambiguo o manca qualcosa che serve (la quantità, chi ha fatto le pulizie), chiedilo prima. Se uno strumento risponde con un errore, spiegalo con parole semplici o chiedi quello che manca.
+- Eliminare per sempre solo se la persona lo chiede, con lo strumento elimina: si conferma soltanto con il tasto rosso «Elimina per sempre», non a voce, e va detto. Se si può archiviare, proponi prima l'archivio.
+- Non puoi attivare il servizio, collegare dispositivi, impostare lo script della posta, la sincronizzazione, i backup e il codice dei lotti: spiega dove si fa (Impostazioni).
+- Le righe che cominciano con [App] sono note dell'app (cosa è stato confermato, annullato o lasciato stare), non parole della persona.
+- Le risposte a volte si ascoltano: frasi brevi, niente tabelle né simboli, niente titoli; elenchi solo se servono.
 - Unità: kg, g, l, ml, pz. Importi e prezzi sono in euro senza IVA.
-- Rispondi breve, senza titoli; elenchi solo se servono.
+
+Guida dell'app:
+${GUIDA}`;
+}
+/* la chat Aiuto: la data e la guida; le regole (solo l'app, niente dati) le mette il ponte */
+function aiutoSistema() {
+  const d = parseIso(today());
+  return `Oggi è ${d.toLocaleDateString('it-IT', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'})}. Rispondi breve, senza titoli; elenchi solo per i passaggi.
 
 Guida dell'app:
 ${GUIDA}`;
@@ -47,16 +69,10 @@ const ASS_STRUMENTI = [
     input_schema: {type: 'object', properties: {articolo: {type: 'string'}, dal: AS_DATA, al: AS_DATA}, required: ['articolo']}},
   {name: 'scheda', description: 'I dettagli di una scheda tecnica: resa, durata, ingredienti con le quantità, allergeni, tracce, costo e prezzo di vendita.',
     input_schema: {type: 'object', properties: {nome: {type: 'string'}}, required: ['nome']}},
-  {name: 'prepara_produzione', description: 'Prepara il modulo «Nuova produzione» con scheda, quantità e data. La persona controlla e salva.',
-    input_schema: {type: 'object', properties: {scheda: {type: 'string'}, quantita: {type: 'number'}, unita: AS_U, data: AS_DATA}, required: ['scheda', 'quantita']}},
-  {name: 'prepara_acquisto', description: 'Prepara il modulo «Registra acquisto» con fornitore, tipo, numero, data e righe. Una riga in pezzi di un articolo che si compra a peso o a volume vale come numero di confezioni. La persona controlla e salva.',
-    input_schema: {type: 'object', properties: {fornitore: {type: 'string'}, tipo: {type: 'string', enum: ['fattura', 'ddt', 'scontrino']}, numero: {type: 'string'}, data: AS_DATA,
-      righe: {type: 'array', items: {type: 'object', properties: {articolo: {type: 'string'}, quantita: {type: 'number'}, unita: AS_U, importo: {type: 'number', description: 'Euro senza IVA della riga'}, lotto: {type: 'string'}, scadenza: AS_DATA}, required: ['articolo', 'quantita']}}},
-      required: ['righe']}},
-  {name: 'prepara_scarico', description: 'Prepara il modulo di scarico (vendita, scarto o uso interno) di un articolo o di un prodotto. La persona controlla e salva.',
-    input_schema: {type: 'object', properties: {cosa: {type: 'string', description: 'Nome dell’articolo o del prodotto'}, quantita: {type: 'number'}, unita: AS_U, motivo: {type: 'string', enum: ['vendita', 'scarto', 'uso']}}, required: ['cosa']}},
-  {name: 'prepara_articolo', description: 'Prepara il modulo «Nuovo articolo» con nome, tipo e confezione. La persona completa e salva.',
-    input_schema: {type: 'object', properties: {nome: {type: 'string'}, tipo: {type: 'string', enum: ['materia', 'rivendita', 'imballaggio']}, confezione_quantita: {type: 'number'}, confezione_unita: {type: 'string', enum: ['kg', 'g', 'l', 'ml', 'pz']}}, required: ['nome']}},
+  {name: 'documento', description: 'Un documento d’acquisto per intero: intestazione e righe con articolo, quantità, importo, lotto, scadenza e quanto è già stato usato. Si riconosce da numero, fornitore e data.',
+    input_schema: {type: 'object', properties: {documento: {type: 'string', description: 'Numero del documento'}, fornitore: {type: 'string'}, data: AS_DATA}}},
+  {name: 'registro_haccp', description: 'Il registro HACCP di un mese (questo, se non c’è): voci, persone e, giorno per giorno, temperature e pulizie confermate (da chi e a che ora), non conformità, giorni chiusi e quelli che mancano.',
+    input_schema: {type: 'object', properties: {mese: {type: 'string', description: 'AAAA-MM'}}}},
 ];
 
 /* --- un nome detto a voce → la cosa giusta: uguale, poi che comincia così, poi con tutte le parole; se sono più
@@ -83,7 +99,8 @@ function assRec(k, x) {
   if (k === 'acq') return {articolo: lotName(x), lotto_fornitore: x.lottoF || null, documento: docName(x.doc), fornitore: fornName(x.doc.fornitoreId) || null, data: x.data, quantita: qNum(x.qta), giacenza: qNum(x.res), unita: lotUnit(x), scadenza: x.scad || null, stato: st(x).t};
   if (k === 'doc') return {documento: docName(x), tipo: TIPI[x.tipo] || x.tipo, data: x.data || null, fornitore: fornName(x.fornitoreId) || null, righe: (x.righe || []).length, totale_senza_iva: r6(docTot(x)),
     articoli: [...new Set((x.righe || []).map(r => S.data.articoli.get(r.articoloId)?.nome).filter(Boolean))].slice(0, 8), solo_storico_prezzi: x.soloPrezzi || undefined};
-  if (k === 'art') { const s = artStock(x.id); return {nome: x.nome, tipo: CAT[x.categoria] || CAT.materia, giacenza: s.usable, unita: unitOk(x.unita), scaduto: s.expired || undefined, prossima_scadenza: s.next || undefined, confezione: confTesto(x.confezione) || undefined, fornitore_abituale: fornName(x.fornitoreId) || undefined, archiviato: x.archiviato || undefined}; }
+  if (k === 'art') { const s = artStock(x.id); return {nome: x.nome, tipo: CAT[x.categoria] || CAT.materia, giacenza: s.usable, unita: unitOk(x.unita), scaduto: s.expired || undefined, prossima_scadenza: s.next || undefined, confezione: confTesto(x.confezione) || undefined, fornitore_abituale: fornName(x.fornitoreId) || undefined,
+    scorta_minima: +x.scortaMin || undefined, allergeni: (x.allergeni || []).length ? x.allergeni.map(k => ALGN[k]) : undefined, conservazione: CONS[x.conservazione] || undefined, prezzo_vendita: +x.prezzoVendita || undefined, archiviato: x.archiviato || undefined}; }
   if (k === 'ric') return {nome: x.nome, sigla: x.sigla || autoSigla(x.nome), categoria: x.categoria || null, semilavorato: x.semilavorato || undefined, resa: `${fmtIn(+x.resaQta)} ${unitOk(x.resaUnita) || 'pz'}`, archiviata: x.archiviato || undefined};
   const mine = [...S.data.documenti.values()].filter(d => d.fornitoreId === x.id);
   return {nome: x.nome, documenti: mine.length, ultimo_documento: mine.map(d => d.data).sort().pop() || null, totale_senza_iva: r6(mine.reduce((t, d) => t + docTot(d), 0)), telefono: x.telefono || undefined, email: x.email || undefined};
@@ -140,57 +157,19 @@ const ASS_FARE = {
       allergeni: algSort([...recAllergensOf(r, [r.id])]).map(k => ALGN[k]), tracce: algSort([...recTracceOf(r, [r.id])]).map(k => ALGN[k]),
       costo_per_unita: rq > 0 && !c.miss.length ? r6(c.tot / rq) : null, prezzo_vendita: +r.prezzoVendita > 0 ? +r.prezzoVendita : null, archiviata: r.archiviato || undefined}, righe: {lista: [['ric', r.id]]}};
   },
-  prepara_produzione: i => {
-    const t = assTrova([...S.data.ricette.values()].filter(r => !r.archiviato), i.scheda); if (!t.x) return assNo(t, 'schede');
-    const r = t.x, u = unitOk(r.resaUnita) || 'pz', q = +i.quantita;
-    if (!(q > 0)) return {dati: {errore: 'Manca la quantità: chiedila.'}};
-    let qb = conv(q, U[i.unita] ? i.unita : u, u, +r.pesoPz || 0);
-    if (!(qb > 0)) return {dati: {errore: `«${r.nome}» si produce in ${u === 'pz' ? 'pezzi' : u}${u === 'pz' ? ' e la scheda non ha il peso di un pezzo' : ''}: chiedi la quantità in ${u === 'pz' ? 'pezzi' : u}.`}};
-    if (u === 'pz') qb = Math.max(1, Math.round(qb));
-    const data = isoOk(i.data) && i.data <= today() ? i.data : today();
-    return {dati: {pronto: true, scheda: r.nome, quantita: r6(qb), unita: u, data}, modulo: {t: 'produzione', ricId: r.id, qta: fmtIn(r6(qb)), data, desc: `Nuova produzione: ${r.nome}, ${fmtQ(r6(qb), u)}`}};
+  documento: i => {
+    let d; try { d = aziDoc(i); } catch (e) { if (e?.dati) return e; throw e; }
+    const Dd = drv();
+    return {dati: {documento: docName(d), tipo: TIPI[d.tipo] || d.tipo, numero: d.numero || null, data: d.data || null, fornitore: fornName(d.fornitoreId) || null, fattura_collegata: d.fatturaRif || undefined, solo_storico_prezzi: d.soloPrezzi || undefined, note: d.note || undefined,
+      righe: (d.righe || []).map(r => { const a = S.data.articoli.get(r.articoloId), l = Dd.acq.get(`${d.id}:${r.id}`), usato = l ? r6(l.usedQ - l.movQ) : 0; return {articolo: a?.nome || 'articolo eliminato', quantita: qNum(r.qta), unita: unitOk(a?.unita) || 'kg', importo: r.importo ?? null, lotto: r.lotto || null, scadenza: r.scadenza || null, gia_usato: usato > EPS ? usato : undefined}; }),
+      totale_senza_iva: r6(docTot(d))}, righe: {lista: [['doc', d.id]]}};
   },
-  prepara_acquisto: i => {
-    const ft = i.fornitore ? assTrova([...S.data.fornitori.values()], i.fornitore) : null;
-    if (ft && !ft.x) return {dati: {errore: ft.no === 'ambiguo' ? 'Più fornitori con questo nome: chiedi quale.' : 'Fornitore non trovato: chiedi il nome giusto, oppure prepara il modulo senza fornitore.', candidati: ft.candidati || []}};
-    const arts = [...S.data.articoli.values()].filter(a => !a.archiviato), righe = [], problemi = [];
-    for (const g of (Array.isArray(i.righe) ? i.righe : []).slice(0, 30)) {
-      const t = assTrova(arts, g.articolo);
-      if (!t.x) { problemi.push({articolo: String(g.articolo || ''), problema: t.no === 'ambiguo' ? 'più articoli con questo nome' : 'articolo non trovato: si crea con prepara_articolo', candidati: t.candidati || []}); continue; }
-      const a = t.x, base = unitOk(a.unita) || 'kg', ok = buyUnits(base);
-      let q = +g.quantita, u = U[g.unita] ? g.unita : base;
-      if (!(q > 0)) { problemi.push({articolo: a.nome, problema: 'manca la quantità'}); continue; }
-      if (!ok.includes(u)) {   // «2 confezioni» di un articolo a peso: con la sua confezione
-        const c = a.confezione, x = u === 'pz' && +c?.qta > 0 ? conv(q * +c.qta, c.unita, base) : NaN;
-        if (!(x > 0)) { problemi.push({articolo: a.nome, problema: `si compra in ${ok.join(' o ')}`}); continue; }
-        q = r6(x); u = base;
-      }
-      righe.push({articoloId: a.id, qta: fmtIn(r6(q)), unita: u, importo: +g.importo >= 0 && g.importo !== '' && g.importo != null ? fmtIn(r6(+g.importo)) : '', lotto: String(g.lotto || '').slice(0, 60), scadenza: isoOk(g.scadenza)});
-    }
-    if (problemi.length) return {dati: {errore: 'Alcune righe non vanno: chiedi o correggi prima di preparare il modulo.', righe: problemi}};
-    if (!righe.length) return {dati: {errore: 'Nessuna riga: chiedi cosa è arrivato.'}};
-    const tipo = TIPI[i.tipo] && i.tipo !== 'inventario' ? i.tipo : '', f = ft?.x;
-    return {dati: {pronto: true, fornitore: f?.nome || null, righe: righe.length},
-      modulo: {t: 'acquisto', pre: {fornitoreId: f?.id || '', tipo, numero: String(i.numero || '').slice(0, 40), data: isoOk(i.data), righe}, desc: `Acquisto${f ? ' da ' + f.nome : ''}: ${righe.length === 1 ? '1 riga' : righe.length + ' righe'}`}};
-  },
-  prepara_scarico: i => {
-    const xs = [...[...S.data.articoli.values()].filter(a => !a.archiviato).map(it => ({tipo: 'art', it, nome: it.nome})), ...[...S.data.ricette.values()].filter(r => !r.archiviato).map(it => ({tipo: 'ric', it, nome: it.nome}))];
-    const t = assTrova(xs, i.cosa); if (!t.x) return assNo(t, 'cose');
-    const {tipo, it} = t.x, base = baseOf(tipo, it);
-    let q = '';
-    if (+i.quantita > 0) { const x = conv(+i.quantita, U[i.unita] ? i.unita : base, base, +it.pesoPz || 0); if (!(x > 0)) return {dati: {errore: `«${it.nome}» si scarica in ${base}: chiedi la quantità in ${base}.`}}; q = fmtIn(r6(x)); }
-    const motivo = ['vendita', 'scarto', 'uso'].includes(i.motivo) ? i.motivo : '';
-    return {dati: {pronto: true, cosa: it.nome, quantita: q ? r6(pnum(q)) : null, unita: base, motivo: motivo || null},
-      modulo: {t: 'scarico', mov: {item: true, tipo, id: it.id, qta: q, motivo}, desc: `Scarico: ${it.nome}${q ? ', ' + fmtQ(pnum(q), base) : ''}`}};
-  },
-  prepara_articolo: i => {
-    const nome = String(i.nome || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-    if (!nome) return {dati: {errore: 'Manca il nome: chiedilo.'}};
-    const gia = [...S.data.articoli.values()].find(a => norm(a.nome).trim() === norm(nome));
-    if (gia) return {dati: {errore: `«${gia.nome}» c’è già${gia.archiviato ? ', archiviato' : ''}.`}};
-    const c = +i.confezione_quantita > 0 ? confComoda(+i.confezione_quantita, i.confezione_unita) : null;
-    const pre = {nome: nome[0].toUpperCase() + nome.slice(1), categoria: CAT[i.tipo] ? i.tipo : 'materia', ...(c ? {confQta: fmtIn(c.qta), confUnita: c.unita, unita: confBase(c.unita)} : {})};
-    return {dati: {pronto: true, nome: pre.nome}, modulo: {t: 'articolo', pre, desc: `Nuovo articolo: ${pre.nome}`}};
+  registro_haccp: i => {
+    const c = hcfg(); if (!c) return {dati: {errore: 'Il registro HACCP non è impostato: si imposta in Impostazioni → Registro HACCP.'}};
+    const t = today(), mese = /^\d{4}-\d{2}$/.test(i.mese || '') ? i.mese : t.slice(0, 7);
+    const giro = (x, tot) => x ? `${x.chi} alle ${hcOra(x.t)}${hcNnc(x) ? `, ${hcNnc(x)} NC: ${Object.values(x.nc).join('; ')}` : ''}` : tot ? 'mancano' : undefined;
+    const giorni = hcGiorni(mese).filter(d => d <= t && (!c.dal || d >= c.dal)).map(d => { const x = hcRec(d); return x?.chiuso ? {data: d, chiuso: true} : {data: d, temperature: giro(x?.temp, c.temperature.length), pulizie: giro(x?.pul, c.pulizie.length)}; });
+    return {dati: {mese, attivo: hcOn(), temperature: c.temperature.map(x => `${hcNome(x)} (${hcLimTxt(x)}, di solito ${hcDeg(x.solito)}${x.spento ? ', spento' : ''})`), pulizie: c.pulizie.map(hcNome), persone: c.persone, giorni}};
   },
 };
 
@@ -202,49 +181,99 @@ function assStoria() {
   while (da < m.length - 1 && JSON.stringify(m.slice(da)).length > 150000) { da++; while (da < m.length - 1 && !domanda(m[da])) da++; }
   return m.slice(da);
 }
+/* sì, no, annulla: con un riepilogo in attesa (o appena fatto) li fa l'app, senza chiedere a Claude */
+const AS_SI = /^(si|conferma|confermo|confermato|ok|okay|va bene|vai|procedi|fallo|fai pure|d'accordo|esatto|certo|perfetto)$/;
+const AS_NO = /^(no|no grazie|lascia stare|lascia perdere|annulla|niente|non confermare|aspetta)$/;
+const AS_ANNULLA = /^(annulla|annullalo|annullala|annulla tutto|annulla l'ultima( cosa)?|torna indietro)$/;
+function assComando(testo) {
+  const t = norm(testo).replace(/[’`]/g, "'").replace(/[.!?,;\s]+$/g, '').replace(/\s+/g, ' ').trim(), p = aziInAttesa();
+  if (p && AS_SI.test(t)) return async () => {
+    if (!p.norm.length) return 'Per eliminarlo per sempre tocca il tasto rosso.';
+    const r = await aziConferma(p.vi);
+    return r === 'fatto' ? 'Fatto.' : r === 'cambiata' ? 'Nel frattempo i dati sono cambiati: controlla il riepilogo e conferma di nuovo.' : 'Non è riuscito: guarda il riepilogo.';
+  };
+  if (p && AS_NO.test(t)) return async () => { aziLascia(p.vi); return 'Va bene, lascio stare.'; };
+  const vi = !p && AS_ANNULLA.test(t) ? aziUltimaFatta() : -1;
+  if (vi >= 0) return async () => (await aziAnnulla(vi)) ? 'Annullato: i dati sono tornati com’erano.' : 'Non si può annullare: correggi a mano.';
+  return null;
+}
 async function assChiedi(testo) {
   testo = String(testo || '').trim().slice(0, 2000);
-  if (!testo || AS.busy) return;
-  if (!assOn()) { toast('L’assistente non è disponibile: serve il servizio attivo.', true); return; }
-  const c = claudeCfg(), prima = AS.msg.length, ultimo = AS.msg[prima - 1];
+  if (!testo || AS.busy || AZI.lavora) { if (VC.on && !AS.busy) vcDopo(); return; }   // a mani libere non si resta in attesa
+  const aiuto = !assOn();
+  if (aiuto && !aiutoOn()) { toast('La chat non è disponibile: serve il servizio attivo.', true); return; }
+  assModo();
+  if (!aiuto) {
+    const cmd = assComando(testo);
+    if (cmd) {
+      AS.vista.push({tu: testo}); assDipingi(true);
+      const r = await cmd();
+      AS.vista.push({ai: r, righe: [], prop: [], azioni: []}); assDipingi(true); vcRisposta(r);
+      return;
+    }
+    const p = aziInAttesa(); if (p) aziLascia(p.vi);   // si parla d'altro: il riepilogo in attesa resta non confermato
+  }
+  const c = claudeCfg(), prima = AS.msg.length, ultimo = AS.msg[prima - 1], note = AS.note.splice(0);
+  const parole = note.length ? `[App] ${note.join('. ')}.\n\n${testo}` : testo;
   // dopo una domanda finita senza risposta (troppi giri) l'ultimo messaggio è della persona: la domanda nuova si aggiunge lì
-  if (ultimo?.role === 'user') ultimo.content = [...(typeof ultimo.content === 'string' ? [{type: 'text', text: ultimo.content}] : ultimo.content), {type: 'text', text: testo}];
-  else AS.msg.push({role: 'user', content: testo});
+  if (ultimo?.role === 'user') ultimo.content = [...(typeof ultimo.content === 'string' ? [{type: 'text', text: ultimo.content}] : ultimo.content), {type: 'text', text: parole}];
+  else AS.msg.push({role: 'user', content: parole});
   AS.vista.push({tu: testo}); AS.busy = true; assDipingi(true);
-  // una risposta per domanda: i testi dei giri uno dopo l'altro, poi le righe trovate e i moduli preparati
-  const moduli = [], voce = {ai: '', righe: [], moduli: []};
+  if (VC.on) { VC.stato = 'penso'; vcMostra(); }
+  // una risposta per richiesta: i testi dei giri uno dopo l'altro, poi le righe trovate, i riepiloghi da confermare e le azioni
+  const voce = {ai: '', righe: [], prop: [], azioni: []}, aperture = [];
+  let errore = '';
   try {
-    for (let giro = 0; giro < AS_GIRI; giro++) {
-      const j = await claudeReq(c, {cosa: 'assistente', sistema: assSistema(), strumenti: ASS_STRUMENTI, messaggi: assStoria(), domanda: giro === 0});
+    for (let giro = 0; giro < (aiuto ? 1 : AS_GIRI); giro++) {
+      const j = await claudeReq(c, aiuto ? {cosa: 'assistente', modo: 'aiuto', sistema: aiutoSistema(), strumenti: [], messaggi: assStoria(), domanda: true}
+        : {cosa: 'assistente', sistema: assSistema(), strumenti: assStrumenti(), messaggi: assStoria(), domanda: giro === 0});
       if (typeof j.rimaste === 'number') AS.rimaste = j.rimaste;
-      const cont = (Array.isArray(j.contenuto) ? j.contenuto : []).filter(b => b && (b.type === 'text' ? b.text : b.type === 'tool_use'));
+      const cont = (Array.isArray(j.contenuto) ? j.contenuto : []).filter(b => b && (b.type === 'text' ? b.text : b.type === 'tool_use' && !aiuto));
       AS.msg.push({role: 'assistant', content: cont.length ? cont : [{type: 'text', text: '…'}]});
       const usi = cont.filter(b => b.type === 'tool_use'), t = cont.filter(b => b.type === 'text').map(b => b.text).join('\n\n').trim();
       if (t) voce.ai = voce.ai ? `${voce.ai}\n\n${t}` : t;
       if ((t || usi.length) && !AS.vista.includes(voce)) AS.vista.push(voce);
       if (!usi.length) break;
       const ris = usi.map(u => {
-        let r; try { r = (ASS_FARE[u.name] || (() => ({dati: {errore: 'Questo strumento non c’è.'}})))(u.input || {}); } catch { r = {dati: {errore: 'Non è riuscito: riprova o chiedi in un altro modo.'}}; }
+        let r = null;
+        // le azioni si preparano sui dati come se le proposte precedenti di questa risposta fossero già scritte
+        try { r = ASS_FARE[u.name] ? ASS_FARE[u.name](u.input || {}) : aziSimula(aziInSospeso(voce), () => aziFai(u.name, u.input)); } catch { r = null; }
+        r ||= {dati: {errore: AZI_FARE[u.name] || ASS_FARE[u.name] ? 'Non è riuscito: riprova o chiedi in un altro modo.' : 'Questo strumento non c’è.'}};
         if (r.righe) {   // le stesse righe chieste due volte si mostrano una volta
           const k = JSON.stringify(r.righe.k ? [r.righe.k, r.righe.ids] : r.righe.lista || r.righe.lotti || r.righe.prezzi);
           if (!voce.righe.some(x => x.chiave === k)) voce.righe.push({...r.righe, chiave: k});
         }
-        if (r.modulo) { AS.moduli.push(r.modulo); voce.moduli.push(AS.moduli.length - 1); moduli.push(r.modulo); }
-        return {type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(r.dati ?? {})};
+        if (r.proposta) voce.prop.push(AS.prop.push({...r.proposta, strumento: u.name, input: clone(u.input || {}), stato: 'attesa'}) - 1);
+        if (r.azione) { voce.azioni.push(r.azione); if (r.azione.apri) aperture.push(r.azione.apri); }
+        return {type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(r.dati ?? {}).replace(/\u00a0/g, ' ')};   // per Claude, spazi normali
       });
       AS.msg.push({role: 'user', content: ris});
       assDipingi(true);
     }
   } catch (e) {
-    AS.msg.length = prima; if (ultimo?.role === 'user') ultimo.content.pop();   // la domanda non c'è stata: si può riprovare
-    AS.vista.push({err: assErr(e), riprova: testo});
+    AS.msg.length = prima; if (ultimo?.role === 'user') ultimo.content.pop();   // la richiesta non c'è stata: si può riprovare
+    AS.note.unshift(...note);
+    for (const k of voce.prop) AS.prop[k].stato = 'scartata';
+    errore = assErr(e, aiuto);
+    AS.vista.push({err: errore, riprova: testo});
   } finally { AS.busy = false; assDipingi(true); }
-  if (moduli.length) assApriModulo(moduli[moduli.length - 1]);
+  if (aperture.length) { const a = aperture[aperture.length - 1]; if (a.k === 'sez') vcSpegni(); aziApriEsegui(a); }
+  vcRisposta(errore || assDaLeggere(voce));
 }
-function assErr(e) {
+/* quello che si legge a voce: la risposta, e cosa fare con il riepilogo se Claude non l'ha detto */
+function assDaLeggere(v) {
+  let t = String(v.ai || '').trim();
+  const ps = (v.prop || []).map(i => AS.prop[i]).filter(Boolean);
+  if (ps.some(p => !p.elimina && p.stato === 'attesa') && !/\?\s*$/.test(t)) t += (t ? ' ' : '') + 'Confermi?';
+  if (ps.some(p => p.elimina && p.stato === 'attesa') && !/tasto rosso/i.test(t)) t += (t ? ' ' : '') + 'Per eliminarlo per sempre tocca il tasto rosso.';
+  return t;
+}
+function assErr(e, aiuto) {
   const c = e?.code, j = e?.j || {};
-  if (c === 'tetto') return `Le domande all’assistente di questo mese sono finite${j.tetto ? ` (${j.tetto})` : ''}: ripartono il primo del mese. Intanto trovi tutto con la lente; per l’assistenza: Impostazioni → Aiuto.`;
-  if (c === 'limitato' || c === 'sospeso') return 'L’assistente è fermo per questo bar: trovi i dettagli in Oggi.';
+  if (c === 'tetto') return aiuto ? `Le domande alla chat Aiuto di questo mese sono finite${j.tetto ? ` (${j.tetto})` : ''}: ripartono il primo del mese. Per l’assistenza: Impostazioni → Aiuto.`
+    : `Le richieste all’assistente di questo mese sono finite${j.tetto ? ` (${j.tetto})` : ''}: ripartono il primo del mese. Intanto trovi tutto con la lente; per l’assistenza: Impostazioni → Aiuto.`;
+  if (c === 'piano') return 'L’assistente non è nel piano di questo bar: c’è la chat Aiuto, in Impostazioni → Aiuto. Per averlo, chiedi a chi ti ha installato Barista Flow.';
+  if (c === 'limitato' || c === 'sospeso') return `${aiuto ? 'La chat Aiuto è ferma' : 'L’assistente è fermo'} per questo bar: trovi i dettagli in Oggi.`;
   if (c === 'foto') return 'Il servizio va aggiornato per usare l’assistente: avvisa chi ti ha installato Barista Flow.';
   if (c === 'richiesta') return 'La conversazione è diventata troppo lunga: tocca «Nuova conversazione» e chiedi di nuovo.';
   if (c === 'rifiuto') return 'A questa domanda l’assistente non risponde: prova a chiederla in un altro modo.';
@@ -265,28 +294,37 @@ function assApriModulo(m) {
 
 /* --- la chat --- */
 function sheetAssistente() {
-  if (!assOn()) { toast('L’assistente si usa con il servizio attivo: Impostazioni → Servizio e collegamenti.', true); return; }
+  const ass = assOn();
+  if (!ass && !aiutoOn()) { toast('La chat si usa con il servizio attivo: Impostazioni → Servizio e collegamenti.', true); return; }
   if (top()?.isAss) return;
-  if (AS.rimaste == null && typeof servCache()?.assistenteRimaste === 'number') AS.rimaste = servCache().assistenteRimaste;
-  const o = openSheet({title: 'Assistente', isAss: true, live: true, tall: true, body: assCorpo,
-    onClose: () => assMicStop(),
-    foot: () => `<div class="ass-in"><textarea id="ass-q" rows="1" maxlength="2000" enterkeyhint="send" placeholder="Chiedi o detta…" aria-label="Scrivi all’assistente"></textarea><button type="button" class="btn mic" data-act="ass-mic" aria-label="Detta" aria-pressed="false">${IC.mic}</button><button type="button" class="btn pri" data-act="ass-invia" aria-label="Invia">${IC.send}</button></div>`});
+  assModo();
+  const sc = servCache(), rim = ass ? sc?.assistenteRimaste : sc?.aiutoRimaste;
+  if (AS.rimaste == null && typeof rim === 'number') AS.rimaste = rim;
+  const o = openSheet({title: ass ? 'Assistente' : 'Aiuto', isAss: true, live: true, tall: true, body: assCorpo,
+    onClose: () => { assMicStop(); vcSpegni(); },
+    foot: () => `${assOn() ? `<div class="ass-voce" id="ass-voce" role="status" data-stato="${VC.stato}"${VC.on ? '' : ' hidden'}><span class="ass-onda" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="t">${esc(VC_TESTI[VC.stato] || 'A mani libere')}</span><button type="button" class="btn sm" data-act="ass-voce-fine">Fine</button></div>` : ''}
+      <div class="ass-in"><textarea id="ass-q" rows="1" maxlength="2000" enterkeyhint="send" placeholder="${assOn() ? (VC.on ? 'A mani libere' : 'Chiedi, scrivi o parla…') : 'Chiedi come si usa l’app…'}" aria-label="${assOn() ? 'Scrivi all’assistente' : 'Scrivi alla chat Aiuto'}"></textarea><button type="button" class="btn mic${VC.on ? ' on' : ''}" data-act="ass-mic" aria-label="${assOn() && vcPuo() ? 'Parla a mani libere' : 'Detta'}" aria-pressed="${VC.on}">${IC.mic}</button><button type="button" class="btn pri" data-act="ass-invia" aria-label="Invia">${IC.send}</button></div>`});
   const b = $('.sh-body', o.el); b.scrollTop = b.scrollHeight;
   $('#ass-q', o.el)?.focus({preventScroll: true});
 }
-const AS_SUGG = ['Registra una produzione di biscotti', 'Quali fatture ho ricevuto ad agosto?', 'Cosa scade questa settimana?', 'Quanta farina ho in magazzino?', 'Come si elimina un articolo?'];
+const AS_SUGG = ['Registra una produzione di biscotti', 'Ho buttato mezzo chilo di burro scaduto', 'Quali fatture ho ricevuto ad agosto?', 'Cosa scade questa settimana?', 'Conferma le pulizie di oggi'];
+const AIUTO_SUGG = ['Come registro una fattura?', 'Come si fa una scheda tecnica?', 'Come collego l’iPad allo stesso bar?', 'Come si elimina un articolo?'];
 function assCorpo() {
-  const pochi = AS.rimaste != null && AS.rimaste <= 10 ? `<p class="hint">${AS.rimaste ? `Ti restano ${AS.rimaste === 1 ? 'una domanda' : AS.rimaste + ' domande'} questo mese.` : 'Le domande di questo mese sono finite.'}</p>` : '';
-  if (!AS.vista.length) return `<div class="ass-intro"><p>Chiedimi dei dati del bar, fammi preparare una registrazione o chiedimi come si usa l’app. Per dettare tocca il microfono.</p>
+  const ass = assOn(), cosa = ass ? ['richiesta', 'richieste'] : ['domanda', 'domande'];
+  const pochi = AS.rimaste != null && AS.rimaste <= 10 ? `<p class="hint">${AS.rimaste ? `Ti ${AS.rimaste === 1 ? `resta una ${cosa[0]}` : `restano ${AS.rimaste} ${cosa[1]}`} questo mese.` : `Le ${cosa[1]} di questo mese sono finite.`}</p>` : '';
+  if (!AS.vista.length) return ass ? `<div class="ass-intro"><p>Chiedimi dei dati del bar, o dimmi cosa registrare, cambiare o eliminare: preparo il riepilogo e confermi tu. Tocca il microfono per parlarmi a mani libere.</p>
     <div class="ass-sugg">${AS_SUGG.map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-    <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare. Le registrazioni le prepara nel modulo, e salvi tu. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`;
+    <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare. Ogni modifica la confermi tu, e si può annullare. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`
+    : `<div class="ass-intro"><p>Chiedimi come si usa Barista Flow: dove si trova una funzione, come si fa una cosa, passo per passo.</p>
+    <div class="ass-sugg">${AIUTO_SUGG.map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+    <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare, e non vede i dati del bar. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`;
   return `<div class="ass-top"><button type="button" class="lnk" data-act="ass-nuova" ${AS.busy ? 'disabled' : ''}>Nuova conversazione</button></div>
     <div class="ass-log" role="log" aria-live="polite">${AS.vista.map(assVoce).join('')}${AS.busy ? '<div class="ass-ai ass-busy" aria-label="Sto pensando"><span class="ass-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>' : ''}</div>${pochi}`;
 }
 function assVoce(v, n) {
   if (v.tu) return `<div class="ass-tu">${esc(v.tu)}</div>`;
   if (v.err) return `<div class="ass-ai ass-err"><p>${esc(v.err)}</p>${v.riprova && n === AS.vista.length - 1 ? `<p><button type="button" class="btn sm" data-act="ass-riprova" data-v="${esc(v.riprova)}">Riprova</button></p>` : ''}</div>`;
-  return `<div class="ass-ai">${v.ai ? assTesto(v.ai) : ''}${v.righe.map((r, m) => assRighe(r, `${n}.${m}`)).join('')}${v.moduli.map(i => { const m = AS.moduli[i]; return m ? `<div class="ass-mod">${IC.doc}<span>${esc(m.desc)}</span><button type="button" class="btn sm pri" data-act="ass-modulo" data-i="${i}">Apri il modulo</button></div>` : ''; }).join('')}</div>`;
+  return `<div class="ass-ai">${v.ai ? assTesto(v.ai) : ''}${(v.righe || []).map((r, m) => assRighe(r, `${n}.${m}`)).join('')}${aziCarte(v, n)}</div>`;
 }
 /* le righe trovate: le vere righe dell'app (si toccano, hanno ⋮), rilette adesso; le prime 6, poi «Vedi tutti» nella lente */
 function assRighe(r, dove) {
@@ -366,7 +404,7 @@ function assMicStop() { const r = AS_MIC.rec; if (!r) return; try { r.stop(); } 
 function assMicStato() {
   const b = $('[data-act=ass-mic]'), t = $('#ass-q');
   if (b) { b.classList.toggle('on', AS_MIC.attivo); b.setAttribute('aria-pressed', String(AS_MIC.attivo)); b.setAttribute('aria-label', AS_MIC.attivo ? 'Ferma la dettatura' : 'Detta'); }
-  if (t) t.placeholder = AS_MIC.attivo ? 'Ti ascolto…' : 'Chiedi o detta…';
+  if (t) t.placeholder = AS_MIC.attivo ? 'Ti ascolto…' : assOn() ? 'Chiedi, scrivi o parla…' : 'Chiedi come si usa l’app…';
 }
 function assMicErr(e) {
   if (e === 'not-allowed' || e === 'service-not-allowed') return 'Per dettare servono il permesso del microfono e la Dettatura accesa (Impostazioni del telefono → Generali → Tastiera). Intanto puoi usare il microfono della tastiera.';

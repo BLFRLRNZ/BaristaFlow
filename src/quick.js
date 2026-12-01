@@ -5,7 +5,7 @@ function sheetQuick() {
   const rep = x => `<button type="button" class="row" data-act="qprod" data-ric="${esc(x.r.id)}" data-qta="${esc(fmtIn(x.qta))}">${av(esc(x.r.sigla || autoSigla(x.r.nome)), 'pri')}<span class="m"><b>${esc(x.r.nome)}</b><span>${x.n === 1 ? `Fatto ${quando(x.last.data)}` : `Fatto ${x.n} volte in sei settimane, l’ultima ${quando(x.last.data)}`}</span></span><span class="s"><span class="q">${fmtQ(x.qta, unitOk(x.r.resaUnita))}</span></span></button>`;
   openSheet({title: 'Nuova registrazione', small: true,
     body: () => { const ab = prodAbituali(); return `<div class="qgrid">
-      ${assOn() ? qa('assistente', IC.chat, 'Assistente', 'Scrivi o detta cosa registrare o cercare', 'ass') : ''}
+      ${assOn() ? qa('assistente', IC.chat, 'Assistente', 'Chiedi, registra o cambia, anche a voce', 'ass') : ''}
       ${qa('new-prod', IC.chef, 'Produzione', 'Registra un lotto da una scheda tecnica', 'main')}
       ${ab.length ? `<div class="qrep"><h3>Produci di nuovo</h3><div class="list">${ab.map(rep).join('')}</div></div>` : ''}
       ${qa('new-doc', IC.receipt, 'Acquisto', 'Fattura, DDT o scontrino')}

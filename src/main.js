@@ -204,11 +204,21 @@ const ACT = {
   azioni: b => apriAzioni(b.dataset.k, b.dataset.id),
   assistente: () => sheetAssistente(),
   'ass-invia': () => assInvia(),
-  'ass-mic': () => assMic(),
+  'ass-mic': () => assOn() ? vcTocco() : assMic(),   // l'assistente a mani libere; la chat Aiuto detta e basta
+  'ass-voce-fine': () => vcSpegni(),
   'ass-sugg': b => assChiedi(b.dataset.v),
-  'ass-nuova': () => { if (AS.busy) return; AS.msg = []; AS.vista = []; AS.moduli = []; assDipingi(); $('#ass-q')?.focus(); },
+  'ass-nuova': () => { if (AS.busy || AZI.lavora) return; Object.assign(AS, {msg: [], vista: [], prop: [], note: []}); assDipingi(); $('#ass-q')?.focus(); },
   'ass-riprova': b => { const v = b.dataset.v; if (AS.vista.at(-1)?.err) AS.vista.pop(); if (AS.vista.at(-1)?.tu === v) AS.vista.pop(); assChiedi(v); },
-  'ass-modulo': b => assApriModulo(AS.moduli[+b.dataset.i]),
+  // i riepiloghi dell'assistente: Conferma, Lascia stare, Annulla, Elimina per sempre, oppure il modulo da completare a mano
+  'ass-conferma': async b => { if ((await aziConferma(+b.dataset.v)) === 'cambiata') toast('Nel frattempo i dati sono cambiati: controlla il riepilogo e conferma di nuovo.', true); },
+  'ass-lascia': b => aziLascia(+b.dataset.v, b.dataset.p != null ? +b.dataset.p : undefined),
+  'ass-annulla': b => aziAnnulla(+b.dataset.v, b.dataset.p != null ? +b.dataset.p : undefined),
+  'ass-elimina': async b => { if ((await aziElimina(+b.dataset.p)) === 'cambiata') toast('Nel frattempo i dati sono cambiati: controlla prima di eliminare.', true); },
+  'ass-prop-modulo': b => {
+    const p = AS.prop[+b.dataset.p]; if (!p?.modulo || p.stato !== 'attesa' || !guard()) return;
+    p.stato = 'modulo'; AS.note.push(`aperto nel modulo, da completare a mano: ${p.titolo}`); assDipingi(); assApriModulo(p.modulo);
+  },
+  'ass-riapri': b => { const a = (AS.vista[+b.dataset.v]?.azioni || []).find(x => x.apri); if (a) aziApriEsegui(a.apri); },
   'ass-tutti': b => {   // le righe trovate dall'assistente, tutte, nella lente con gli stessi filtri
     const [n, m] = String(b.dataset.v).split('.').map(Number), r = AS.vista[n]?.righe?.[m]; if (!r?.k) return;
     Object.assign(CERCA, {q: r.f.q, cosa: r.k, doc: r.f.doc, stato: r.f.stato, cat: r.f.cat, per: r.f.per, n: PAG}); sheetSearch();
@@ -216,8 +226,9 @@ const ACT = {
   'del-prod': async b => {
     if (!guard()) return;
     const l = drv().prod.get(b.dataset.id); if (!l) return;
-    if (l.used.length) { await nonSi(`Il lotto ${l.p.lotto} è ingrediente di ${l.used.length === 1 ? 'un altro lotto' : l.used.length + ' lotti'}: per eliminarlo elimina prima ${l.used.length === 1 ? 'quello' : 'quelli'}.`); return; }
-    if (!(await ask(`Elimino il lotto ${l.p.lotto}? Gli ingredienti usati tornano disponibili in magazzino.`, 'Elimina lotto', true))) return;
+    const e = elProd(l);   // le regole per eliminare stanno in azioni.js: le usa anche l'assistente
+    if (e.no) { await nonSi(e.no); return; }
+    if (!(await ask(e.msg, 'Elimina lotto', true))) return;
     for (const m of l.mov) await del('movimenti', m.id, true);
     if (await del('produzioni', l.key)) { chiudiSe('prod:' + l.key); toast(`Lotto ${l.p.lotto} eliminato`); }
   },
@@ -227,51 +238,37 @@ const ACT = {
   'del-ric': async b => {
     if (!guard()) return;
     const r = S.data.ricette.get(b.dataset.id); if (!r) return;
-    const prods = (drv().ricLots.get(r.id) || []).length, users = [...S.data.ricette.values()].filter(x => x.id !== r.id && (x.ingredienti || []).some(g => g.tipo === 'ric' && g.refId === r.id));
-    const arch = !r.archiviato, n = `«${r.nome}»`;
-    const no = users.length ? `${n} è ingrediente di ${nomiE(users.map(x => `«${x.nome}»`))}: per eliminarla toglila prima da ${users.length === 1 ? 'quella scheda' : 'quelle schede'}${arch ? ', oppure archiviala' : ''}.`
-      : prods ? `Con ${n} ${prods === 1 ? 'è stato prodotto un lotto, che resta' : `sono stati prodotti ${prods} lotti, che restano`} nello storico. ${arch ? 'Puoi archiviarla: non compare più tra i prodotti da produrre. ' : ''}Per eliminarla, elimina prima ${prods === 1 ? 'il lotto' : 'i lotti'} dalla Produzione.` : '';
-    if (no) { if (await nonSi(no, arch)) await archivia('ric', r); return; }
-    if (!(await ask(`Elimino la scheda ${n}?`, 'Elimina scheda', true))) return;
+    const e = elRic(r);
+    if (e.no) { if (await nonSi(e.no, e.arch)) await archivia('ric', r); return; }
+    if (!(await ask(e.msg, 'Elimina scheda', true))) return;
     if (await del('ricette', r.id)) { chiudiSe('ric:' + r.id); toast('Scheda eliminata'); }
   },
   'edit-art': b => { if (guard()) formArticolo(b.dataset.id); },
   'arch-art': async b => { if (!guard()) return; const a = S.data.articoli.get(b.dataset.id); if (a) await archivia('art', a); },
-  /* un articolo si elimina con i suoi acquisti quando quei documenti sono solo suoi e la merce non è stata toccata;
-     se è in una scheda, in un documento con altri articoli o la merce è già usata, si dice perché e si propone l'archivio */
   'del-art': async b => {
     if (!guard()) return;
     const a = S.data.articoli.get(b.dataset.id); if (!a) return;
-    const Dd = drv(), id = a.id, n = `«${a.nome}»`, arch = !a.archiviato, alt = arch ? ', oppure archivialo: sparisce dagli elenchi e resta nello storico' : '';
-    const schede = [...S.data.ricette.values()].filter(r => (r.ingredienti || []).some(g => g.tipo !== 'ric' && g.refId === id));
-    const docs = [...S.data.documenti.values()].filter(d => (d.righe || []).some(r => r.articoloId === id));
-    const lots = docs.flatMap(d => (d.righe || []).filter(r => r.articoloId === id).map(r => Dd.acq.get(`${d.id}:${r.id}`)).filter(Boolean));
-    const misto = docs.find(d => d.righe.some(r => r.articoloId !== id));
-    const no = schede.length ? `${n} è ingrediente di ${nomiE(schede.map(r => `«${r.nome}»`))}: per eliminarlo toglilo prima ${schede.length === 1 ? 'dalla scheda' : 'dalle schede'}${alt}.`
-      : lots.some(l => l.used.length || l.mov.length) ? `La merce di ${n} è già stata usata o scaricata e resta nello storico dei lotti, quindi l’articolo non si può eliminare.${arch ? ' Puoi archiviarlo: sparisce dagli elenchi.' : ''}`
-      : misto ? `${n} è in ${docName(misto)} insieme ad altri articoli: per eliminarlo togli prima la sua riga dal documento${alt}.` : '';
-    if (no) { if (await nonSi(no, arch)) await archivia('art', a); return; }
-    const msg = !docs.length ? `Elimino l'articolo ${n}?`
-      : `Elimino ${n} e ${docs.length === 1 ? `il suo acquisto (${docName(docs[0])})` : `i suoi ${docs.length} acquisti`}? ${lots.length ? 'La merce esce dal magazzino.' : ''}`;
-    if (!(await ask(msg.trim(), docs.length ? 'Elimina tutto' : 'Elimina articolo', true))) return;
-    for (const d of docs) if (!(await cancellaDoc(d))) return;
-    if (await del('articoli', id)) { chiudiSe('art:' + id); toast(docs.length ? (docs.length === 1 ? 'Articolo e acquisto eliminati' : 'Articolo e acquisti eliminati') : 'Articolo eliminato'); }
+    const e = elArt(a);
+    if (e.no) { if (await nonSi(e.no, e.arch)) await archivia('art', a); return; }
+    if (!(await ask(e.msg, e.docs.length ? 'Elimina tutto' : 'Elimina articolo', true))) return;
+    for (const d of e.docs) if (!(await cancellaDoc(d))) return;
+    if (await del('articoli', a.id)) { chiudiSe('art:' + a.id); toast(e.docs.length ? (e.docs.length === 1 ? 'Articolo e acquisto eliminati' : 'Articolo e acquisti eliminati') : 'Articolo eliminato'); }
   },
   'edit-doc': b => { if (guard()) formDocumento(b.dataset.id); },
   'del-doc': async b => {
     if (!guard()) return;
     const d = S.data.documenti.get(b.dataset.id); if (!d) return;
-    const busy = (d.righe || []).some(r => { const l = drv().acq.get(`${d.id}:${r.id}`); return l && (l.used.length || l.mov.length); });
-    if (busy) { await nonSi(`Alcuni lotti di ${docName(d)} sono già stati usati o scaricati e restano nello storico: il documento non si può eliminare.`); return; }
-    if (!(await ask(`Elimino ${docName(d)}? Le sue righe escono dal magazzino.`, 'Elimina documento', true))) return;
+    const e = elDoc(d);
+    if (e.no) { await nonSi(e.no); return; }
+    if (!(await ask(e.msg, 'Elimina documento', true))) return;
     if (await cancellaDoc(d)) { chiudiSe('doc:' + d.id); toast('Documento eliminato'); }
   },
   'del-forn': async b => {
     if (!guard()) return;
     const f = S.data.fornitori.get(b.dataset.id); if (!f) return;
-    const nd = [...S.data.documenti.values()].filter(d => d.fornitoreId === f.id).length;
-    if (nd) { await nonSi(`«${f.nome}» ha ${nd === 1 ? 'un documento' : nd + ' documenti'} d’acquisto, che restano nello storico: si elimina solo un fornitore senza documenti.`); return; }
-    if (!(await ask(`Elimino il fornitore «${f.nome}»?`, 'Elimina fornitore', true))) return;
+    const e = elForn(f);
+    if (e.no) { await nonSi(e.no); return; }
+    if (!(await ask(e.msg, 'Elimina fornitore', true))) return;
     if (await del('fornitori', f.id)) { chiudiSe('forn:' + f.id); toast('Fornitore eliminato'); }
   },
   'copy-ing': async b => {
@@ -540,6 +537,7 @@ async function saveCfg(f) {
 }
 function wire() {
   swipeRighe();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) vcSpegni(); });   // a mani libere solo con l'app davanti
   document.addEventListener('click', onClick);
   document.addEventListener('contextmenu', e => {   // col mouse, il tasto destro su una riga apre il suo menu
     const r = e.target.closest?.('.row.az'); if (!r || S.ro || e.pointerType === 'touch') return;

@@ -103,31 +103,33 @@ async function rioModifica(p) {
   }
   return (await put('articoli', a.id, doc)) ? true : 'non si è salvato';
 }
-// unire «via» in «resta»: tutto quello che punta a «via» passa a «resta», poi «via» va in archivio
-async function rioUnisci(via, resta) {
+/* unire «via» in «resta»: acquisti, ricette, consumi delle produzioni e abbinamenti delle fatture passano a quello che resta,
+   che prende anche gli allergeni dell'altro; quello unito va in archivio con una nota. Le operazioni sui dati, senza
+   scriverle: le usano «Riordina con Claude» e l'assistente. */
+function rioUnisciOps(via, resta) {
   const A = S.data.articoli.get(via), B = S.data.articoli.get(resta);
-  if (!A || !B || A.archiviato || B.archiviato) return 'un articolo non c’è più';
-  if (unitOk(A.unita) !== unitOk(B.unita)) return `«${A.nome}» e «${B.nome}» hanno unità diverse`;
-  for (const d of [...S.data.documenti.values()]) {
-    if (!(d.righe || []).some(r => r.articoloId === via)) continue;
-    if (!(await put('documenti', d.id, {...strip(d), righe: d.righe.map(r => r.articoloId === via ? {...r, articoloId: resta} : r)}, true))) return 'non si è salvato';
-  }
-  for (const r of [...S.data.ricette.values()]) {
-    if (!(r.ingredienti || []).some(g => g.tipo !== 'ric' && g.refId === via)) continue;
-    if (!(await put('ricette', r.id, {...strip(r), ingredienti: r.ingredienti.map(g => g.tipo !== 'ric' && g.refId === via ? {...g, refId: resta} : g)}, true))) return 'non si è salvato';
-  }
-  for (const p of [...S.data.produzioni.values()]) {
-    if (!(p.consumi || []).some(c => c.tipo !== 'ric' && c.refId === via)) continue;
-    if (!(await put('produzioni', p.id, {...strip(p), consumi: p.consumi.map(c => c.tipo !== 'ric' && c.refId === via ? {...c, refId: resta} : c)}, true))) return 'non si è salvato';
-  }
-  for (const f of [...S.data.fornitori.values()]) {
+  if (!A || !B || A.archiviato || B.archiviato) return {errore: 'un articolo non c’è più'};
+  if (via === resta) return {errore: 'è lo stesso articolo'};
+  if (unitOk(A.unita) !== unitOk(B.unita)) return {errore: `«${A.nome}» e «${B.nome}» hanno unità diverse`};
+  const ops = [];
+  for (const d of S.data.documenti.values()) if ((d.righe || []).some(r => r.articoloId === via))
+    ops.push({col: 'documenti', id: d.id, doc: {...strip(d), righe: d.righe.map(r => r.articoloId === via ? {...r, articoloId: resta} : r)}});
+  for (const r of S.data.ricette.values()) if ((r.ingredienti || []).some(g => g.tipo !== 'ric' && g.refId === via))
+    ops.push({col: 'ricette', id: r.id, doc: {...strip(r), ingredienti: r.ingredienti.map(g => g.tipo !== 'ric' && g.refId === via ? {...g, refId: resta} : g)}});
+  for (const p of S.data.produzioni.values()) if ((p.consumi || []).some(c => c.tipo !== 'ric' && c.refId === via))
+    ops.push({col: 'produzioni', id: p.id, doc: {...strip(p), consumi: p.consumi.map(c => c.tipo !== 'ric' && c.refId === via ? {...c, refId: resta} : c)}});
+  for (const f of S.data.fornitori.values()) {
     const ab = f.abbinamenti || {}; if (!Object.values(ab).some(x => x?.a === via)) continue;
-    const nuovi = Object.fromEntries(Object.entries(ab).map(([k, x]) => [k, x?.a === via ? {...x, a: resta} : x]));
-    if (!(await put('fornitori', f.id, {...strip(f), abbinamenti: nuovi}, true))) return 'non si è salvato';
+    ops.push({col: 'fornitori', id: f.id, doc: {...strip(f), abbinamenti: Object.fromEntries(Object.entries(ab).map(([k, x]) => [k, x?.a === via ? {...x, a: resta} : x]))}});
   }
-  // a quello che resta non mancano gli allergeni dell'altro; quello unito va in archivio con una nota
   const al = algSort([...new Set([...(B.allergeni || []), ...(A.allergeni || [])])]);
-  if (al.length !== (B.allergeni || []).length) await put('articoli', resta, {...strip(B), allergeni: al, tracce: (B.tracce || []).filter(x => !al.includes(x))}, true);
-  const nota = `Unito in «${B.nome}» il ${fmtD(today())}.`;
-  return (await put('articoli', via, {...strip(A), archiviato: true, note: [A.note, nota].filter(Boolean).join(' ')})) ? true : 'non si è salvato';
+  if (al.length !== (B.allergeni || []).length) ops.push({col: 'articoli', id: resta, doc: {...strip(B), allergeni: al, tracce: (B.tracce || []).filter(x => !al.includes(x))}});
+  ops.push({col: 'articoli', id: via, doc: {...strip(A), archiviato: true, note: [A.note, `Unito in «${B.nome}» il ${fmtD(today())}.`].filter(Boolean).join(' ')}});
+  return {ops, nuoviAllergeni: al.filter(k => !(B.allergeni || []).includes(k))};
+}
+async function rioUnisci(via, resta) {
+  const x = rioUnisciOps(via, resta);
+  if (x.errore) return x.errore;
+  for (const o of x.ops) if (!(await put(o.col, o.id, o.doc, o.col !== 'articoli' || o.id !== via))) return 'non si è salvato';
+  return true;
 }

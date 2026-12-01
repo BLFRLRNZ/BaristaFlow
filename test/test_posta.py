@@ -208,13 +208,12 @@ with sync_playwright() as p:
     check(len(docs(pg, "d.numero === '2002'")) == 1 and posta(pg)["coda"] == [], "importata con un tocco, coda vuota")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
 
-    # un altro dispositivo si collega col link, senza rifare lo script
+    # un altro dispositivo si collega col link, senza rifare lo script. Il link lo dà «Dispositivi del bar» → «Mostra il QR»
+    # (che qui accenderebbe la sincronizzazione: questo script finto non la fa; il QR si prova in test_collega e
+    # test_qr_fotocamera): qui il link di un dispositivo che collega solo la posta, come lo scrive l'app
     pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#script")
-    pg.locator("#script .btn", has_text="Collega un altro dispositivo").click(); pg.wait_for_selector(".sheet-wrap .collega-modo")
-    pg.locator(".collega-modo [data-v=link]").click(); pg.locator(".sheet-wrap [data-act=collega-copia]").click(); toast(pg, "Link copiato")
-    link = pg.evaluate("navigator.clipboard.readText()")
-    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
-    check(link.startswith(URL + "#collega=") and quote(SCRIPT_URL, safe="") in link and link.endswith("~" + key), f"il link apre l'app con indirizzo e chiave dello script: {link}")
+    check(pg.locator("#script a.btn", has_text="Dispositivi del bar").count() == 1, "con lo script collegato, dallo script si va ai dispositivi del bar")
+    link = URL + "#collega=" + quote(SCRIPT_URL, safe="") + "~" + key
     ctx2, pg2 = newpage(br, INIT)
     pg2.goto(URL + "#impostazioni/servizio"); pg2.wait_for_selector("#script")
     pg2.locator("#script .btn", has_text="Collega lo script").click(); pg2.wait_for_timeout(350)

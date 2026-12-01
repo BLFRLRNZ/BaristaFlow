@@ -52,6 +52,72 @@ function qrPenalita(m) {
   let scuri = 0; for (const r of m) for (const c of r) if (c) scuri++;
   return p + Math.max(0, Math.ceil(Math.abs(scuri * 20 - n * n * 10) / (n * n)) - 1) * 10;
 }
+/* i pezzi della norma che servono sia per disegnare sia per leggere (qrleggi.js) */
+// i blocchi della correzione: quanti, byte di correzione per blocco, quanti blocchi corti, lunghezza di un blocco lungo
+function qrStruttura(v, l) {
+  const nb = QR_BLOCCHI[l][v], ec = QR_EC[l][v], grezzi = Math.floor(qrModuli(v) / 8);
+  return {nb, ec, grezzi, corti: nb - grezzi % nb, lungo: Math.floor(grezzi / nb)};
+}
+// i 15 bit del formato (livello e maschera, con il loro codice di controllo) e i 18 della versione, dalla 7
+function qrFormatoBit(l, k) {
+  const d = QR_LIVELLO[l] << 3 | k; let r = d;
+  for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+  return (d << 10 | r) ^ 0x5412;
+}
+function qrVersioneBit(v) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25); return v << 12 | r; }
+// dove stanno i bit, nelle due copie: [x, y] del bit 0, 1, 2…
+function qrFormatoPos(n) {
+  const a = [], b = [];
+  for (let i = 0; i <= 5; i++) a.push([8, i]);
+  a.push([8, 7], [8, 8], [7, 8]);
+  for (let i = 9; i < 15; i++) a.push([14 - i, 8]);
+  for (let i = 0; i < 8; i++) b.push([n - 1 - i, 8]);
+  for (let i = 8; i < 15; i++) b.push([8, n - 15 + i]);
+  return [a, b];
+}
+function qrVersionePos(n) {
+  const a = [], b = [];
+  for (let i = 0; i < 18; i++) { const p = n - 11 + i % 3, c = Math.floor(i / 3); a.push([p, c]); b.push([c, p]); }
+  return [a, b];
+}
+// i centri degli allineamenti, sulle righe e sulle colonne
+function qrAllineamenti(v) {
+  if (v < 2) return [];
+  const n = v * 4 + 17, quanti = Math.floor(v / 7) + 2, passo = v === 32 ? 26 : Math.ceil((v * 4 + 4) / (quanti * 2 - 2)) * 2, al = [6];
+  for (let pos = n - 7; al.length < quanti; pos -= passo) al.splice(1, 0, pos);
+  return al;
+}
+// i disegni fissi: righe di sincronia, i tre mirini, gli allineamenti, i posti di formato e versione
+function qrFissi(v) {
+  const n = v * 4 + 17, m = Array.from({length: n}, () => new Array(n).fill(false)), fisso = Array.from({length: n}, () => new Array(n).fill(false));
+  const fm = (x, y, scuro) => { m[y][x] = scuro; fisso[y][x] = true; };
+  for (let i = 0; i < n; i++) { fm(6, i, i % 2 === 0); fm(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy;
+    if (x >= 0 && x < n && y >= 0 && y < n) fm(x, y, d !== 2 && d !== 4);
+  }
+  const al = qrAllineamenti(v);
+  al.forEach((a, i) => al.forEach((b, j) => {
+    if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) return;   // dove ci sono i mirini
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fm(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }));
+  for (const copia of qrFormatoPos(n)) for (const [x, y] of copia) fm(x, y, false);   // i bit veri li scrive chi disegna
+  fm(8, n - 8, true);   // il modulo sempre scuro
+  if (v >= 7) { const b = qrVersioneBit(v); for (const copia of qrVersionePos(n)) copia.forEach(([x, y], i) => fm(x, y, ((b >>> i) & 1) === 1)); }
+  return {n, m, fisso};
+}
+// l'ordine dei moduli dei dati: a zigzag dal basso a destra, due colonne per volta, saltando i disegni fissi
+function qrOrdine(n, fisso) {
+  const pos = [];
+  for (let destra = n - 1; destra >= 1; destra -= 2) {
+    if (destra === 6) destra = 5;
+    for (let vert = 0; vert < n; vert++) for (let j = 0; j < 2; j++) {
+      const x = destra - j, y = ((destra + 1) & 2) === 0 ? n - 1 - vert : vert;
+      if (!fisso[y][x]) pos.push([x, y]);
+    }
+  }
+  return pos;
+}
 /* la matrice di moduli (true = scuro), senza il margine. livello e maschera si possono scegliere (per le prove) */
 function qrMatrice(testo, livello = 'M', maschera = -1) {
   const l = QR_LIVELLO[livello] == null ? 'M' : livello, byte = [...new TextEncoder().encode(String(testo))];
@@ -65,7 +131,7 @@ function qrMatrice(testo, livello = 'M', maschera = -1) {
   for (let pad = 0xec; bit.length < cap; pad ^= 0xec ^ 0x11) metti(pad, 8);
   const dati = []; for (let i = 0; i < bit.length; i += 8) dati.push(bit.slice(i, i + 8).reduce((a, b) => a << 1 | b, 0));
   // la correzione degli errori, blocco per blocco, poi i blocchi intrecciati
-  const nb = QR_BLOCCHI[l][v], ec = QR_EC[l][v], grezzi = Math.floor(qrModuli(v) / 8), corti = nb - grezzi % nb, lungo = Math.floor(grezzi / nb), div = qrDivisore(ec), blocchi = [];
+  const {nb, ec, corti, lungo} = qrStruttura(v, l), div = qrDivisore(ec), blocchi = [];
   for (let i = 0, k = 0; i < nb; i++) {
     const d = dati.slice(k, k + lungo - ec + (i < corti ? 0 : 1)); k += d.length;
     const r = qrResto(d, div); if (i < corti) d.push(0);
@@ -73,45 +139,10 @@ function qrMatrice(testo, livello = 'M', maschera = -1) {
   }
   const parole = [];
   for (let i = 0; i < blocchi[0].length; i++) blocchi.forEach((b, j) => { if (i !== lungo - ec || j >= corti) parole.push(b[i]); });
-  // i disegni fissi: righe di sincronia, i tre mirini, gli allineamenti, formato e versione
-  const n = v * 4 + 17, m = Array.from({length: n}, () => new Array(n).fill(false)), fisso = Array.from({length: n}, () => new Array(n).fill(false));
-  const fm = (x, y, scuro) => { m[y][x] = scuro; fisso[y][x] = true; };
-  for (let i = 0; i < n; i++) { fm(6, i, i % 2 === 0); fm(i, 6, i % 2 === 0); }
-  for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
-    const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy;
-    if (x >= 0 && x < n && y >= 0 && y < n) fm(x, y, d !== 2 && d !== 4);
-  }
-  const al = [];
-  if (v > 1) { const quanti = Math.floor(v / 7) + 2, passo = v === 32 ? 26 : Math.ceil((v * 4 + 4) / (quanti * 2 - 2)) * 2; al.push(6); for (let pos = n - 7; al.length < quanti; pos -= passo) al.splice(1, 0, pos); }
-  al.forEach((a, i) => al.forEach((b, j) => {
-    if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) return;   // dove ci sono i mirini
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fm(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
-  }));
-  const formato = k => {
-    const d = QR_LIVELLO[l] << 3 | k; let r = d;
-    for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
-    const b = (d << 10 | r) ^ 0x5412, bt = i => ((b >>> i) & 1) === 1;
-    for (let i = 0; i <= 5; i++) fm(8, i, bt(i));
-    fm(8, 7, bt(6)); fm(8, 8, bt(7)); fm(7, 8, bt(8));
-    for (let i = 9; i < 15; i++) fm(14 - i, 8, bt(i));
-    for (let i = 0; i < 8; i++) fm(n - 1 - i, 8, bt(i));
-    for (let i = 8; i < 15; i++) fm(8, n - 15 + i, bt(i));
-    fm(8, n - 8, true);
-  };
-  formato(0);
-  if (v >= 7) {
-    let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25);
-    const b = v << 12 | r;
-    for (let i = 0; i < 18; i++) { const s = ((b >>> i) & 1) === 1, a = n - 11 + i % 3, c = Math.floor(i / 3); fm(a, c, s); fm(c, a, s); }
-  }
-  // i dati, a zigzag dal basso a destra, due colonne per volta
-  for (let i = 0, destra = n - 1; destra >= 1; destra -= 2) {
-    if (destra === 6) destra = 5;
-    for (let vert = 0; vert < n; vert++) for (let j = 0; j < 2; j++) {
-      const x = destra - j, y = ((destra + 1) & 2) === 0 ? n - 1 - vert : vert;
-      if (!fisso[y][x] && i < parole.length * 8) { m[y][x] = ((parole[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
-    }
-  }
+  // i disegni fissi, poi i dati
+  const {n, m, fisso} = qrFissi(v);
+  const formato = k => { const b = qrFormatoBit(l, k); for (const copia of qrFormatoPos(n)) copia.forEach(([x, y], i) => { m[y][x] = ((b >>> i) & 1) === 1; }); };
+  qrOrdine(n, fisso).forEach(([x, y], i) => { if (i < parole.length * 8) m[y][x] = ((parole[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; });
   // la maschera: quella chiesta, o quella con meno penalità
   const applica = k => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fisso[y][x] && QR_MASCHERE[k](x, y)) m[y][x] = !m[y][x]; };
   let scelta = maschera;

@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="35f0a671f6d6">
+<meta name="barista-versione" content="b8c20eeadcf1">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -254,7 +254,13 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .note .btn.sm.pri{color:var(--onpri)}
 .note.attiva .btn{display:flex;width:max-content;margin-top:12px}
 .collega-modo{margin:2px 0 6px}
-.qr{margin:12px auto;padding:10px;max-width:300px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--edge)}
+.qr{margin:12px auto;padding:10px;max-width:340px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--edge)}
+/* il lettore del QR: la fotocamera in un quadrato, il riquadro dove tenere il QR, il resto in ombra */
+.scan{position:relative;margin:2px auto 10px;width:100%;max-width:440px;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#000}
+.scan video{display:block;width:100%;height:100%;object-fit:cover}
+.scan.specchio video{transform:scaleX(-1)}
+.scan-mirino{position:absolute;inset:10%;border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.4);outline:2px solid rgba(255,255,255,.9);pointer-events:none}
+.scan-msg{text-align:center;min-height:2.8em;margin:0}
 .qr svg{display:block;width:100%;height:auto}
 .sinc-disp{list-style:none;margin:2px 0 12px;padding:0;display:grid;gap:6px}
 .sinc-disp li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 12px;border-radius:11px;background:var(--surf2);font-size:14.5px}
@@ -868,6 +874,8 @@ const IC = {
   bag: svg('<path d="M5 8h14l-1 12.5H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>'),
   wheat: svg('<path d="M12 21V9"/><path d="M12 13c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4zM12 13c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4zM12 9c-2 0-3.2-1.2-3.2-3.2C10.8 5.8 12 7 12 9zM12 9c2 0 3.2-1.2 3.2-3.2C13.2 5.8 12 7 12 9z"/>'),
   check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  qr: svg('<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><path d="M13.5 13.5h2.5v2.5h-2.5zM17.5 17.5H20V20h-2.5zM13.5 20h1.5M20 13.5v1.5"/>'),
+  disp: svg('<rect x="3" y="4" width="12.5" height="16" rx="2"/><path d="M8 17h2.5"/><rect x="14.5" y="9" width="6.5" height="11" rx="1.5"/>'),
   phone: svg('<path d="M7 3.5h2.6l1.6 4.2-2.1 1.5a11.5 11.5 0 0 0 5.7 5.7l1.5-2.1 4.2 1.6V17a2 2 0 0 1-2 2A15.5 15.5 0 0 1 5 5.5a2 2 0 0 1 2-2z"/>'),
   chat: svg('<path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5z"/><path d="m12 7.6.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z"/>'),
   mic: svg('<rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
@@ -1580,7 +1588,7 @@ const TAB = {schede: 'produzione', prezzi: 'acquisti', fornitori: 'acquisti'};
 const route = () => { const h = location.hash.slice(1).split('/')[0]; return VIEWS[h] ? h : 'oggi'; };
 /* le sezioni delle Impostazioni: #impostazioni è l'indice, #impostazioni/servizio una sezione */
 const SEZ_SET = {
-  bar: ['Il tuo bar', IC.shop], lotti: ['Codice dei lotti', IC.tag], haccp: ['Registro HACCP', IC.reg],
+  bar: ['Il tuo bar', IC.shop], lotti: ['Codice dei lotti', IC.tag], haccp: ['Registro HACCP', IC.reg], dispositivi: ['Dispositivi del bar', IC.disp],
   servizio: ['Servizio e collegamenti', IC.link], dati: ['Dati e backup', IC.db], aspetto: ['Aspetto', IC.tema]};
 const setSez = () => { const m = /^#impostazioni\/([a-z]+)$/.exec(location.hash); return m && SEZ_SET[m[1]] ? m[1] : ''; };
 
@@ -2089,6 +2097,11 @@ function impRiassunto(k) {
   if (k === 'bar') return registered() ? [c.nome, c.vendite ? 'scarico al Banco' : 'solo scadenze'].filter(Boolean).join(' · ') : countSample() ? 'In prova con i dati di esempio: da registrare' : 'Da registrare';
   if (k === 'lotti') { const x = lotRicEsempio(); return `Prossimo lotto: ${lotCode(x.r, today(), c.lotti)}`; }
   if (k === 'haccp') { const h = hcfg(); return !h ? 'Non impostato' : `${hcOn() ? 'Attivo' : 'Spento'}${h.ditta ? ' · ' + h.ditta : ''}`; }
+  if (k === 'dispositivi') {
+    if (!postaOk()) return S.mode === 'cloud' ? 'Su claude.ai i dati sono già su tutti i tuoi dispositivi' : 'Si collegano dall’app pubblicata sul tuo sito';
+    const n = sincroOn() ? Object.keys(sincCfg().dispositivi || {}).length : 0;
+    return n > 1 ? `${n} dispositivi con gli stessi dati · aggiungine un altro` : registered() ? 'Aggiungi un iPad, un computer o un altro telefono' : 'Collega questo dispositivo a un bar già avviato';
+  }
   if (k === 'servizio') {
     if (!claudeOk()) return 'Si collegano dall’app pubblicata sul tuo sito';
     const a = claudeCfg(), st = servStato();
@@ -2103,7 +2116,7 @@ function impRiassunto(k) {
   if (k === 'aspetto') return `Tema ${(TEMI.find(t => t[0] === temaScelto()) || TEMI[0])[1].toLowerCase()}`;
   return '';
 }
-const SEZ_VISTE = {bar: impBar, lotti: impLotti, haccp: () => haccpSetCard(), servizio: impServizio, dati: impDati, aspetto: () => temaCard()};
+const SEZ_VISTE = {bar: impBar, lotti: impLotti, haccp: () => haccpSetCard(), dispositivi: () => impDispositivi(), servizio: impServizio, dati: impDati, aspetto: () => temaCard()};
 function vImpostazioni() {
   const z = setSez();
   if (z) return `<section id="v-impostazioni" data-sez="${z}"><div class="ph"><div><a class="indietro" href="#impostazioni">${IC.left}<span>Impostazioni</span></a><h1>${SEZ_SET[z][0]}</h1></div></div>
@@ -4550,12 +4563,12 @@ function scriptCard() {
   if (!postaOk()) return `${head}<p class="muted">Un piccolo script di Google, gratuito, nell’account Gmail del bar: ${SCRIPT_FA}. Si collega dall’app pubblicata sul tuo sito (GitHub Pages): da qui la pagina non può collegarsi a Google.</p>${end}`;
   if (!postaOn()) return S.ro ? '' : `${head}<p>Un piccolo script di Google, gratuito, che prepari una volta sola nell’account Gmail del bar. Collegato, fa quattro cose: ${SCRIPT_FA}.</p>
     <button type="button" class="btn pri w" data-act="posta-setup">${IC.mail}Collega lo script</button>
-    <p class="hint" style="margin-top:10px">Lo script c’è già su un altro dispositivo del bar? Lì premi «Collega un altro dispositivo» e qui incolli il link, o inquadri il QR.</p>${end}`;
+    <p class="hint" style="margin-top:10px">Il bar c’è già su un altro dispositivo con lo script collegato? Non va rifatto: collega questo dispositivo da <a class="lnk" href="#impostazioni/dispositivi">Dispositivi del bar</a>.</p>${end}`;
   const p = postaCfg();
   return `${head}<p><b>Collegato</b> alla casella ${esc(p.casella || 'Gmail')}. Fa da solo le quattro cose qui sotto: fatture dalla posta, notifiche, dispositivi del bar e copia di ogni notte nel Drive.</p>
     ${p.errore && !servLimitato() ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}
-    <div class="acts"><button type="button" class="btn" data-act="collega-altro">Collega un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
-    <p class="hint" style="margin-top:10px">«Collega un altro dispositivo» porta il collegamento, con il QR o con il link, su un altro telefono o computer del bar.</p>${end}`;
+    <div class="acts"><a class="btn" href="#impostazioni/dispositivi">${IC.disp}Dispositivi del bar</a><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
+    <p class="hint" style="margin-top:10px">Per avere il bar anche su un altro telefono, un tablet o un computer: Dispositivi del bar → «Mostra il QR».</p>${end}`;
 }
 function postaCard() {   // con lo script collegato: le fatture dalla posta
   if (S.ro || !postaOk() || !postaOn()) return '';
@@ -4565,7 +4578,7 @@ function postaCard() {   // con lo script collegato: le fatture dalla posta
     ${n ? `<p><button type="button" class="lnk" data-act="fe-import">${n === 1 ? 'Una fattura da importare' : n + ' fatture da importare'}</button></p>` : ''}
     <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button></div></div></div>`;
 }
-function formPosta() {
+function formPosta(poi) {   // poi: cosa fare quando lo script è collegato (per esempio mostrare il QR)
   if (!guard() || !postaOk()) return;
   let p = postaCfg() || {};
   if (!p.chiave) { p = {...p, chiave: postaChiave()}; put('impostazioni', 'posta', strip(p), true); }   // la chiave resta la stessa anche se chiudi e riapri
@@ -4580,7 +4593,7 @@ function formPosta() {
       </ol>
       <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar), premi Esegui con «prova» e consenti.</p></details>
       <label class="fld"><span>URL dell’app web, o il link di un altro dispositivo</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
-      <p class="hint" style="margin-top:-6px">Se lo script è già collegato su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Servizio e collegamenti → Collega un altro dispositivo): lo script non va rifatto.</p>
+      <p class="hint" style="margin-top:-6px">Se lo script è già collegato su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Dispositivi del bar → «Mostra il QR» → «Con il link»): lo script non va rifatto.</p>
       <details class="fe-raw posta-gs"><summary>Vedi lo script</summary><pre>${esc(postaScript(key))}</pre></details>
       <p class="hint">Lo script copiato da qui contiene la chiave di questo collegamento. Chi ha l’URL e la chiave può leggere gli allegati delle fatture e, con i dispositivi del bar sincronizzati, tutti i dati del bar: non condividerli.</p>
       <p class="err" id="ferr" role="alert"></p>`,
@@ -4603,6 +4616,7 @@ function formPosta() {
       o.dirty = false; closeSheet();
       toast(rec.casella ? `Script del bar collegato: ${rec.casella}` : 'Script del bar collegato');
       if (cl?.sincro && sincroOk() && !sincroOn()) sincroAttiva();   // il bar ha i dispositivi sincronizzati: arrivano i suoi dati
+      else if (typeof poi === 'function') poi();
     }});
 }
 /* prova lo script e salva il collegamento. La stessa casella con un nuovo deployment tiene le mail già viste */
@@ -4648,14 +4662,13 @@ function collegaLeggi(testo) {   // da un link aperto o incollato: {url, chiave,
 }
 function collegaAltro() {
   const p = postaCfg(); if (!p?.url) return;
-  const link = collegaLink(p), st = {modo: matchMedia('(pointer: coarse)').matches ? 'link' : 'qr'};   // dal computer il QR, dal telefono il link
+  const link = collegaLink(p), st = {modo: 'qr'};   // prima il QR: l'altro dispositivo lo inquadra da Barista Flow
   const cosa = sincroOn() ? 'si collega da solo allo script del bar e ne riceve i dati' : 'si collega da solo alla posta';
   openSheet({title: 'Collega un altro dispositivo', small: true, st, link,
     body: () => `<div class="seg collega-modo" role="group"><button type="button" data-act="collega-modo" data-v="qr" aria-pressed="${st.modo === 'qr'}">Con il QR</button><button type="button" data-act="collega-modo" data-v="link" aria-pressed="${st.modo === 'link'}">Con il link</button></div>
       ${st.modo === 'qr' ? `<div class="qr">${qrSvg(link, 'Codice QR per collegare un altro dispositivo')}</div>
-        <p>Inquadra il QR con la fotocamera dell’altro dispositivo e apri il link: Barista Flow ${cosa}.</p>
-        <p class="hint">Su iPhone il link si apre in Safari: se lì usi l’app dalla schermata Home, Barista Flow ti dice come portarci il collegamento.</p>`
-      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Barista Flow ${cosa}. Oppure incollalo lì in Impostazioni → Servizio e collegamenti → Collega lo script.</p>
+        <p>Sull’altro dispositivo apri Barista Flow e inquadra questo QR: se è nuovo, con «Collega a un bar già avviato»; se no, da Impostazioni → Dispositivi del bar → «Inquadra il QR». Barista Flow ${cosa}.</p>`
+      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Barista Flow ${cosa}. Oppure incollalo lì in Impostazioni → Dispositivi del bar → «Incolla il link».</p>
         <pre class="posta-link">${esc(link)}</pre>
         <div class="acts"><button type="button" class="btn pri" data-act="collega-copia">${IC.copy}Copia il link</button>${navigator.share ? '<button type="button" class="btn" data-act="collega-condividi">Condividi…</button>' : ''}</div>`}
       <p class="hint">${sincroOn() ? 'Il link apre tutti i dati del bar' : 'Il link apre le fatture della casella'}: mandalo solo a te stesso e non mostrarlo ad altri.</p>`});
@@ -4680,7 +4693,7 @@ async function collegaArrivo(testo) {
     : o.fase === 'errore' ? `<p class="note warn">${IC.alert}<span>${esc(o.errore)}</span></p><p class="muted">Chiedi di nuovo il QR o il link all’altro dispositivo.</p>`
     : `<p>Lo script del bar risponde${o.casella ? ` (casella <b>${esc(o.casella)}</b>)` : ''}. Collegando questo dispositivo, qui arrivano le fatture dalla posta${c.sincro ? ' e i dati del bar, che da ora restano sincronizzati con gli altri dispositivi' : ''}.</p>
       ${cur?.url ? `<p class="note warn">${IC.alert}<span>Questo dispositivo è collegato a un’altra casella${cur.casella ? ` (${esc(cur.casella)})` : ''}: lo collego a questa al suo posto.</span></p>` : ''}
-      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Barista Flow dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Servizio e collegamenti → Collega lo script) e incollalo.</span></p>` : ''}`;
+      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Barista Flow dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Dispositivi del bar → «Incolla il link») e incollalo.</span></p>` : ''}`;
   o.foot = () => o.fase !== 'pronto' ? '' : ios
     ? `<button type="button" class="btn" data-act="collega-qui">Collega qui in Safari</button><button type="button" class="btn pri" data-act="collega-copia-qui">${IC.copy}Copia il link</button>`
     : `<button type="button" class="btn" data-act="close">Annulla</button><button type="button" class="btn pri" data-act="collega-qui">Collega</button>`;
@@ -4693,14 +4706,16 @@ async function collegaArrivo(testo) {
 function collegaIncolla() {
   if (!postaOk()) return;
   const st = {link: ''};
-  openSheet({form: true, st, small: true, title: 'Collega a un bar già avviato',
-    body: () => `<p>Sull’altro dispositivo del bar apri Impostazioni → Servizio e collegamenti → «Collega un altro dispositivo». Inquadra il QR con la fotocamera di questo dispositivo, oppure incolla qui il link.</p>
+  openSheet({form: true, st, small: true, incolla: true, title: 'Collega a un bar già avviato',
+    body: () => `<p>Sul dispositivo dove il bar c’è già apri Impostazioni → Dispositivi del bar → «Mostra il QR», poi qui inquadralo.</p>
+      <button type="button" class="btn pri w" data-act="qr-inquadra">${IC.cam}Inquadra il QR</button>
+      <p class="hint" style="margin:16px 0 6px">Oppure incolla qui il link che ti dà l’altro dispositivo con «Con il link».</p>
       <label class="fld"><span>Link dell’altro dispositivo</span><input type="url" data-k="link" value="${esc(st.link)}" placeholder="https://…#collega=…" autocomplete="off" spellcheck="false"></label>
       <p class="err" id="ferr" role="alert"></p>`,
     foot: () => foot('Collega'),
     onSave: async o => {
       const t = st.link.trim();
-      if (!collegaLeggi(t)) return ferr(o, t ? 'Questo non è il link di «Collega un altro dispositivo», o non è completo: copialo di nuovo.' : 'Incolla il link che ti dà l’altro dispositivo.');
+      if (!collegaLeggi(t)) return ferr(o, t ? 'Questo non è il link di «Mostra il QR», o non è completo: copialo di nuovo.' : 'Incolla il link che ti dà l’altro dispositivo, o inquadra il QR.');
       o.dirty = false; closeSheet();
       collegaArrivo(t);
     }});
@@ -4772,6 +4787,72 @@ function qrPenalita(m) {
   let scuri = 0; for (const r of m) for (const c of r) if (c) scuri++;
   return p + Math.max(0, Math.ceil(Math.abs(scuri * 20 - n * n * 10) / (n * n)) - 1) * 10;
 }
+/* i pezzi della norma che servono sia per disegnare sia per leggere (qrleggi.js) */
+// i blocchi della correzione: quanti, byte di correzione per blocco, quanti blocchi corti, lunghezza di un blocco lungo
+function qrStruttura(v, l) {
+  const nb = QR_BLOCCHI[l][v], ec = QR_EC[l][v], grezzi = Math.floor(qrModuli(v) / 8);
+  return {nb, ec, grezzi, corti: nb - grezzi % nb, lungo: Math.floor(grezzi / nb)};
+}
+// i 15 bit del formato (livello e maschera, con il loro codice di controllo) e i 18 della versione, dalla 7
+function qrFormatoBit(l, k) {
+  const d = QR_LIVELLO[l] << 3 | k; let r = d;
+  for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+  return (d << 10 | r) ^ 0x5412;
+}
+function qrVersioneBit(v) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25); return v << 12 | r; }
+// dove stanno i bit, nelle due copie: [x, y] del bit 0, 1, 2…
+function qrFormatoPos(n) {
+  const a = [], b = [];
+  for (let i = 0; i <= 5; i++) a.push([8, i]);
+  a.push([8, 7], [8, 8], [7, 8]);
+  for (let i = 9; i < 15; i++) a.push([14 - i, 8]);
+  for (let i = 0; i < 8; i++) b.push([n - 1 - i, 8]);
+  for (let i = 8; i < 15; i++) b.push([8, n - 15 + i]);
+  return [a, b];
+}
+function qrVersionePos(n) {
+  const a = [], b = [];
+  for (let i = 0; i < 18; i++) { const p = n - 11 + i % 3, c = Math.floor(i / 3); a.push([p, c]); b.push([c, p]); }
+  return [a, b];
+}
+// i centri degli allineamenti, sulle righe e sulle colonne
+function qrAllineamenti(v) {
+  if (v < 2) return [];
+  const n = v * 4 + 17, quanti = Math.floor(v / 7) + 2, passo = v === 32 ? 26 : Math.ceil((v * 4 + 4) / (quanti * 2 - 2)) * 2, al = [6];
+  for (let pos = n - 7; al.length < quanti; pos -= passo) al.splice(1, 0, pos);
+  return al;
+}
+// i disegni fissi: righe di sincronia, i tre mirini, gli allineamenti, i posti di formato e versione
+function qrFissi(v) {
+  const n = v * 4 + 17, m = Array.from({length: n}, () => new Array(n).fill(false)), fisso = Array.from({length: n}, () => new Array(n).fill(false));
+  const fm = (x, y, scuro) => { m[y][x] = scuro; fisso[y][x] = true; };
+  for (let i = 0; i < n; i++) { fm(6, i, i % 2 === 0); fm(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy;
+    if (x >= 0 && x < n && y >= 0 && y < n) fm(x, y, d !== 2 && d !== 4);
+  }
+  const al = qrAllineamenti(v);
+  al.forEach((a, i) => al.forEach((b, j) => {
+    if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) return;   // dove ci sono i mirini
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fm(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }));
+  for (const copia of qrFormatoPos(n)) for (const [x, y] of copia) fm(x, y, false);   // i bit veri li scrive chi disegna
+  fm(8, n - 8, true);   // il modulo sempre scuro
+  if (v >= 7) { const b = qrVersioneBit(v); for (const copia of qrVersionePos(n)) copia.forEach(([x, y], i) => fm(x, y, ((b >>> i) & 1) === 1)); }
+  return {n, m, fisso};
+}
+// l'ordine dei moduli dei dati: a zigzag dal basso a destra, due colonne per volta, saltando i disegni fissi
+function qrOrdine(n, fisso) {
+  const pos = [];
+  for (let destra = n - 1; destra >= 1; destra -= 2) {
+    if (destra === 6) destra = 5;
+    for (let vert = 0; vert < n; vert++) for (let j = 0; j < 2; j++) {
+      const x = destra - j, y = ((destra + 1) & 2) === 0 ? n - 1 - vert : vert;
+      if (!fisso[y][x]) pos.push([x, y]);
+    }
+  }
+  return pos;
+}
 /* la matrice di moduli (true = scuro), senza il margine. livello e maschera si possono scegliere (per le prove) */
 function qrMatrice(testo, livello = 'M', maschera = -1) {
   const l = QR_LIVELLO[livello] == null ? 'M' : livello, byte = [...new TextEncoder().encode(String(testo))];
@@ -4785,7 +4866,7 @@ function qrMatrice(testo, livello = 'M', maschera = -1) {
   for (let pad = 0xec; bit.length < cap; pad ^= 0xec ^ 0x11) metti(pad, 8);
   const dati = []; for (let i = 0; i < bit.length; i += 8) dati.push(bit.slice(i, i + 8).reduce((a, b) => a << 1 | b, 0));
   // la correzione degli errori, blocco per blocco, poi i blocchi intrecciati
-  const nb = QR_BLOCCHI[l][v], ec = QR_EC[l][v], grezzi = Math.floor(qrModuli(v) / 8), corti = nb - grezzi % nb, lungo = Math.floor(grezzi / nb), div = qrDivisore(ec), blocchi = [];
+  const {nb, ec, corti, lungo} = qrStruttura(v, l), div = qrDivisore(ec), blocchi = [];
   for (let i = 0, k = 0; i < nb; i++) {
     const d = dati.slice(k, k + lungo - ec + (i < corti ? 0 : 1)); k += d.length;
     const r = qrResto(d, div); if (i < corti) d.push(0);
@@ -4793,45 +4874,10 @@ function qrMatrice(testo, livello = 'M', maschera = -1) {
   }
   const parole = [];
   for (let i = 0; i < blocchi[0].length; i++) blocchi.forEach((b, j) => { if (i !== lungo - ec || j >= corti) parole.push(b[i]); });
-  // i disegni fissi: righe di sincronia, i tre mirini, gli allineamenti, formato e versione
-  const n = v * 4 + 17, m = Array.from({length: n}, () => new Array(n).fill(false)), fisso = Array.from({length: n}, () => new Array(n).fill(false));
-  const fm = (x, y, scuro) => { m[y][x] = scuro; fisso[y][x] = true; };
-  for (let i = 0; i < n; i++) { fm(6, i, i % 2 === 0); fm(i, 6, i % 2 === 0); }
-  for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
-    const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy;
-    if (x >= 0 && x < n && y >= 0 && y < n) fm(x, y, d !== 2 && d !== 4);
-  }
-  const al = [];
-  if (v > 1) { const quanti = Math.floor(v / 7) + 2, passo = v === 32 ? 26 : Math.ceil((v * 4 + 4) / (quanti * 2 - 2)) * 2; al.push(6); for (let pos = n - 7; al.length < quanti; pos -= passo) al.splice(1, 0, pos); }
-  al.forEach((a, i) => al.forEach((b, j) => {
-    if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) return;   // dove ci sono i mirini
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fm(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
-  }));
-  const formato = k => {
-    const d = QR_LIVELLO[l] << 3 | k; let r = d;
-    for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
-    const b = (d << 10 | r) ^ 0x5412, bt = i => ((b >>> i) & 1) === 1;
-    for (let i = 0; i <= 5; i++) fm(8, i, bt(i));
-    fm(8, 7, bt(6)); fm(8, 8, bt(7)); fm(7, 8, bt(8));
-    for (let i = 9; i < 15; i++) fm(14 - i, 8, bt(i));
-    for (let i = 0; i < 8; i++) fm(n - 1 - i, 8, bt(i));
-    for (let i = 8; i < 15; i++) fm(8, n - 15 + i, bt(i));
-    fm(8, n - 8, true);
-  };
-  formato(0);
-  if (v >= 7) {
-    let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25);
-    const b = v << 12 | r;
-    for (let i = 0; i < 18; i++) { const s = ((b >>> i) & 1) === 1, a = n - 11 + i % 3, c = Math.floor(i / 3); fm(a, c, s); fm(c, a, s); }
-  }
-  // i dati, a zigzag dal basso a destra, due colonne per volta
-  for (let i = 0, destra = n - 1; destra >= 1; destra -= 2) {
-    if (destra === 6) destra = 5;
-    for (let vert = 0; vert < n; vert++) for (let j = 0; j < 2; j++) {
-      const x = destra - j, y = ((destra + 1) & 2) === 0 ? n - 1 - vert : vert;
-      if (!fisso[y][x] && i < parole.length * 8) { m[y][x] = ((parole[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
-    }
-  }
+  // i disegni fissi, poi i dati
+  const {n, m, fisso} = qrFissi(v);
+  const formato = k => { const b = qrFormatoBit(l, k); for (const copia of qrFormatoPos(n)) copia.forEach(([x, y], i) => { m[y][x] = ((b >>> i) & 1) === 1; }); };
+  qrOrdine(n, fisso).forEach(([x, y], i) => { if (i < parole.length * 8) m[y][x] = ((parole[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; });
   // la maschera: quella chiesta, o quella con meno penalità
   const applica = k => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fisso[y][x] && QR_MASCHERE[k](x, y)) m[y][x] = !m[y][x]; };
   let scelta = maschera;
@@ -4848,6 +4894,376 @@ function qrSvg(testo, etichetta = 'Codice QR') {
   let d = '';
   m.forEach((r, y) => { for (let x = 0; x < n; x++) { if (!r[x]) continue; let k = x; while (k + 1 < n && r[k + 1]) k++; d += `M${x + q} ${y + q}h${k - x + 1}v1h-${k - x + 1}z`; x = k; } });
   return `<svg viewBox="0 0 ${t} ${t}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(etichetta)}" shape-rendering="crispEdges"><rect width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+/* ---------- lettura dei codici QR dalla fotocamera: per collegare un dispositivo inquadrando il QR di un altro ----------
+   Safari su iPhone e iPad non ha un lettore di codici per le pagine web, quindi lo fa l'app, come i lettori classici:
+   soglia adattiva sul grigio, i tre mirini (1:1:3:1:1), l'allineamento in basso a destra, la griglia campionata in
+   prospettiva, poi formato, maschera, blocchi e correzione degli errori Reed-Solomon. Usa i pezzi della norma di qr.js. */
+
+// la luce di ogni pixel, poi scuro o chiaro con una soglia che segue la luce della zona (blocchi di 8×8)
+function qrlBinario(img) {
+  const {data, width: w, height: h} = img, g = new Uint8Array(w * h);
+  for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (data[j] * 77 + data[j + 1] * 150 + data[j + 2] * 29) >> 8;
+  const B = 8, bw = Math.ceil(w / B), bh = Math.ceil(h / B), media = new Float32Array(bw * bh);
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+    let min = 255, max = 0, somma = 0, n = 0;
+    for (let y = by * B, ym = Math.min(h, y + B); y < ym; y++) for (let x = bx * B, xm = Math.min(w, x + B), r = y * w; x < xm; x++) {
+      const v = g[r + x]; somma += v; n++; if (v < min) min = v; if (v > max) max = v;
+    }
+    let m = somma / n;
+    if (max - min <= 24) {   // zona senza contrasto: è sfondo chiaro, a meno che i vicini già visti dicano di no
+      m = min / 2;
+      if (by > 0 && bx > 0) { const v = (media[(by - 1) * bw + bx] + 2 * media[by * bw + bx - 1] + media[(by - 1) * bw + bx - 1]) / 4; if (min < v) m = v; }
+    }
+    media[by * bw + bx] = m;
+  }
+  const bin = new Uint8Array(w * h), lim = (v, a) => v < 0 ? 0 : v > a ? a : v;
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+    let s = 0;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) s += media[lim(by + dy, bh - 1) * bw + lim(bx + dx, bw - 1)];
+    const soglia = s / 25;
+    for (let y = by * B, ym = Math.min(h, y + B); y < ym; y++) for (let x = bx * B, xm = Math.min(w, x + B), r = y * w; x < xm; x++) bin[r + x] = g[r + x] <= soglia ? 1 : 0;
+  }
+  return bin;
+}
+
+/* --- i mirini: scuro, chiaro, scuro largo tre, chiaro, scuro (1:1:3:1:1) sulle righe, confermato in verticale,
+   in orizzontale e in diagonale. Ogni mirino vero si trova su più righe: «n» conta quante volte --- */
+function qrlCroce(st, tolleranza = 2) {
+  const tot = st[0] + st[1] + st[2] + st[3] + st[4];
+  if (tot < 7 || !st[0] || !st[1] || !st[2] || !st[3] || !st[4]) return false;
+  const m = tot / 7, v = Math.max(m / tolleranza, 1.2);   // con moduli di 2-3 pixel, un pixel di scarto
+  return Math.abs(m - st[0]) < v && Math.abs(m - st[1]) < v && Math.abs(3 * m - st[2]) < 3 * v && Math.abs(m - st[3]) < v && Math.abs(m - st[4]) < v;
+}
+// conta dal centro verso i due lati lungo una direzione (dx, dy): {c: il centro ritrovato, tot}, o null
+function qrlConferma(bin, w, h, x0, y0, dx, dy, max, totale) {
+  const st = [0, 0, 0, 0, 0], at = k => { const x = x0 + dx * k, y = y0 + dy * k; return x >= 0 && y >= 0 && x < w && y < h ? bin[y * w + x] : -1; };
+  let k = 0;
+  while (at(k) === 1) { st[2]++; k--; }
+  if (at(k) < 0) return null;
+  while (at(k) === 0 && st[1] <= max) { st[1]++; k--; }
+  if (at(k) < 0 || st[1] > max) return null;
+  while (at(k) === 1 && st[0] <= max) { st[0]++; k--; }
+  if (st[0] > max) return null;
+  k = 1;
+  while (at(k) === 1) { st[2]++; k++; }
+  if (at(k) < 0) return null;
+  while (at(k) === 0 && st[3] < max) { st[3]++; k++; }
+  if (at(k) < 0 || st[3] >= max) return null;
+  while (at(k) === 1 && st[4] < max) { st[4]++; k++; }
+  if (st[4] >= max) return null;
+  const tot = st[0] + st[1] + st[2] + st[3] + st[4];
+  if (5 * Math.abs(tot - totale) >= 2 * totale || !qrlCroce(st)) return null;
+  return {c: k - st[4] - st[3] - st[2] / 2, tot};
+}
+function qrlDiagonale(bin, w, h, x, y) {
+  const st = [0, 0, 0, 0, 0], at = k => { const a = x + k, b = y + k; return a >= 0 && b >= 0 && a < w && b < h ? bin[b * w + a] : -1; };
+  let k = 0;
+  while (at(k) === 1) { st[2]++; k--; }
+  while (at(k) === 0) { st[1]++; k--; }
+  while (at(k) === 1) { st[0]++; k--; }
+  k = 1;
+  while (at(k) === 1) { st[2]++; k++; }
+  while (at(k) === 0) { st[3]++; k++; }
+  while (at(k) === 1) { st[4]++; k++; }
+  return qrlCroce(st, 1.333);
+}
+function qrlMirini(bin, w, h) {
+  const centri = [], st = [0, 0, 0, 0, 0];
+  const aggiungi = (x, y, s) => {
+    for (const c of centri) if (Math.abs(c.x - x) <= s && Math.abs(c.y - y) <= s && (Math.abs(c.s - s) <= 1 || Math.abs(c.s - s) <= c.s)) {
+      const n = c.n + 1; c.x = (c.x * c.n + x) / n; c.y = (c.y * c.n + y) / n; c.s = (c.s * c.n + s) / n; c.n = n; return;
+    }
+    centri.push({x, y, s, n: 1});
+  };
+  const prova = (x, y) => {   // x: la colonna dopo il quinto tratto
+    const tot = st[0] + st[1] + st[2] + st[3] + st[4], cx = Math.floor(x - st[4] - st[3] - st[2] / 2);
+    const v = qrlConferma(bin, w, h, cx, y, 0, 1, st[2], tot); if (!v) return false;
+    const cy = Math.floor(y + v.c), o = qrlConferma(bin, w, h, cx, cy, 1, 0, st[2], tot); if (!o) return false;
+    const fx = cx + o.c;
+    if (!qrlDiagonale(bin, w, h, Math.floor(fx), cy)) return false;
+    aggiungi(fx, y + v.c, (o.tot + v.tot) / 14);   // coordinate continue: il pixel i va da i a i+1
+    return true;
+  };
+  const passo = Math.max(2, Math.floor(3 * h / (4 * 97)));
+  for (let y = passo - 1; y < h; y += passo) {
+    st.fill(0); let k = 0;
+    for (let x = 0, r = y * w; x < w; x++) {
+      if (bin[r + x]) { if (k & 1) k++; st[k]++; }
+      else if (k & 1) st[k]++;
+      else if (k === 4) {
+        if (qrlCroce(st) && prova(x, y)) { st.fill(0); k = 0; continue; }
+        st[0] = st[2]; st[1] = st[3]; st[2] = st[4]; st[3] = 1; st[4] = 0; k = 3;
+      } else st[++k]++;
+    }
+    if (k === 4 && qrlCroce(st)) prova(w, y);
+  }
+  return centri;
+}
+const qrlDist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+// le terne che sembrano i tre mirini di un QR: un triangolo rettangolo isoscele, moduli della stessa grandezza
+function qrlTerne(centri) {
+  let c = centri.filter(x => x.n >= 2), sicuri = c.length >= 3;
+  if (!sicuri) c = centri.slice();   // moduli piccoli: un mirino vero può comparire su una riga sola
+  if (c.length > 12) c = c.sort((a, b) => b.n - a.n).slice(0, 12);
+  c.sort((a, b) => a.s - b.s);
+  const terne = [];
+  for (let i = 0; i < c.length - 2; i++) for (let j = i + 1; j < c.length - 1; j++) for (let k = j + 1; k < c.length; k++) {
+    if (c[k].s > c[i].s * 1.6) continue;
+    const [a, b, d] = [qrlDist(c[i], c[j]) ** 2, qrlDist(c[j], c[k]) ** 2, qrlDist(c[i], c[k]) ** 2].sort((x, y) => x - y);
+    if (a < (10 * c[i].s) ** 2) continue;   // i centri dei mirini distano almeno 14 moduli
+    terne.push({p: [c[i], c[j], c[k]], d: (Math.abs(d - 2 * b) + Math.abs(d - 2 * a)) / d});
+  }
+  const out = [];
+  for (const t of terne.filter(t => t.d < 1.4).sort((x, y) => x.d - y.d).slice(0, sicuri ? 4 : 2)) {
+    const l = [qrlDist(t.p[1], t.p[2]), qrlDist(t.p[0], t.p[2]), qrlDist(t.p[0], t.p[1])].sort((a, b) => b - a);
+    out.push(qrlOrdina(t.p));
+    // con molta prospettiva il triangolo è quasi equilatero: anche gli altri vertici possono essere l'angolo in alto a sinistra
+    if (sicuri && l[1] > l[0] * .85) out.push(qrlOrdina(t.p, 1));
+    if (sicuri && l[2] > l[0] * .85) out.push(qrlOrdina(t.p, 2));
+  }
+  return out;
+}
+// in alto a sinistra il vertice opposto al lato più lungo (quale = 1, 2: al secondo, al terzo); gli altri due dal verso del triangolo
+function qrlOrdina(p, quale = 0) {
+  const t = [[qrlDist(p[1], p[2]), 0], [qrlDist(p[0], p[2]), 1], [qrlDist(p[0], p[1]), 2]].sort((a, b) => b[0] - a[0])[quale][1], B = p[t];
+  let [A, C] = p.filter((_, i) => i !== t);
+  if ((C.x - B.x) * (A.y - B.y) - (C.y - B.y) * (A.x - B.x) < 0) [A, C] = [C, A];
+  return {bl: A, tl: B, tr: C};
+}
+
+/* --- la grandezza di un modulo dal centro di un mirino verso un altro: scuro, chiaro, scuro sono 3,5 moduli per parte --- */
+function qrlCorsa(bin, w, h, x0, y0, x1, y1) {
+  const ripido = Math.abs(y1 - y0) > Math.abs(x1 - x0);
+  if (ripido) [x0, y0, x1, y1] = [y0, x0, y1, x1];
+  const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = -dx >> 1, stato = 0;
+  for (let x = x0, y = y0; x !== x1 + sx; x += sx) {
+    const rx = ripido ? y : x, ry = ripido ? x : y;
+    if (rx < 0 || ry < 0 || rx >= w || ry >= h) break;
+    if ((stato === 1) === (bin[ry * w + rx] === 1)) { if (stato === 2) return Math.hypot(x - x0, y - y0); stato++; }
+    err += dy;
+    if (err > 0) { if (y === y1) break; y += sy; err -= dx; }
+  }
+  return stato === 2 ? Math.hypot(x1 + sx - x0, y1 - y0) : NaN;
+}
+function qrlCorsaDoppia(bin, w, h, a, b) {
+  const x0 = Math.floor(a.x), y0 = Math.floor(a.y), x1 = Math.floor(b.x), y1 = Math.floor(b.y);
+  let r = qrlCorsa(bin, w, h, x0, y0, x1, y1), sc = 1, ox = x0 - (x1 - x0);
+  if (ox < 0) { sc = x0 / (x0 - ox); ox = 0; } else if (ox >= w) { sc = (w - 1 - x0) / (ox - x0); ox = w - 1; }
+  let oy = Math.floor(y0 - (y1 - y0) * sc); sc = 1;
+  if (oy < 0) { sc = y0 / (y0 - oy); oy = 0; } else if (oy >= h) { sc = (h - 1 - y0) / (oy - y0); oy = h - 1; }
+  ox = Math.floor(x0 + (ox - x0) * sc);
+  r += qrlCorsa(bin, w, h, x0, y0, ox, oy);
+  return r - 1;
+}
+function qrlModulo(bin, w, h, {tl, tr, bl}) {
+  const verso = (a, b) => {
+    const e1 = qrlCorsaDoppia(bin, w, h, a, b), e2 = qrlCorsaDoppia(bin, w, h, b, a);
+    return isNaN(e1) ? e2 / 7 : isNaN(e2) ? e1 / 7 : (e1 + e2) / 14;
+  };
+  const a = verso(tl, tr), b = verso(tl, bl);
+  return isNaN(a) ? b : isNaN(b) ? a : (a + b) / 2;
+}
+
+/* --- l'allineamento in basso a destra: dove la griglia 5×5 di moduli somiglia di più al disegno (scuro, anello chiaro, punto scuro) --- */
+function qrlAllinea(bin, w, h, ex, ey, ux, uy, r, ms) {
+  const punti = [];
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) punti.push([i * ux.x + j * uy.x, i * ux.y + j * uy.y, Math.max(Math.abs(i), Math.abs(j)) === 1 ? 0 : 1]);
+  const voto = (x, y) => {
+    let s = 0;
+    for (const [dx, dy, atteso] of punti) {
+      const px = Math.floor(x + .5 + dx), py = Math.floor(y + .5 + dy);
+      if (px >= 0 && py >= 0 && px < w && py < h && bin[py * w + px] === atteso) s++;
+    }
+    return s;
+  };
+  const x0 = Math.max(0, Math.floor(ex - r)), x1 = Math.min(w - 1, Math.ceil(ex + r)), y0 = Math.max(0, Math.floor(ey - r)), y1 = Math.min(h - 1, Math.ceil(ey + r));
+  // prima a passi di mezzo modulo, poi pixel per pixel intorno al punto migliore
+  const passo = Math.max(1, Math.floor(ms / 2));
+  let best = 0, bx = 0, by = 0, bd = Infinity;
+  for (let y = y0; y <= y1; y += passo) for (let x = x0; x <= x1; x += passo) {
+    const s = voto(x, y), d = Math.hypot(x - ex, y - ey);
+    if (s > best || (s === best && d < bd)) { best = s; bx = x; by = y; bd = d; }
+  }
+  if (best < 20) return null;
+  const m = Math.ceil(ms), buoni = []; best = 0;
+  for (let y = Math.max(0, by - m); y <= Math.min(h - 1, by + m); y++) for (let x = Math.max(0, bx - m); x <= Math.min(w - 1, bx + m); x++) {
+    const s = voto(x, y);
+    if (s > best) { best = s; buoni.length = 0; }
+    if (s === best) buoni.push([x + .5, y + .5]);
+  }
+  if (best < 22) return null;
+  let sx = 0, sy = 0;
+  for (const [x, y] of buoni) { sx += x; sy += y; }
+  return {x: sx / buoni.length, y: sy / buoni.length};
+}
+
+/* --- la prospettiva: l'omografia che porta quattro punti della griglia sui quattro punti dell'immagine --- */
+function qrlOmografia(da, a) {
+  const A = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = da[i], [X, Y] = a[i];
+    A.push([x, y, 1, 0, 0, 0, -x * X, -y * X, X], [0, 0, 0, x, y, 1, -x * Y, -y * Y, Y]);
+  }
+  for (let c = 0; c < 8; c++) {   // Gauss con il pivot più grande
+    let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (Math.abs(A[p][c]) < 1e-12) return null;
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 9; k++) A[r][k] -= f * A[c][k]; }
+  }
+  return A.map((r, i) => r[8] / r[i]);
+}
+function qrlCampiona(bin, w, h, H, n) {
+  const mat = new Uint8Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const gx = x + .5, gy = y + .5, d = H[6] * gx + H[7] * gy + 1;
+    const px = Math.floor((H[0] * gx + H[1] * gy + H[2]) / d), py = Math.floor((H[3] * gx + H[4] * gy + H[5]) / d);
+    if (!(px >= -2 && py >= -2 && px <= w + 1 && py <= h + 1)) return null;
+    mat[y * n + x] = bin[Math.min(h - 1, Math.max(0, py)) * w + Math.min(w - 1, Math.max(0, px))];
+  }
+  return mat;
+}
+
+/* --- dalla matrice al testo --- */
+const QRL_EXP = new Uint8Array(512), QRL_LOG = new Uint8Array(256);
+for (let i = 0, x = 1; i < 255; i++) { QRL_EXP[i] = x; QRL_LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+for (let i = 255; i < 512; i++) QRL_EXP[i] = QRL_EXP[i - 255];
+const qrlPer = (a, b) => a && b ? QRL_EXP[QRL_LOG[a] + QRL_LOG[b]] : 0;
+const qrlDiv = (a, b) => a ? QRL_EXP[QRL_LOG[a] + 255 - QRL_LOG[b]] : 0;
+const qrlBit = x => { let n = 0; for (; x; x &= x - 1) n++; return n; };
+/* Reed-Solomon: corregge fino a ec/2 byte sbagliati di un blocco (Berlekamp-Massey, Chien, Forney); null se non si può */
+function qrlRS(cw, ec) {
+  const n = cw.length, S = new Array(ec);
+  let tutti0 = true;
+  for (let j = 0; j < ec; j++) { let s = 0; const a = QRL_EXP[j]; for (let i = 0; i < n; i++) s = qrlPer(s, a) ^ cw[i]; S[j] = s; if (s) tutti0 = false; }
+  if (tutti0) return cw;
+  let C = [1], B = [1], L = 0, m = 1, b = 1;
+  for (let k = 0; k < ec; k++) {
+    let d = S[k];
+    for (let i = 1; i <= L; i++) d ^= qrlPer(C[i] || 0, S[k - i]);
+    if (!d) { m++; continue; }
+    const T = C.slice(), f = qrlDiv(d, b);
+    while (C.length < B.length + m) C.push(0);
+    for (let i = 0; i < B.length; i++) C[i + m] ^= qrlPer(f, B[i]);
+    if (2 * L <= k) { L = k + 1 - L; B = T; b = d; m = 1; } else m++;
+  }
+  if (2 * L > ec) return null;
+  const pos = [];
+  for (let p = 0; p < n; p++) {
+    const inv = QRL_EXP[(255 - (n - 1 - p) % 255) % 255];
+    let v = 0; for (let k = C.length - 1; k >= 0; k--) v = qrlPer(v, inv) ^ C[k];
+    if (!v) pos.push(p);
+  }
+  if (pos.length !== L) return null;
+  const O = new Array(ec).fill(0);
+  for (let i = 0; i < ec; i++) for (let k = 0; k <= i && k < C.length; k++) O[i] ^= qrlPer(C[k], S[i - k]);
+  const out = Array.from(cw);
+  for (const p of pos) {
+    const e = (n - 1 - p) % 255, X = QRL_EXP[e], inv = QRL_EXP[(255 - e) % 255];
+    let num = 0; for (let k = ec - 1; k >= 0; k--) num = qrlPer(num, inv) ^ O[k];
+    let den = 0; for (let k = 1; k < C.length; k += 2) { let t = C[k]; for (let q = 0; q < k - 1; q++) t = qrlPer(t, inv); den ^= t; }
+    if (!den) return null;
+    out[p] ^= qrlPer(X, qrlDiv(num, den));
+  }
+  for (let j = 0; j < ec; j++) { let s = 0; const a = QRL_EXP[j]; for (let i = 0; i < n; i++) s = qrlPer(s, a) ^ out[i]; if (s) return null; }
+  return out;
+}
+// i segmenti: numeri, lettere e cifre, byte (UTF-8), con l'eventuale ECI che si salta
+function qrlSegmenti(byte, v) {
+  const tot = byte.length * 8, out = [];
+  let pos = 0;
+  const leggi = n => { let r = 0; for (let i = 0; i < n; i++, pos++) r = r * 2 + ((byte[pos >> 3] >> (7 - (pos & 7))) & 1); return r; };
+  const conta = {1: [10, 12, 14], 2: [9, 11, 13], 4: [8, 16, 16]}, fascia = v < 10 ? 0 : v < 27 ? 1 : 2, AN = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+  while (pos + 4 <= tot) {
+    const modo = leggi(4);
+    if (modo === 0) break;
+    if (modo === 7) { const b = leggi(8); if (b & 0x80) leggi((b & 0x40) ? 16 : 8); continue; }
+    if (!conta[modo]) return null;   // kanji e simili: non servono qui
+    let n = leggi(conta[modo][fascia]);
+    if (modo === 4) { if (pos + n * 8 > tot) return null; while (n--) out.push(leggi(8)); }
+    else if (modo === 1) {
+      for (; n >= 3; n -= 3) { const x = leggi(10); if (x > 999) return null; out.push(...String(x).padStart(3, '0').split('').map(c => c.charCodeAt(0))); }
+      if (n === 2) { const x = leggi(7); if (x > 99) return null; out.push(...String(x).padStart(2, '0').split('').map(c => c.charCodeAt(0))); }
+      else if (n === 1) { const x = leggi(4); if (x > 9) return null; out.push(48 + x); }
+    } else {
+      for (; n >= 2; n -= 2) { const x = leggi(11); if (x >= 45 * 45) return null; out.push(AN.charCodeAt(Math.floor(x / 45)), AN.charCodeAt(x % 45)); }
+      if (n === 1) { const x = leggi(6); if (x >= 45) return null; out.push(AN.charCodeAt(x)); }
+    }
+    if (pos > tot) return null;
+  }
+  try { return new TextDecoder('utf-8', {fatal: true}).decode(new Uint8Array(out)); }
+  catch { return String.fromCharCode(...out); }   // ISO-8859-1, come dice la norma senza ECI
+}
+const QRL_ORDINE = new Map();   // l'ordine dei moduli dei dati, per versione: si calcola una volta
+// la matrice campionata (n×n, 1 = scuro): il testo, {versione} se il codice dice un'altra grandezza, o null
+function qrlDecodifica(mat, n) {
+  const v = (n - 17) / 4, leggi = pos => pos.reduce((b, [x, y], i) => b | (mat[y * n + x] << i), 0);
+  let fmt = null, df = 4;
+  for (const copia of qrFormatoPos(n)) {
+    const f = leggi(copia);
+    for (const l of ['L', 'M', 'Q', 'H']) for (let k = 0; k < 8; k++) { const d = qrlBit(f ^ qrFormatoBit(l, k)); if (d < df) { df = d; fmt = {l, k}; } }
+  }
+  if (!fmt) return null;
+  if (v >= 7) {
+    let vv = 0, dv = 4;
+    for (const copia of qrVersionePos(n)) { const x = leggi(copia); for (let k = 7; k <= 40; k++) { const d = qrlBit(x ^ qrVersioneBit(k)); if (d < dv) { dv = d; vv = k; } } }
+    if (vv && vv !== v) return {versione: vv};
+  }
+  if (!QRL_ORDINE.has(v)) QRL_ORDINE.set(v, qrOrdine(n, qrFissi(v).fisso));
+  const ordine = QRL_ORDINE.get(v), mk = QR_MASCHERE[fmt.k], {nb, ec, grezzi, corti, lungo} = qrStruttura(v, fmt.l);
+  const parole = new Uint8Array(grezzi);
+  for (let i = 0; i < grezzi * 8; i++) { const [x, y] = ordine[i]; parole[i >> 3] |= ((mat[y * n + x] ^ (mk(x, y) ? 1 : 0)) & 1) << (7 - (i & 7)); }
+  const blocchi = Array.from({length: nb}, () => []), corto = lungo - ec;
+  let p = 0;
+  for (let i = 0; i <= corto; i++) for (let j = 0; j < nb; j++) if (i < corto || j >= corti) blocchi[j].push(parole[p++]);
+  const lunghi = blocchi.map(b => b.length);
+  for (let i = 0; i < ec; i++) for (let j = 0; j < nb; j++) blocchi[j].push(parole[p++]);
+  const dati = [];
+  for (let j = 0; j < nb; j++) { const r = qrlRS(blocchi[j], ec); if (!r) return null; for (let i = 0; i < lunghi[j]; i++) dati.push(r[i]); }
+  return qrlSegmenti(dati, v);
+}
+
+/* --- tutto insieme: un'immagine ({data, width, height} RGBA, come getImageData) → il testo del QR, o null --- */
+function qrLeggi(img, tempo = Infinity) {   // tempo: millisecondi al massimo, poi si passa al fotogramma dopo
+  const {width: w, height: h} = img, fine = Date.now() + tempo;
+  if (!(w >= 21 && h >= 21)) return null;
+  const bin = qrlBinario(img);
+  for (const t of qrlTerne(qrlMirini(bin, w, h))) {
+    if (Date.now() > fine) return null;
+    const ms = qrlModulo(bin, w, h, t);
+    if (!(ms >= 1)) continue;
+    const stima = (qrlDist(t.tl, t.tr) + qrlDist(t.tl, t.bl)) / 2 / ms + 7, prove = [], fatte = new Set();
+    for (let n = 21; n <= 177; n += 4) if (Math.abs(n - stima) <= 8) prove.push(n);
+    prove.sort((a, b) => Math.abs(a - stima) - Math.abs(b - stima));
+    while (prove.length && Date.now() <= fine) {
+      const n = prove.shift(); if (fatte.has(n)) continue; fatte.add(n);
+      const r = qrlGriglia(bin, w, h, t, n, ms);
+      if (typeof r === 'string') return r;
+      if (r?.versione && !fatte.has(17 + 4 * r.versione)) prove.unshift(17 + 4 * r.versione);   // la grandezza scritta nel codice
+    }
+  }
+  return null;
+}
+function qrlGriglia(bin, w, h, {tl, tr, bl}, n, ms) {
+  const quarto = {x: tr.x - tl.x + bl.x, y: tr.y - tl.y + bl.y}, angoli = [];
+  if (n > 21) {   // dalla versione 2 c'è l'allineamento in basso a destra, 3 moduli più in dentro dell'angolo
+    const k = 1 - 3 / (n - 7), ex = tl.x + k * (quarto.x - tl.x), ey = tl.y + k * (quarto.y - tl.y);
+    const ux = {x: (tr.x - tl.x) / (n - 7), y: (tr.y - tl.y) / (n - 7)}, uy = {x: (bl.x - tl.x) / (n - 7), y: (bl.y - tl.y) / (n - 7)};
+    for (const f of [4, 8, 16]) { const a = qrlAllinea(bin, w, h, ex, ey, ux, uy, f * ms, ms); if (a) { angoli.push([a, n - 6.5]); break; } }
+  }
+  angoli.push([quarto, n - 3.5]);   // e, se non basta, il quarto angolo del parallelogramma
+  let esito = null;
+  for (const [br, s] of angoli) {
+    const H = qrlOmografia([[3.5, 3.5], [n - 3.5, 3.5], [s, s], [3.5, n - 3.5]], [[tl.x, tl.y], [tr.x, tr.y], [br.x, br.y], [bl.x, bl.y]]);
+    const mat = H && qrlCampiona(bin, w, h, H, n);
+    if (!mat) continue;
+    const r = qrlDecodifica(mat, n);
+    if (typeof r === 'string') return r;
+    esito = esito || r;
+  }
+  return esito;
 }
 
 /* ---------- notifiche sul telefono ----------
@@ -5225,9 +5641,9 @@ async function lottoRicodifica(id) {
 const fmtOra = p => { const t = parseInt(String(p.id).slice(0, 8), 36); return t > 1e12 ? new Date(t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'}) : '—'; };
 
 /* --- in Impostazioni --- */
-function sincroCard() {
+function sincroCard(qui = false) {   // qui: dentro Impostazioni → Dispositivi del bar
   if (S.mode !== 'local') return '';
-  const head = '<div class="setgrp" id="sincro"><h2>Dispositivi del bar</h2><div class="card">', end = '</div></div>';
+  const head = `<div class="setgrp" id="sincro"><h2>${qui ? 'Sincronizzazione' : 'Dispositivi del bar'}</h2><div class="card">`, end = '</div></div>';
   const cosa = 'Telefono, computer e tablet del bar con gli stessi dati: quello che registri su uno compare sugli altri. Le modifiche passano dal tuo script di Google, che ogni notte fa anche una copia di tutti i dati nel tuo Google Drive.';
   if (!sincroOk()) return ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato' ? '' : `${head}<p class="muted">${cosa}</p><p class="note warn">${IC.info}<span>Questo browser non ha l’archivio che serve (IndexedDB): aggiornalo, o usa Chrome, Edge o Safari recenti.</span></p>${end}`;
   if (!postaOn()) return '';   // lo spiega e lo collega «Script del bar», qui sopra
@@ -5245,7 +5661,120 @@ function sincroCard() {
     ${disp ? `<ul class="sinc-disp">${disp}</ul>` : ''}
     <p class="muted">${copia}${c.cartella ? ` <a class="lnk" href="${esc(c.cartella)}" target="_blank" rel="noopener">Apri la cartella Barista Flow</a>` : ''}</p>
     <div class="acts"><button type="button" class="btn" data-act="sinc-ora" ${SINC.busy ? 'disabled' : ''}>Sincronizza adesso</button><button type="button" class="btn" data-act="sinc-copia" ${SINC.busy ? 'disabled' : ''}>Fai una copia adesso</button><button type="button" class="btn dan" data-act="sinc-stop">Smetti su questo dispositivo</button></div>
-    <p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: «Collega un altro dispositivo», nello script del bar qui sopra, con il QR o con il link. Lì Barista Flow si collega allo script e riceve i dati del bar.</p>${end}`;
+    ${qui ? '' : '<p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: <a class="lnk" href="#impostazioni/dispositivi">Dispositivi del bar</a> → «Mostra il QR». L’altro dispositivo lo inquadra, si collega allo script e riceve i dati del bar.</p>'}${end}`;
+}
+
+/* ---------- dispositivi del bar: aggiungerne uno mostrando il QR, collegare questo inquadrando il QR di un altro ----------
+   Il bar sta su più dispositivi grazie allo script di Google del bar (sincro.js): chi ha già il bar mostra il QR con
+   indirizzo e chiave dello script (collegaLink, posta.js), il dispositivo nuovo lo inquadra con la fotocamera dentro
+   l'app (qrleggi.js) e si collega. Su iPhone e iPad va letto qui: la fotocamera di sistema aprirebbe il link in Safari,
+   che ha un archivio diverso da quello dell'app sulla schermata Home. */
+
+// Impostazioni → Dispositivi del bar
+function impDispositivi() {
+  if (!postaOk()) return `<div class="setgrp"><div class="card"><p class="muted">${S.mode === 'cloud' ? 'Qui su claude.ai i dati del bar stanno nel tuo account: sono già gli stessi su tutti i dispositivi da cui apri l’app.' : 'I dispositivi del bar si collegano dall’app pubblicata sul tuo sito (GitHub Pages).'}</p></div></div>`;
+  const reg = registered(), sinc = sincroOn();
+  const aggiungi = `<div class="setgrp" id="disp-aggiungi"><h2>Aggiungi un dispositivo</h2><div class="card">
+    <p>Per avere questo bar anche su un iPad, un computer o un altro telefono: qui mostri il QR, sull’altro dispositivo lo inquadri da Barista Flow. Da quel momento hanno gli stessi dati.</p>
+    ${!reg ? `<p class="note">${IC.info}<span>Prima registra il tuo bar: i dati di esempio restano solo su questo dispositivo.</span></p>`
+      : !postaOn() ? `<p class="note">${IC.info}<span>I dispositivi restano insieme grazie allo script di Google del bar, lo stesso che porta le fatture dalla posta. Si prepara una volta sola: il primo passo è quello.</span></p>`
+      : !sinc ? '<p class="hint">Su questo dispositivo si accende la sincronizzazione: i suoi dati diventano quelli del bar.</p>' : ''}
+    ${S.ro ? '' : `<button type="button" class="btn pri w" data-act="disp-aggiungi" ${reg ? '' : 'disabled'}>${IC.qr}Mostra il QR</button>`}</div></div>`;
+  const collega = `<div class="setgrp" id="disp-collega"><h2>Collega questo dispositivo</h2><div class="card">
+    <p>Il bar c’è già su un altro dispositivo? Lì apri Impostazioni → Dispositivi del bar → «Mostra il QR», poi qui inquadralo.</p>
+    ${reg ? '<p class="hint">Con i dati di un altro bar, prima di collegarti ti chiedo se unirli o tenere solo quelli del bar.</p>' : ''}
+    ${S.ro ? '' : `<div class="acts"><button type="button" class="btn${reg ? '' : ' pri'}" data-act="qr-inquadra">${IC.cam}Inquadra il QR</button><button type="button" class="btn" data-act="collega-incolla">Incolla il link</button></div>`}</div></div>`;
+  return reg ? `${aggiungi}${sincroCard(true)}${collega}` : `${collega}${aggiungi}`;
+}
+
+/* «Mostra il QR»: prima quello che manca (lo script, la sincronizzazione), poi il QR */
+async function dispAggiungi() {
+  if (!guard() || !postaOk()) return;
+  if (!registered()) { toast('Prima registra il tuo bar: i dati di esempio restano solo su questo dispositivo.', true); return; }
+  if (!postaOn()) { formPosta(() => dispAggiungi()); return; }   // collegato lo script, si torna qui
+  if (!sincroOn() && sincroOk()) {   // senza l'archivio per sincronizzare (browser vecchi) il QR collega almeno la posta
+    await sincroAttiva();
+    if (!sincroOn()) return;   // non è andata: il motivo l'ha già detto
+  }
+  collegaAltro();
+}
+
+/* --- «Inquadra il QR»: la fotocamera nel foglio, un fotogramma ogni pochi centesimi di secondo al lettore --- */
+function qrInquadra() {
+  if (!postaOk() || !guard()) return;
+  if (!navigator.mediaDevices?.getUserMedia) { toast('Da qui la fotocamera non si può usare: incolla il link che ti dà l’altro dispositivo.', true); if (!stack.some(x => x.incolla)) collegaIncolla(); return; }
+  const o = {title: 'Inquadra il QR', small: true, scan: true, cam: 'environment', fase: 'avvio', errore: '', camere: 0, stream: null, timer: 0, giro: 0, avviso: 0};
+  o.body = () => o.fase === 'errore' ? `<p class="note warn">${IC.alert}<span>${esc(o.errore)}</span></p>`
+    : `<div class="scan${o.cam === 'user' ? ' specchio' : ''}"><video playsinline muted autoplay aria-label="Quello che vede la fotocamera"></video><span class="scan-mirino" aria-hidden="true"></span></div>
+      <p class="hint scan-msg" id="scan-msg" role="status">${o.fase === 'avvio' ? 'Avvio la fotocamera…' : 'Tieni il QR dell’altro dispositivo dentro il riquadro.'}</p>`;
+  o.foot = () => o.fase === 'errore'
+    ? '<button type="button" class="btn" data-act="qr-incolla">Incolla il link</button><button type="button" class="btn pri" data-act="qr-riprova">Riprova</button>'
+    : `<button type="button" class="btn" data-act="close">Annulla</button>${o.camere > 1 ? `<button type="button" class="btn" data-act="qr-camera">${IC.cam}Cambia fotocamera</button>` : ''}`;
+  o.after = qrAggancia;
+  o.onClose = () => qrFerma(o);
+  openSheet(o);
+  qrAvvia(o);
+}
+function qrAggancia(o) {   // dopo ogni disegno del foglio il video nuovo riprende il flusso della fotocamera
+  const v = $('.scan video', o.el);
+  if (v && o.stream && v.srcObject !== o.stream) { v.srcObject = o.stream; v.play?.()?.catch?.(() => {}); }
+}
+function qrFerma(o) {
+  clearTimeout(o.timer); o.timer = 0;
+  if (o.stream) { for (const t of o.stream.getTracks()) t.stop(); o.stream = null; }
+}
+async function qrAvvia(o) {
+  qrFerma(o); o.fase = 'avvio'; o.errore = ''; paintSheet(o);
+  let s;
+  try { s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: o.cam}, width: {ideal: 1280}, height: {ideal: 720}}}); }
+  catch (e) {
+    if (!stack.includes(o)) return;
+    const n = e?.name || '';
+    o.fase = 'errore';
+    o.errore = n === 'NotAllowedError' || n === 'SecurityError' ? 'Barista Flow non ha il permesso di usare la fotocamera. Tocca «Riprova» e consentilo; se non lo chiede più, su iPhone e iPad apri Impostazioni → Safari → Fotocamera e scegli «Chiedi». Oppure incolla il link.'
+      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'Non trovo una fotocamera su questo dispositivo: incolla il link che ti dà l’altro dispositivo.'
+      : n === 'NotReadableError' ? 'La fotocamera la sta usando un’altra app: chiudila e tocca «Riprova».'
+      : 'La fotocamera non si è avviata: tocca «Riprova», o incolla il link.';
+    paintSheet(o); return;
+  }
+  if (!stack.includes(o)) { for (const t of s.getTracks()) t.stop(); return; }
+  o.stream = s; o.fase = 'attiva'; paintSheet(o);
+  try { o.camere = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').length; } catch { o.camere = 0; }
+  if (stack.includes(o)) paintSheet(o);   // cambia solo il piede: il video resta
+  clearTimeout(o.timer); o.timer = setTimeout(() => qrCiclo(o), 200);
+}
+function qrCiclo(o) {
+  o.timer = 0;
+  if (!stack.includes(o) || !o.stream) return;
+  if (o.stream.getVideoTracks().every(t => t.readyState === 'ended')) { qrAvvia(o); return; }   // l'app è tornata dallo sfondo: si riparte
+  const v = $('.scan video', o.el);
+  let testo = null;
+  if (document.visibilityState === 'visible' && v && v.readyState >= 2 && v.videoWidth > 0) {
+    // un giro il riquadro a piena risoluzione (QR piccolo o lontano), un giro tutto il fotogramma (QR fuori dal riquadro)
+    const vw = v.videoWidth, vh = v.videoHeight, riquadro = ++o.giro % 2 === 1;
+    let sx = 0, sy = 0, sw = vw, sh = vh;
+    if (riquadro) { const l = Math.min(vw, vh) * .8; sx = (vw - l) / 2; sy = (vh - l) / 2; sw = sh = l; }
+    const k = Math.min(1, (riquadro ? 720 : 800) / Math.max(sw, sh)), dw = Math.max(1, Math.round(sw * k)), dh = Math.max(1, Math.round(sh * k));
+    const c = o.tela || (o.tela = document.createElement('canvas'));
+    if (c.width !== dw || c.height !== dh) { c.width = dw; c.height = dh; }
+    try {
+      const x = c.getContext('2d', {willReadFrequently: true});
+      x.drawImage(v, sx, sy, sw, sh, 0, 0, dw, dh);
+      testo = qrLeggi(x.getImageData(0, 0, dw, dh), 150);
+    } catch { testo = null; }
+  }
+  if (testo && collegaLeggi(testo)) {
+    qrFerma(o); navigator.vibrate?.(30);
+    if (top() === o) closeSheet();
+    if (top()?.incolla) closeSheet();   // anche «Collega a un bar già avviato», se era sotto
+    collegaArrivo(testo);
+    return;
+  }
+  if (testo && Date.now() > o.avviso) {   // un QR, ma non quello per collegare un dispositivo
+    o.avviso = Date.now() + 5000;
+    const m = $('#scan-msg', o.el); if (m) m.textContent = 'Questo QR non è quello di Barista Flow: sull’altro dispositivo apri Impostazioni → Dispositivi del bar → «Mostra il QR».';
+  }
+  o.timer = setTimeout(() => qrCiclo(o), 60);
 }
 
 /* ---------- il servizio: attivazione e lettura con Claude (lotto e scadenza da una foto dell'etichetta) ----------
@@ -5664,7 +6193,7 @@ function avvisoLetto(b) {
    la persona controlla e salva. L'assistente non scrive mai nei dati da solo. */
 const AS = {msg: [], vista: [], busy: false, moduli: [], rimaste: null};
 const AS_GIRI = 5;   // giri di strumenti per domanda, al massimo
-const GUIDA = "# Barista Flow: guida per chi lavora al bar\n\nBarista Flow tiene banco e laboratorio di un bar: schede tecniche, lotti di produzione con scadenze e ingredienti, magazzino, acquisti con fatture e DDT, prezzi d'acquisto, registro HACCP. Funziona sul telefono, sull'iPad e sul computer; si installa sulla schermata Home.\n\n## Le sezioni\n- **Oggi**: le cose da fare per urgenza: lotti scaduti da smaltire (con «Smaltisci» o «Smaltisci tutti»), cosa scade oggi e nei prossimi giorni, fatture da importare, articoli sotto la scorta minima («Riordina» apre l'acquisto già compilato), prezzi in aumento, promemoria dell'abbonamento.\n- **Banco** (se in Impostazioni → Il tuo bar le vendite si scaricano al Banco): lo scontrino interno con i prodotti a tasti grandi; si toccano quelli venduti, si preme Invio e il magazzino scarica prima i lotti che scadono prima. L'ultimo scontrino si può annullare. Se le vendite sono impostate su «solo scadenze», il Banco non c'è: dei prodotti fatti si seguono solo le scadenze.\n- **Produzione**: i lotti prodotti e, in alto, le **Schede tecniche**.\n- **Magazzino**: gli articoli acquistati (materie prime, rivendita, imballaggi) e i prodotti fatti, con le giacenze lotto per lotto.\n- **Acquisti**: i documenti (fatture, DDT, scontrini, inventario iniziale), i **Prezzi** e i **Fornitori**.\n- **HACCP** (se il registro è attivo): il registro di autocontrollo del mese.\n- **Impostazioni** (icona in alto a destra): Il tuo bar, Codice dei lotti, Registro HACCP, Servizio e collegamenti, Dati e backup, Aspetto; in fondo **Aiuto**.\n- Il pulsante **+** apre le registrazioni rapide: produzione, acquisto, scarico, scheda, articolo, fornitore, importa fatture; «Produci di nuovo» propone le produzioni più frequenti.\n- La **lente** in alto cerca in tutta l'app.\n\n## Schede tecniche\nUna scheda ha ricetta e grammature, resa (in pezzi, kg o litri, con il peso di un pezzo), durata in giorni, tipo di scadenza («da consumarsi entro» o «preferibilmente entro»), conservazione, procedimento e prezzo di vendita. Gli ingredienti sono articoli del magazzino o semilavorati (altre schede, per esempio la crema pasticcera). I 14 allergeni si calcolano dagli ingredienti; «Può contenere tracce di» viene dalle etichette degli articoli e da quello che scrivi sulla scheda. L'elenco ingredienti per il cartello è in ordine di peso con gli allergeni in MAIUSCOLO; «Libro ingredienti» li raccoglie tutti. Costo e food cost vengono dai prezzi delle fatture. Una scheda si può duplicare, archiviare (sparisce dai prodotti da produrre) o scaricare in PDF.\n\n## Registrare una produzione\nCon + → Produzione (o «Produci un lotto» dalla scheda): si sceglie la scheda, la quantità fatta, la data. La scadenza si calcola con la durata della scheda e si può cambiare. L'app sceglie i lotti degli ingredienti, prima quelli che scadono prima, e scarta gli scaduti; le quantità si possono cambiare. Il codice del lotto si crea da solo (per esempio BIS-241126-1; come si scrive si sceglie in Impostazioni → Codice dei lotti). Dal lotto si risale a ogni ingrediente, con lotto del fornitore, scadenza e documento d'acquisto; da un lotto del fornitore si vede in quali prodotti è finito (utile per un richiamo). La scheda di produzione del lotto si scarica in PDF.\n\n## Registrare un acquisto\nCon + → Acquisto (o Acquisti → Registra documento): fornitore, tipo (fattura, DDT, scontrino), numero e data, poi le righe: articolo, quantità, unità, importo in euro senza IVA, lotto del fornitore e scadenza. Ogni riga diventa un lotto di magazzino. «Leggi l'etichetta» fotografa la confezione e scrive lotto e scadenza (serve il servizio attivo). Un documento può essere «solo storico prezzi»: non carica merce. L'inventario iniziale è la merce già in magazzino quando si comincia.\nLe **fatture elettroniche** si importano dai file XML (Acquisti → Importa fatture): l'app propone fornitore e articoli, ricorda gli abbinamenti e converte le unità (per esempio 1 pezzo = 1,5 kg). Con lo script del bar le fatture arrivano anche dalla posta. Si possono leggere anche fatture in PDF.\n\n## Articoli\nMagazzino → Nuovo articolo (o la fotocamera accanto, che parte dalla foto dell'etichetta). Si scrivono nome, tipo (materia prima, rivendita, imballaggio), **Una confezione contiene** (quanto e in che unità: kg, g, litri, ml o pezzi; il magazzino conta in kg, litri o pezzi), allergeni, tracce, conservazione, scorta minima, fornitore abituale. Creando l'articolo si possono scrivere le **Confezioni comprate**: con «Crea e continua» si apre l'acquisto già compilato. Con la foto dell'etichetta Claude compila nome, confezione, ingredienti, allergeni, tracce e conservazione; poi si controlla e si salva.\n\n## Magazzino, scarichi, scadenze\nLe giacenze si calcolano dai lotti: entrano con gli acquisti, escono con le produzioni, le vendite al Banco e gli scarichi. Uno scarico (+ → Scarico, o dal lotto) è una vendita, uno scarto o un uso interno; dal singolo lotto anche una rettifica d'inventario. I lotti scaduti si smaltiscono da Oggi; le operazioni veloci si annullano dall'avviso in basso. I giorni di preavviso delle scadenze si scelgono in Impostazioni → Il tuo bar.\n\n## Prezzi\nAcquisti → Prezzi: lo storico del prezzo al kg, al litro o al pezzo di ogni articolo, con grafico e confronto fra fornitori, i rincari e i cali del periodo e quanto è cambiato il costo delle schede. La soglia dei rincari si sceglie in Impostazioni → Il tuo bar.\n\n## Cercare\nLa lente in alto (sul computer anche il tasto /): si sceglie cosa cercare (lotti prodotti, lotti acquistati, documenti, articoli, schede, fornitori) e il periodo; si cerca per parole, data (21/11) o mese (agosto), anche senza scrivere niente.\n\n## Modificare, eliminare, archiviare\nOgni riga degli elenchi ha **⋮** a sinistra (sulle schede in alto a destra): Modifica, Archivia, Duplica, Elimina. Sul telefono si trascina la riga a sinistra per Modifica ed Elimina; sul computer c'è il tasto destro. Quello che deve restare nello storico non si elimina: un articolo usato in una scheda o con merce già usata, una scheda con lotti prodotti, un documento con lotti usati, un fornitore con documenti. Articoli e schede si possono **archiviare**: spariscono dagli elenchi e restano nello storico. Un articolo con acquisti solo suoi e merce non toccata si elimina insieme a quegli acquisti.\n\n## Registro HACCP\nIl registro di autocontrollo (temperature e pulizie) si importa o si ricopia in Impostazioni → Registro HACCP. Ogni giorno si conferma con un tocco: la scheda si compila con i valori soliti, con nome e ora di chi conferma; le non conformità si segnano come NC con una nota. Il mese si scarica in PDF.\n\n## Impostazioni e dati\n- **Il tuo bar**: nome, indirizzo, partita IVA (compaiono in alto e sui PDF), vendite al Banco o solo scadenze, giorni di avviso, soglia dei rincari, IVA.\n- **Servizio e collegamenti**: l'attivazione del servizio (indirizzo e codice del bar, da chi ha installato Barista Flow) e lo script del bar per fatture dalla posta, notifiche e dispositivi.\n- **Dati e backup**: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi). Con lo script del bar telefono, computer e tablet hanno gli stessi dati; un dispositivo nuovo si collega con il QR o con il link («Collega un altro dispositivo»).\n- **Aspetto**: tema chiaro, scuro o automatico.\n- **Aiuto**: «Chiama l'assistenza» e «Scrivi a Barista Flow».\n\n## Servizio e abbonamento\nLettura delle etichette e assistente passano dal servizio di chi ha installato Barista Flow, con un numero di foto e di domande al mese. Se l'abbonamento è in scadenza compare un promemoria in Oggi; se è limitato si fermano lettura con Claude, assistente e fatture dalla posta; se è sospeso l'app va in sola lettura: si vede ed esporta tutto, ma non si registra niente di nuovo. Per pagamenti e problemi: Impostazioni → Aiuto → Chiama l'assistenza.\n";
+const GUIDA = "# Barista Flow: guida per chi lavora al bar\n\nBarista Flow tiene banco e laboratorio di un bar: schede tecniche, lotti di produzione con scadenze e ingredienti, magazzino, acquisti con fatture e DDT, prezzi d'acquisto, registro HACCP. Funziona sul telefono, sull'iPad e sul computer; si installa sulla schermata Home.\n\n## Le sezioni\n- **Oggi**: le cose da fare per urgenza: lotti scaduti da smaltire (con «Smaltisci» o «Smaltisci tutti»), cosa scade oggi e nei prossimi giorni, fatture da importare, articoli sotto la scorta minima («Riordina» apre l'acquisto già compilato), prezzi in aumento, promemoria dell'abbonamento.\n- **Banco** (se in Impostazioni → Il tuo bar le vendite si scaricano al Banco): lo scontrino interno con i prodotti a tasti grandi; si toccano quelli venduti, si preme Invio e il magazzino scarica prima i lotti che scadono prima. L'ultimo scontrino si può annullare. Se le vendite sono impostate su «solo scadenze», il Banco non c'è: dei prodotti fatti si seguono solo le scadenze.\n- **Produzione**: i lotti prodotti e, in alto, le **Schede tecniche**.\n- **Magazzino**: gli articoli acquistati (materie prime, rivendita, imballaggi) e i prodotti fatti, con le giacenze lotto per lotto.\n- **Acquisti**: i documenti (fatture, DDT, scontrini, inventario iniziale), i **Prezzi** e i **Fornitori**.\n- **HACCP** (se il registro è attivo): il registro di autocontrollo del mese.\n- **Impostazioni** (icona in alto a destra): Il tuo bar, Codice dei lotti, Registro HACCP, Servizio e collegamenti, Dati e backup, Aspetto; in fondo **Aiuto**.\n- Il pulsante **+** apre le registrazioni rapide: produzione, acquisto, scarico, scheda, articolo, fornitore, importa fatture; «Produci di nuovo» propone le produzioni più frequenti.\n- La **lente** in alto cerca in tutta l'app.\n\n## Schede tecniche\nUna scheda ha ricetta e grammature, resa (in pezzi, kg o litri, con il peso di un pezzo), durata in giorni, tipo di scadenza («da consumarsi entro» o «preferibilmente entro»), conservazione, procedimento e prezzo di vendita. Gli ingredienti sono articoli del magazzino o semilavorati (altre schede, per esempio la crema pasticcera). I 14 allergeni si calcolano dagli ingredienti; «Può contenere tracce di» viene dalle etichette degli articoli e da quello che scrivi sulla scheda. L'elenco ingredienti per il cartello è in ordine di peso con gli allergeni in MAIUSCOLO; «Libro ingredienti» li raccoglie tutti. Costo e food cost vengono dai prezzi delle fatture. Una scheda si può duplicare, archiviare (sparisce dai prodotti da produrre) o scaricare in PDF.\n\n## Registrare una produzione\nCon + → Produzione (o «Produci un lotto» dalla scheda): si sceglie la scheda, la quantità fatta, la data. La scadenza si calcola con la durata della scheda e si può cambiare. L'app sceglie i lotti degli ingredienti, prima quelli che scadono prima, e scarta gli scaduti; le quantità si possono cambiare. Il codice del lotto si crea da solo (per esempio BIS-241126-1; come si scrive si sceglie in Impostazioni → Codice dei lotti). Dal lotto si risale a ogni ingrediente, con lotto del fornitore, scadenza e documento d'acquisto; da un lotto del fornitore si vede in quali prodotti è finito (utile per un richiamo). La scheda di produzione del lotto si scarica in PDF.\n\n## Registrare un acquisto\nCon + → Acquisto (o Acquisti → Registra documento): fornitore, tipo (fattura, DDT, scontrino), numero e data, poi le righe: articolo, quantità, unità, importo in euro senza IVA, lotto del fornitore e scadenza. Ogni riga diventa un lotto di magazzino. «Leggi l'etichetta» fotografa la confezione e scrive lotto e scadenza (serve il servizio attivo). Un documento può essere «solo storico prezzi»: non carica merce. L'inventario iniziale è la merce già in magazzino quando si comincia.\nLe **fatture elettroniche** si importano dai file XML (Acquisti → Importa fatture): l'app propone fornitore e articoli, ricorda gli abbinamenti e converte le unità (per esempio 1 pezzo = 1,5 kg). Con lo script del bar le fatture arrivano anche dalla posta. Si possono leggere anche fatture in PDF.\n\n## Articoli\nMagazzino → Nuovo articolo (o la fotocamera accanto, che parte dalla foto dell'etichetta). Si scrivono nome, tipo (materia prima, rivendita, imballaggio), **Una confezione contiene** (quanto e in che unità: kg, g, litri, ml o pezzi; il magazzino conta in kg, litri o pezzi), allergeni, tracce, conservazione, scorta minima, fornitore abituale. Creando l'articolo si possono scrivere le **Confezioni comprate**: con «Crea e continua» si apre l'acquisto già compilato. Con la foto dell'etichetta Claude compila nome, confezione, ingredienti, allergeni, tracce e conservazione; poi si controlla e si salva.\n\n## Magazzino, scarichi, scadenze\nLe giacenze si calcolano dai lotti: entrano con gli acquisti, escono con le produzioni, le vendite al Banco e gli scarichi. Uno scarico (+ → Scarico, o dal lotto) è una vendita, uno scarto o un uso interno; dal singolo lotto anche una rettifica d'inventario. I lotti scaduti si smaltiscono da Oggi; le operazioni veloci si annullano dall'avviso in basso. I giorni di preavviso delle scadenze si scelgono in Impostazioni → Il tuo bar.\n\n## Prezzi\nAcquisti → Prezzi: lo storico del prezzo al kg, al litro o al pezzo di ogni articolo, con grafico e confronto fra fornitori, i rincari e i cali del periodo e quanto è cambiato il costo delle schede. La soglia dei rincari si sceglie in Impostazioni → Il tuo bar.\n\n## Cercare\nLa lente in alto (sul computer anche il tasto /): si sceglie cosa cercare (lotti prodotti, lotti acquistati, documenti, articoli, schede, fornitori) e il periodo; si cerca per parole, data (21/11) o mese (agosto), anche senza scrivere niente.\n\n## Modificare, eliminare, archiviare\nOgni riga degli elenchi ha **⋮** a sinistra (sulle schede in alto a destra): Modifica, Archivia, Duplica, Elimina. Sul telefono si trascina la riga a sinistra per Modifica ed Elimina; sul computer c'è il tasto destro. Quello che deve restare nello storico non si elimina: un articolo usato in una scheda o con merce già usata, una scheda con lotti prodotti, un documento con lotti usati, un fornitore con documenti. Articoli e schede si possono **archiviare**: spariscono dagli elenchi e restano nello storico. Un articolo con acquisti solo suoi e merce non toccata si elimina insieme a quegli acquisti.\n\n## Registro HACCP\nIl registro di autocontrollo (temperature e pulizie) si importa o si ricopia in Impostazioni → Registro HACCP. Ogni giorno si conferma con un tocco: la scheda si compila con i valori soliti, con nome e ora di chi conferma; le non conformità si segnano come NC con una nota. Il mese si scarica in PDF.\n\n## Impostazioni e dati\n- **Il tuo bar**: nome, indirizzo, partita IVA (compaiono in alto e sui PDF), vendite al Banco o solo scadenze, giorni di avviso, soglia dei rincari, IVA.\n- **Dispositivi del bar**: lo stesso bar su telefono, iPad, computer. Sul dispositivo che ha già il bar: «Mostra il QR» (se manca, fa prima collegare lo script del bar e accende la sincronizzazione). Sul dispositivo nuovo: dal benvenuto «Collega a un bar già avviato», oppure qui «Collega questo dispositivo» → «Inquadra il QR»: la fotocamera si apre dentro l'app (su iPhone e iPad non serve la fotocamera di sistema, che aprirebbe Safari invece dell'app sulla schermata Home). In alternativa «Con il link» e «Incolla il link». Sotto, lo stato della sincronizzazione e l'elenco dei dispositivi.\n- **Servizio e collegamenti**: l'attivazione del servizio (indirizzo e codice del bar, da chi ha installato Barista Flow) e lo script del bar per fatture dalla posta, notifiche e dispositivi.\n- **Dati e backup**: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi). Con lo script del bar telefono, computer e tablet hanno gli stessi dati (vedi Dispositivi del bar).\n- **Aspetto**: tema chiaro, scuro o automatico.\n- **Aiuto**: «Chiama l'assistenza» e «Scrivi a Barista Flow».\n\n## Servizio e abbonamento\nLettura delle etichette e assistente passano dal servizio di chi ha installato Barista Flow, con un numero di foto e di domande al mese. Se l'abbonamento è in scadenza compare un promemoria in Oggi; se è limitato si fermano lettura con Claude, assistente e fatture dalla posta; se è sospeso l'app va in sola lettura: si vede ed esporta tutto, ma non si registra niente di nuovo. Per pagamenti e problemi: Impostazioni → Aiuto → Chiama l'assistenza.\n";
 const assOn = () => claudeOn() && servCache()?.assistente === true;
 
 /* --- le istruzioni dell'app: oggi, il bar, come usare gli strumenti, la guida --- */
@@ -7557,8 +8086,13 @@ const ACT = {
   ricarica: () => location.reload(),
   'posta-copia': b => postaCopia(b),
   'collega-altro': () => collegaAltro(),
+  'disp-aggiungi': () => dispAggiungi(),
+  'qr-inquadra': () => qrInquadra(),
+  'qr-riprova': b => { const o = sheetOf(b); if (o?.scan) qrAvvia(o); },
+  'qr-camera': b => { const o = sheetOf(b); if (o?.scan) { o.cam = o.cam === 'user' ? 'environment' : 'user'; qrAvvia(o); } },
+  'qr-incolla': b => { const o = sheetOf(b); if (o?.scan && top() === o) closeSheet(); if (!stack.some(x => x.incolla)) collegaIncolla(); },
   'collega-modo': b => { const o = sheetOf(b); if (o?.st) { o.st.modo = b.dataset.v; paintSheet(o); } },
-  'collega-copia': b => { const o = sheetOf(b); if (o?.link) collegaCopia(o.link, 'Link copiato: aprilo sull’altro dispositivo, o incollalo lì in «Collega lo script».'); },
+  'collega-copia': b => { const o = sheetOf(b); if (o?.link) collegaCopia(o.link, 'Link copiato: aprilo sull’altro dispositivo, o incollalo lì in Dispositivi del bar → «Incolla il link».'); },
   'collega-condividi': async b => { const o = sheetOf(b); if (!o?.link) return; try { await navigator.share({title: 'Barista Flow', text: 'Collega questo dispositivo al bar', url: o.link}); } catch { /* annullato */ } },
   'collega-qui': b => collegaQui(b),
   'collega-copia-qui': b => { const o = sheetOf(b); if (o?.testo) collegaCopia(o.testo, 'Link copiato: apri Barista Flow dalla schermata Home e incollalo in «Collega a un bar già avviato».'); },

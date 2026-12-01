@@ -43,8 +43,9 @@ Il registro di autocontrollo (temperature e pulizie) si importa o si ricopia in 
 
 ## Impostazioni e dati
 - **Il tuo bar**: nome, indirizzo, partita IVA (compaiono in alto e sui PDF), vendite al Banco o solo scadenze, giorni di avviso, soglia dei rincari, IVA.
+- **Dispositivi del bar**: lo stesso bar su telefono, iPad, computer. Sul dispositivo che ha già il bar: «Mostra il QR» (se manca, fa prima collegare lo script del bar e accende la sincronizzazione). Sul dispositivo nuovo: dal benvenuto «Collega a un bar già avviato», oppure qui «Collega questo dispositivo» → «Inquadra il QR»: la fotocamera si apre dentro l'app (su iPhone e iPad non serve la fotocamera di sistema, che aprirebbe Safari invece dell'app sulla schermata Home). In alternativa «Con il link» e «Incolla il link». Sotto, lo stato della sincronizzazione e l'elenco dei dispositivi.
 - **Servizio e collegamenti**: l'attivazione del servizio (indirizzo e codice del bar, da chi ha installato Barista Flow) e lo script del bar per fatture dalla posta, notifiche e dispositivi.
-- **Dati e backup**: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi). Con lo script del bar telefono, computer e tablet hanno gli stessi dati; un dispositivo nuovo si collega con il QR o con il link («Collega un altro dispositivo»).
+- **Dati e backup**: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi). Con lo script del bar telefono, computer e tablet hanno gli stessi dati (vedi Dispositivi del bar).
 - **Aspetto**: tema chiaro, scuro o automatico.
 - **Aiuto**: «Chiama l'assistenza» e «Scrivi a Barista Flow».
 

@@ -133,7 +133,9 @@ with sync_playwright() as p:
     scorri(A, "#sincro"); A.wait_for_timeout(250); A.screenshot(path=str(SHOTS / "01-telefono-attivo.png"))
 
     # 2. il computer: si collega con il link del telefono e riceve i dati del bar
-    A.locator("#script [data-act=collega-altro]").click(); A.wait_for_selector(".sheet-wrap .collega-modo")
+    scorri(A, "#script"); check(A.locator("#script a.btn[href='#impostazioni/dispositivi']").count() == 1, "nello script del bar, la strada per i dispositivi")
+    A.goto(URL + "#impostazioni/dispositivi"); A.wait_for_selector("#disp-aggiungi"); A.wait_for_timeout(300)
+    A.locator("#disp-aggiungi [data-act=disp-aggiungi]").click(); A.wait_for_selector(".sheet-wrap .collega-modo")
     A.locator(".collega-modo [data-v=link]").click(); A.locator(".sheet-wrap [data-act=collega-copia]").click(); toast(A, "Link copiato")
     link = A.evaluate("navigator.clipboard.readText()")
     A.keyboard.press("Escape"); A.wait_for_timeout(200)

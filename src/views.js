@@ -9,7 +9,7 @@ const TAB = {schede: 'produzione', prezzi: 'acquisti', fornitori: 'acquisti'};
 const route = () => { const h = location.hash.slice(1).split('/')[0]; return VIEWS[h] ? h : 'oggi'; };
 /* le sezioni delle Impostazioni: #impostazioni è l'indice, #impostazioni/servizio una sezione */
 const SEZ_SET = {
-  bar: ['Il tuo bar', IC.shop], lotti: ['Codice dei lotti', IC.tag], haccp: ['Registro HACCP', IC.reg],
+  bar: ['Il tuo bar', IC.shop], lotti: ['Codice dei lotti', IC.tag], haccp: ['Registro HACCP', IC.reg], dispositivi: ['Dispositivi del bar', IC.disp],
   servizio: ['Servizio e collegamenti', IC.link], dati: ['Dati e backup', IC.db], aspetto: ['Aspetto', IC.tema]};
 const setSez = () => { const m = /^#impostazioni\/([a-z]+)$/.exec(location.hash); return m && SEZ_SET[m[1]] ? m[1] : ''; };
 
@@ -518,6 +518,11 @@ function impRiassunto(k) {
   if (k === 'bar') return registered() ? [c.nome, c.vendite ? 'scarico al Banco' : 'solo scadenze'].filter(Boolean).join(' · ') : countSample() ? 'In prova con i dati di esempio: da registrare' : 'Da registrare';
   if (k === 'lotti') { const x = lotRicEsempio(); return `Prossimo lotto: ${lotCode(x.r, today(), c.lotti)}`; }
   if (k === 'haccp') { const h = hcfg(); return !h ? 'Non impostato' : `${hcOn() ? 'Attivo' : 'Spento'}${h.ditta ? ' · ' + h.ditta : ''}`; }
+  if (k === 'dispositivi') {
+    if (!postaOk()) return S.mode === 'cloud' ? 'Su claude.ai i dati sono già su tutti i tuoi dispositivi' : 'Si collegano dall’app pubblicata sul tuo sito';
+    const n = sincroOn() ? Object.keys(sincCfg().dispositivi || {}).length : 0;
+    return n > 1 ? `${n} dispositivi con gli stessi dati · aggiungine un altro` : registered() ? 'Aggiungi un iPad, un computer o un altro telefono' : 'Collega questo dispositivo a un bar già avviato';
+  }
   if (k === 'servizio') {
     if (!claudeOk()) return 'Si collegano dall’app pubblicata sul tuo sito';
     const a = claudeCfg(), st = servStato();
@@ -532,7 +537,7 @@ function impRiassunto(k) {
   if (k === 'aspetto') return `Tema ${(TEMI.find(t => t[0] === temaScelto()) || TEMI[0])[1].toLowerCase()}`;
   return '';
 }
-const SEZ_VISTE = {bar: impBar, lotti: impLotti, haccp: () => haccpSetCard(), servizio: impServizio, dati: impDati, aspetto: () => temaCard()};
+const SEZ_VISTE = {bar: impBar, lotti: impLotti, haccp: () => haccpSetCard(), dispositivi: () => impDispositivi(), servizio: impServizio, dati: impDati, aspetto: () => temaCard()};
 function vImpostazioni() {
   const z = setSez();
   if (z) return `<section id="v-impostazioni" data-sez="${z}"><div class="ph"><div><a class="indietro" href="#impostazioni">${IC.left}<span>Impostazioni</span></a><h1>${SEZ_SET[z][0]}</h1></div></div>

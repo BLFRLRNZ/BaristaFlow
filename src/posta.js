@@ -149,12 +149,12 @@ function scriptCard() {
   if (!postaOk()) return `${head}<p class="muted">Un piccolo script di Google, gratuito, nell’account Gmail del bar: ${SCRIPT_FA}. Si collega dall’app pubblicata sul tuo sito (GitHub Pages): da qui la pagina non può collegarsi a Google.</p>${end}`;
   if (!postaOn()) return S.ro ? '' : `${head}<p>Un piccolo script di Google, gratuito, che prepari una volta sola nell’account Gmail del bar. Collegato, fa quattro cose: ${SCRIPT_FA}.</p>
     <button type="button" class="btn pri w" data-act="posta-setup">${IC.mail}Collega lo script</button>
-    <p class="hint" style="margin-top:10px">Lo script c’è già su un altro dispositivo del bar? Lì premi «Collega un altro dispositivo» e qui incolli il link, o inquadri il QR.</p>${end}`;
+    <p class="hint" style="margin-top:10px">Il bar c’è già su un altro dispositivo con lo script collegato? Non va rifatto: collega questo dispositivo da <a class="lnk" href="#impostazioni/dispositivi">Dispositivi del bar</a>.</p>${end}`;
   const p = postaCfg();
   return `${head}<p><b>Collegato</b> alla casella ${esc(p.casella || 'Gmail')}. Fa da solo le quattro cose qui sotto: fatture dalla posta, notifiche, dispositivi del bar e copia di ogni notte nel Drive.</p>
     ${p.errore && !servLimitato() ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}
-    <div class="acts"><button type="button" class="btn" data-act="collega-altro">Collega un altro dispositivo</button><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
-    <p class="hint" style="margin-top:10px">«Collega un altro dispositivo» porta il collegamento, con il QR o con il link, su un altro telefono o computer del bar.</p>${end}`;
+    <div class="acts"><a class="btn" href="#impostazioni/dispositivi">${IC.disp}Dispositivi del bar</a><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
+    <p class="hint" style="margin-top:10px">Per avere il bar anche su un altro telefono, un tablet o un computer: Dispositivi del bar → «Mostra il QR».</p>${end}`;
 }
 function postaCard() {   // con lo script collegato: le fatture dalla posta
   if (S.ro || !postaOk() || !postaOn()) return '';
@@ -164,7 +164,7 @@ function postaCard() {   // con lo script collegato: le fatture dalla posta
     ${n ? `<p><button type="button" class="lnk" data-act="fe-import">${n === 1 ? 'Una fattura da importare' : n + ' fatture da importare'}</button></p>` : ''}
     <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button></div></div></div>`;
 }
-function formPosta() {
+function formPosta(poi) {   // poi: cosa fare quando lo script è collegato (per esempio mostrare il QR)
   if (!guard() || !postaOk()) return;
   let p = postaCfg() || {};
   if (!p.chiave) { p = {...p, chiave: postaChiave()}; put('impostazioni', 'posta', strip(p), true); }   // la chiave resta la stessa anche se chiudi e riapri
@@ -179,7 +179,7 @@ function formPosta() {
       </ol>
       <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar), premi Esegui con «prova» e consenti.</p></details>
       <label class="fld"><span>URL dell’app web, o il link di un altro dispositivo</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
-      <p class="hint" style="margin-top:-6px">Se lo script è già collegato su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Servizio e collegamenti → Collega un altro dispositivo): lo script non va rifatto.</p>
+      <p class="hint" style="margin-top:-6px">Se lo script è già collegato su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Dispositivi del bar → «Mostra il QR» → «Con il link»): lo script non va rifatto.</p>
       <details class="fe-raw posta-gs"><summary>Vedi lo script</summary><pre>${esc(postaScript(key))}</pre></details>
       <p class="hint">Lo script copiato da qui contiene la chiave di questo collegamento. Chi ha l’URL e la chiave può leggere gli allegati delle fatture e, con i dispositivi del bar sincronizzati, tutti i dati del bar: non condividerli.</p>
       <p class="err" id="ferr" role="alert"></p>`,
@@ -202,6 +202,7 @@ function formPosta() {
       o.dirty = false; closeSheet();
       toast(rec.casella ? `Script del bar collegato: ${rec.casella}` : 'Script del bar collegato');
       if (cl?.sincro && sincroOk() && !sincroOn()) sincroAttiva();   // il bar ha i dispositivi sincronizzati: arrivano i suoi dati
+      else if (typeof poi === 'function') poi();
     }});
 }
 /* prova lo script e salva il collegamento. La stessa casella con un nuovo deployment tiene le mail già viste */
@@ -247,14 +248,13 @@ function collegaLeggi(testo) {   // da un link aperto o incollato: {url, chiave,
 }
 function collegaAltro() {
   const p = postaCfg(); if (!p?.url) return;
-  const link = collegaLink(p), st = {modo: matchMedia('(pointer: coarse)').matches ? 'link' : 'qr'};   // dal computer il QR, dal telefono il link
+  const link = collegaLink(p), st = {modo: 'qr'};   // prima il QR: l'altro dispositivo lo inquadra da Barista Flow
   const cosa = sincroOn() ? 'si collega da solo allo script del bar e ne riceve i dati' : 'si collega da solo alla posta';
   openSheet({title: 'Collega un altro dispositivo', small: true, st, link,
     body: () => `<div class="seg collega-modo" role="group"><button type="button" data-act="collega-modo" data-v="qr" aria-pressed="${st.modo === 'qr'}">Con il QR</button><button type="button" data-act="collega-modo" data-v="link" aria-pressed="${st.modo === 'link'}">Con il link</button></div>
       ${st.modo === 'qr' ? `<div class="qr">${qrSvg(link, 'Codice QR per collegare un altro dispositivo')}</div>
-        <p>Inquadra il QR con la fotocamera dell’altro dispositivo e apri il link: Barista Flow ${cosa}.</p>
-        <p class="hint">Su iPhone il link si apre in Safari: se lì usi l’app dalla schermata Home, Barista Flow ti dice come portarci il collegamento.</p>`
-      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Barista Flow ${cosa}. Oppure incollalo lì in Impostazioni → Servizio e collegamenti → Collega lo script.</p>
+        <p>Sull’altro dispositivo apri Barista Flow e inquadra questo QR: se è nuovo, con «Collega a un bar già avviato»; se no, da Impostazioni → Dispositivi del bar → «Inquadra il QR». Barista Flow ${cosa}.</p>`
+      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Barista Flow ${cosa}. Oppure incollalo lì in Impostazioni → Dispositivi del bar → «Incolla il link».</p>
         <pre class="posta-link">${esc(link)}</pre>
         <div class="acts"><button type="button" class="btn pri" data-act="collega-copia">${IC.copy}Copia il link</button>${navigator.share ? '<button type="button" class="btn" data-act="collega-condividi">Condividi…</button>' : ''}</div>`}
       <p class="hint">${sincroOn() ? 'Il link apre tutti i dati del bar' : 'Il link apre le fatture della casella'}: mandalo solo a te stesso e non mostrarlo ad altri.</p>`});
@@ -279,7 +279,7 @@ async function collegaArrivo(testo) {
     : o.fase === 'errore' ? `<p class="note warn">${IC.alert}<span>${esc(o.errore)}</span></p><p class="muted">Chiedi di nuovo il QR o il link all’altro dispositivo.</p>`
     : `<p>Lo script del bar risponde${o.casella ? ` (casella <b>${esc(o.casella)}</b>)` : ''}. Collegando questo dispositivo, qui arrivano le fatture dalla posta${c.sincro ? ' e i dati del bar, che da ora restano sincronizzati con gli altri dispositivi' : ''}.</p>
       ${cur?.url ? `<p class="note warn">${IC.alert}<span>Questo dispositivo è collegato a un’altra casella${cur.casella ? ` (${esc(cur.casella)})` : ''}: lo collego a questa al suo posto.</span></p>` : ''}
-      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Barista Flow dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Servizio e collegamenti → Collega lo script) e incollalo.</span></p>` : ''}`;
+      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Barista Flow dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Dispositivi del bar → «Incolla il link») e incollalo.</span></p>` : ''}`;
   o.foot = () => o.fase !== 'pronto' ? '' : ios
     ? `<button type="button" class="btn" data-act="collega-qui">Collega qui in Safari</button><button type="button" class="btn pri" data-act="collega-copia-qui">${IC.copy}Copia il link</button>`
     : `<button type="button" class="btn" data-act="close">Annulla</button><button type="button" class="btn pri" data-act="collega-qui">Collega</button>`;
@@ -292,14 +292,16 @@ async function collegaArrivo(testo) {
 function collegaIncolla() {
   if (!postaOk()) return;
   const st = {link: ''};
-  openSheet({form: true, st, small: true, title: 'Collega a un bar già avviato',
-    body: () => `<p>Sull’altro dispositivo del bar apri Impostazioni → Servizio e collegamenti → «Collega un altro dispositivo». Inquadra il QR con la fotocamera di questo dispositivo, oppure incolla qui il link.</p>
+  openSheet({form: true, st, small: true, incolla: true, title: 'Collega a un bar già avviato',
+    body: () => `<p>Sul dispositivo dove il bar c’è già apri Impostazioni → Dispositivi del bar → «Mostra il QR», poi qui inquadralo.</p>
+      <button type="button" class="btn pri w" data-act="qr-inquadra">${IC.cam}Inquadra il QR</button>
+      <p class="hint" style="margin:16px 0 6px">Oppure incolla qui il link che ti dà l’altro dispositivo con «Con il link».</p>
       <label class="fld"><span>Link dell’altro dispositivo</span><input type="url" data-k="link" value="${esc(st.link)}" placeholder="https://…#collega=…" autocomplete="off" spellcheck="false"></label>
       <p class="err" id="ferr" role="alert"></p>`,
     foot: () => foot('Collega'),
     onSave: async o => {
       const t = st.link.trim();
-      if (!collegaLeggi(t)) return ferr(o, t ? 'Questo non è il link di «Collega un altro dispositivo», o non è completo: copialo di nuovo.' : 'Incolla il link che ti dà l’altro dispositivo.');
+      if (!collegaLeggi(t)) return ferr(o, t ? 'Questo non è il link di «Mostra il QR», o non è completo: copialo di nuovo.' : 'Incolla il link che ti dà l’altro dispositivo, o inquadra il QR.');
       o.dirty = false; closeSheet();
       collegaArrivo(t);
     }});

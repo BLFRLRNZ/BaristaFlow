@@ -80,8 +80,9 @@ with sync_playwright() as p:
     A.locator("#sincro [data-act=sinc-attiva]").click(); toast(A, f"mando allo script {N_BAR} elementi")
     A.wait_for_function("document.querySelector('#sync').textContent.trim() === 'Sincronizzato'", timeout=15000)
 
-    # 2. «Collega un altro dispositivo»: dal computer, prima il QR
-    A.locator("#script [data-act=collega-altro]").click(); A.wait_for_selector(".sheet-wrap .qr svg"); A.wait_for_timeout(400)
+    # 2. Dispositivi del bar → «Mostra il QR»: prima il QR, poi volendo il link
+    apri(A, "#impostazioni/dispositivi")
+    A.locator("#disp-aggiungi [data-act=disp-aggiungi]").click(); A.wait_for_selector(".sheet-wrap .qr svg"); A.wait_for_timeout(400)
     f = T(foglio(A).inner_text())
     check("Collega un altro dispositivo" in f and "Con il QR" in f and "Con il link" in f, "si sceglie: con il QR o con il link")
     check(A.locator(".collega-modo [data-v=qr]").get_attribute("aria-pressed") == "true" and "si riceve i dati" not in f and "ne riceve i dati" in f, "dal computer si parte dal QR; il bar è sincronizzato, quindi il dispositivo ne riceve i dati")

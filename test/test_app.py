@@ -271,7 +271,7 @@ with sync_playwright() as p:
     # --- impostazioni
     page.goto(URL + "#impostazioni"); page.wait_for_selector("#v-impostazioni .setidx")
     voci = page.locator(".setidx .row b").all_inner_texts()
-    check(voci == ["Il tuo bar", "Codice dei lotti", "Registro HACCP", "Servizio e collegamenti", "Dati e backup", "Aspetto"], f"Impostazioni: indice di sei sezioni {voci}")
+    check(voci == ["Il tuo bar", "Codice dei lotti", "Registro HACCP", "Dispositivi del bar", "Servizio e collegamenti", "Dati e backup", "Aspetto"], f"Impostazioni: indice di sette sezioni {voci}")
     check(page.locator(".setidx .row[data-sez=lotti] .m > span").inner_text().startswith("Prossimo lotto:"), "ogni sezione dice com'è messa (il prossimo lotto)")
     page.screenshot(path=str(SHOTS / "m_impostazioni.png"), full_page=True)
     page.click(".setidx .row[data-sez=bar]"); page.wait_for_selector("#v-impostazioni[data-sez=bar]")

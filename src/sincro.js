@@ -245,9 +245,9 @@ async function lottoRicodifica(id) {
 const fmtOra = p => { const t = parseInt(String(p.id).slice(0, 8), 36); return t > 1e12 ? new Date(t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'}) : '—'; };
 
 /* --- in Impostazioni --- */
-function sincroCard() {
+function sincroCard(qui = false) {   // qui: dentro Impostazioni → Dispositivi del bar
   if (S.mode !== 'local') return '';
-  const head = '<div class="setgrp" id="sincro"><h2>Dispositivi del bar</h2><div class="card">', end = '</div></div>';
+  const head = `<div class="setgrp" id="sincro"><h2>${qui ? 'Sincronizzazione' : 'Dispositivi del bar'}</h2><div class="card">`, end = '</div></div>';
   const cosa = 'Telefono, computer e tablet del bar con gli stessi dati: quello che registri su uno compare sugli altri. Le modifiche passano dal tuo script di Google, che ogni notte fa anche una copia di tutti i dati nel tuo Google Drive.';
   if (!sincroOk()) return ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato' ? '' : `${head}<p class="muted">${cosa}</p><p class="note warn">${IC.info}<span>Questo browser non ha l’archivio che serve (IndexedDB): aggiornalo, o usa Chrome, Edge o Safari recenti.</span></p>${end}`;
   if (!postaOn()) return '';   // lo spiega e lo collega «Script del bar», qui sopra
@@ -265,5 +265,5 @@ function sincroCard() {
     ${disp ? `<ul class="sinc-disp">${disp}</ul>` : ''}
     <p class="muted">${copia}${c.cartella ? ` <a class="lnk" href="${esc(c.cartella)}" target="_blank" rel="noopener">Apri la cartella Barista Flow</a>` : ''}</p>
     <div class="acts"><button type="button" class="btn" data-act="sinc-ora" ${SINC.busy ? 'disabled' : ''}>Sincronizza adesso</button><button type="button" class="btn" data-act="sinc-copia" ${SINC.busy ? 'disabled' : ''}>Fai una copia adesso</button><button type="button" class="btn dan" data-act="sinc-stop">Smetti su questo dispositivo</button></div>
-    <p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: «Collega un altro dispositivo», nello script del bar qui sopra, con il QR o con il link. Lì Barista Flow si collega allo script e riceve i dati del bar.</p>${end}`;
+    ${qui ? '' : '<p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: <a class="lnk" href="#impostazioni/dispositivi">Dispositivi del bar</a> → «Mostra il QR». L’altro dispositivo lo inquadra, si collega allo script e riceve i dati del bar.</p>'}${end}`;
 }

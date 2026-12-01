@@ -173,6 +173,12 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 /* Claude sulle fatture e sul riordino degli articoli */
 .fe-nuovo{margin:-4px 0 14px;font-size:15px;line-height:1.5}
 .fe-nuovo .lnk{margin-left:4px}
+/* «Proposte di Claude»: ogni fattura con le sue righe, prima di importarle tutte insieme */
+.fe-prop .card-h{margin:0 0 2px}
+.fe-prop .hint{margin:0 0 8px}
+.fe-prop-r{margin:0;padding-left:20px;font-size:15px;line-height:1.45;color:var(--ink)}
+.fe-prop-r li+li{margin-top:4px}
+.fe-prop .note{margin:10px 0 0;padding:9px 12px;font-size:14px}
 .rio-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
 .rio-bar .hint{margin:0}
 .rio-list{display:flex;flex-direction:column;gap:8px}

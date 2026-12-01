@@ -1,6 +1,6 @@
 /* ---------- fatture elettroniche: lettura dei file XML (anche firmati .p7m e dentro uno zip) ---------- */
 const FE_TIPI = ['TD01', 'TD02', 'TD05', 'TD24', 'TD25', 'TD26'];   // fatture che portano merce; le note di credito (TD04) no
-const FE = {list: [], ignored: 0};
+const FE = {list: [], ignored: 0, posta: new Map(), scarico: new Map(), sfondo: null};   // posta: le mail già scaricate e lette, per tutta la sessione
 
 const feNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const feNome = s => feNorm(s).replace(/\b(s r l s|s r l|srls|srl|s p a|spa|s n c|snc|s a s|sas|soc coop|societa cooperativa|societa|soc|unipersonale|di|e|c|ditta)\b/g, ' ').replace(/\s+/g, ' ').trim();
@@ -527,11 +527,17 @@ function feStatus(e) {
   const f = e.f;
   if (f.tipo === 'TD04') return {k: 'skip', txt: 'Nota di credito: non si carica'};
   if (f.tipo === 'DDT') return {k: 'skip', txt: 'Sembra un DDT, non una fattura: registralo come DDT'};
+  if (e.ai?.stato === 'attesa') return {k: 'check', txt: e.ai.pdf ? 'Claude rilegge il PDF…' : 'Claude la sta controllando…'};
   if (f.pdf && !f.righe.length) return feAiOn() ? {k: 'check', txt: 'Righe da rileggere con Claude: aprila'} : {k: 'err', txt: 'Righe non riconosciute nel PDF: registrala a mano'};
   if (!FE_TIPI.includes(f.tipo)) return {k: 'skip', txt: `Documento ${f.tipo || 'senza tipo'}: non si carica`};
   const fid = feFornOf(f);
   if (feDup(f, fid)) return {k: 'dup', txt: 'Già importata'};
   if (feIntestata(f) === false) return {k: 'check', txt: f.pdf ? 'Da controllare: non trovo la partita IVA del bar' : `Intestata a ${f.cliente?.nome || 'un altro'}, non al bar`};
+  if (e.ai?.stato === 'fatto') {   // Claude ha controllato: se ogni riga ha il suo articolo, si importa con un tocco dopo aver visto il riepilogo
+    if (e.ai.documento?.merce === false) return {k: 'check', txt: 'Per Claude non è una fattura di merce'};
+    const p = fePiano(e);
+    if (p.ok && p.daAi) return {k: 'proposta', txt: fid ? 'Proposte di Claude' : 'Fornitore nuovo · proposte di Claude'};
+  }
   if (!fid) return {k: 'check', txt: 'Fornitore nuovo'};
   const m = feMatch(f, fid);
   if (m.every(x => x.skip)) return {k: 'check', txt: 'Nessuna riga di merce riconosciuta'};
@@ -545,23 +551,36 @@ function feStatus(e) {
 }
 
 /* --- salvataggio --- */
-async function feSave(e, fid, solo, lines, carica = false) {
-  // lines: per riga {skip} oppure {a, f, q, lotto, scadenza}
-  // solo: la merce dei DDT registrati è già in magazzino; carica: la merce che quei DDT non coprono entra con questa fattura
-  const f = e.f, newF = !fid;
-  if (newF) {
-    fid = uid();
-    if (!(await put('fornitori', fid, {nome: (f.forn.nome || 'Fornitore').slice(0, 80), piva: fePiva(f.forn.piva) || f.forn.cf || '', telefono: f.forn.telefono || '', email: f.forn.email || '', note: f.forn.sede ? `Sede: ${f.forn.sede}` : '', abbinamenti: {}, creato: Date.now()}))) return false;
+/* le operazioni per importare una fattura, senza scriverle (le usano «Importa» e l'assistente, che le può annullare).
+   lines: per riga {skip} oppure {a, f, q, lotto, scadenza, imp}; a può essere '__ai': l'articolo nuovo proposto da Claude
+   (nuovi: indice di riga → proposta), che nasce qui o, se uno con lo stesso nome c'è già, si usa quello.
+   solo: la merce dei DDT registrati è già in magazzino; carica: la merce che quei DDT non coprono entra con questa fattura */
+function feOps(e, fid, solo, lines, carica = false, nuovi = new Map(), nota = '') {
+  const f = e.f, newF = !fid, ops = [];
+  if (newF) fid = uid();
+  lines = lines.map(x => ({...x}));
+  for (const [i, spec] of nuovi) {
+    const x = feAiArticoloDoc(spec, fid, nota || `Creato dalla fattura n. ${f.numero || ''} di ${f.forn.nome || 'un fornitore'}, come proposto da Claude.`);
+    if (!x) return null;
+    if (x.doc && !ops.some(o => o.col === 'articoli' && o.doc?.nome?.toLowerCase() === x.doc.nome.toLowerCase())) ops.push({col: 'articoli', id: x.id, doc: x.doc});
+    else if (x.doc) x.id = ops.find(o => o.col === 'articoli' && o.doc?.nome?.toLowerCase() === x.doc.nome.toLowerCase()).id;   // due righe, lo stesso articolo nuovo
+    lines[i].a = x.id;
   }
   const used = f.righe.map((r, i) => ({r, x: lines[i]})).filter(({x}) => !x.skip).map(({r, x}) => {
     const tot = x.imp != null ? x.imp : r.totale, qta = r6(x.q * x.f), imp = tot != null ? Math.round(tot * 100) / 100 : null;
     return {a: x.a, qta, imp, pu: imp != null && qta > 0 ? imp / qta : null, lotto: x.lotto, scadenza: x.scadenza};
   });
+  // il fornitore (nuovo, o quello di prima) ricorda gli abbinamenti e la partita IVA per la prossima volta
+  const F = newF ? {nome: (f.forn.nome || 'Fornitore').slice(0, 80), piva: fePiva(f.forn.piva) || f.forn.cf || '', telefono: f.forn.telefono || '', email: f.forn.email || '', note: f.forn.sede ? `Sede: ${f.forn.sede}` : '', abbinamenti: {}, creato: Date.now()}
+    : strip(S.data.fornitori.get(fid) || {nome: f.forn.nome || 'Fornitore', abbinamenti: {}, creato: Date.now()});
+  const ab = {...(F.abbinamenti || {})};
+  f.righe.forEach((r, i) => { const x = lines[i]; ab[feKey(r)] = x.skip ? {skip: true} : {a: x.a, f: x.f}; });
+  ops.unshift({col: 'fornitori', id: fid, doc: {...F, piva: F.piva || fePiva(f.forn.piva) || '', abbinamenti: ab}});
   // fattura differita con i DDT già registrati: si completano i loro prezzi, la merce non si carica di nuovo
-  const ddts = solo ? feDdtDocs(f, fid) : [];
+  const ddts = solo && !newF ? feDdtDocs(f, fid) : [];
   for (const d of ddts) {
     const righe = (d.righe || []).map(r => { if (r.importo != null && r.importo !== '') return r; const s = used.find(u => u.a === r.articoloId && u.pu != null); return s ? {...r, importo: Math.round(s.pu * r.qta * 100) / 100} : r; });
-    if (!(await put('documenti', d.id, {...strip(d), righe, fatturaRif: d.fatturaRif || feRif(f)}, true))) return false;
+    ops.push({col: 'documenti', id: d.id, doc: {...strip(d), righe, fatturaRif: d.fatturaRif || feRif(f)}});
   }
   // della differita resta solo la merce che i DDT registrati non hanno già portato in magazzino
   const cv = solo ? feCopri(ddts, used.map(u => ({a: u.a, q: u.qta}))) : null;
@@ -571,35 +590,199 @@ async function feSave(e, fid, solo, lines, carica = false) {
     const righe = keep.map(u => ({id: uid(), articoloId: u.a, qta: u.qta, importo: u.imp, lotto: prezzi ? '' : String(u.lotto || '').trim(), scadenza: prezzi ? '' : u.scadenza || ''}));
     const note = [`Importata dalla fattura elettronica ${f.file}.`, f.ddt.length ? `DDT: ${feDdtTxt(f.ddt)}.` : '',
       solo && !prezzi && manca.length ? `Qui c’è la merce ${manca.length === 1 ? 'del DDT' : 'dei DDT'} ${feDdtTxt(manca)}, ${manca.length === 1 ? 'che non era registrato' : 'che non erano registrati'} nell’app.` : ''].filter(Boolean).join(' ');
-    if (!(await put('documenti', uid(), {tipo: 'fattura', numero: f.numero, data: f.data, fornitoreId: fid, fatturaRif: '', soloPrezzi: prezzi, note, allegati: [], righe, creato: Date.now()}))) return false;
+    ops.push({col: 'documenti', id: uid(), doc: {tipo: 'fattura', numero: f.numero, data: f.data, fornitoreId: fid, fatturaRif: '', soloPrezzi: prezzi, note, allegati: [], righe, creato: Date.now()}});
   }
-  // il fornitore ricorda gli abbinamenti e la partita IVA per la prossima volta
-  const F = S.data.fornitori.get(fid);
-  if (F) {
-    const ab = {...(F.abbinamenti || {})};
-    f.righe.forEach((r, i) => { const x = lines[i]; ab[feKey(r)] = x.skip ? {skip: true} : {a: x.a, f: x.f}; });
-    await put('fornitori', fid, {...strip(F), piva: F.piva || fePiva(f.forn.piva) || '', abbinamenti: ab}, true);
+  for (const id of e.nuovi || []) { const a = S.data.articoli.get(id); if (a && !a.fornitoreId) ops.push({col: 'articoli', id, doc: {...strip(a), fornitoreId: fid}}); }
+  return {ops, fid, lines};
+}
+async function feSave(e, fid, solo, lines, carica = false, nuovi) {
+  const x = feOps(e, fid, solo, lines, carica, nuovi); if (!x) return false;
+  for (const o of x.ops) {
+    const nuovo = !S.data[o.col].has(o.id), conta = nuovo || o.col === 'documenti';   // senza fornitore, articoli nuovi o documento la fattura non c'è
+    if (!(await put(o.col, o.id, o.doc, !conta)) && conta) return false;
   }
-  for (const id of e.nuovi || []) { const a = S.data.articoli.get(id); if (a && !a.fornitoreId) await put('articoli', id, {...strip(a), fornitoreId: fid}, true); }
-  e.done = true;
+  e.done = true; feAiMemo(e, 'via');
   if (e.posta) await fePostaClose();
   return true;
 }
 
+/* --- come si importerebbe una fattura senza aprirla: gli abbinamenti che l'app sa già (sicuri) e, per le altre righe, le
+   proposte di Claude. ok se ogni riga ha il suo articolo (o non è merce) e non resta niente da decidere a mano. Lo usano
+   «Proposte di Claude» nell'elenco e l'assistente (importa_fattura) --- */
+function fePiano(e) {   // lo stato delle fatture lo chiede a ogni ridisegno: si rifà solo se cambiano i dati, la risposta di Claude o la fattura
+  const f = e?.f, k = f ? [S.ver, f.numero, f.data, f.forn.nome, f.forn.piva, f.righe.length, f.quadra].join('|') : '', c = e?._piano;
+  if (c && c.k === k && c.ai === e.ai && c.f === f) return c.p;
+  const p = fePianoNuovo(e); if (f) e._piano = {k, ai: e.ai, f, p};
+  return p;
+}
+function fePianoNuovo(e) {
+  const f = e?.f; if (!f) return {ok: false, motivo: 'non letta', righe: [], aperte: [], avvisi: [], lines: [], nuovi: new Map(), daAi: 0};
+  const fid = feFornOf(f), m = feMatch(f, fid), ai = e.ai?.stato === 'fatto' ? e.ai : null, P = ai ? feAiProp(ai) : new Map();
+  const ddts = feDdtDocs(f, fid), solo = ddts.length > 0, manca = solo ? feDdtMancanti(f, ddts) : [], carica = solo && manca.length > 0;
+  const lines = [], nuovi = new Map(), righe = [], aperte = [], avvisi = [];
+  let daAi = 0;
+  f.righe.forEach((r, i) => {
+    const x = m[i], nome = String(r.descr || `Riga ${r.n || i + 1}`).replace(/\s+/g, ' ').trim().slice(0, 70), p = x.sure ? null : P.get(i);
+    let a = x.skip ? '__skip' : x.a || '', fat = +x.f > 0 ? +x.f : 1, nuovo = null, certo = !!x.sure, lotto = r.lotto || '', scad = validIso(r.scadenza) ? r.scadenza : '';
+    if (p) {   // come nel foglio della fattura: la proposta di Claude sulle righe che l'app non sapeva
+      certo = true;
+      if (p.tipo === 'non_merce') a = '__skip';
+      else if (p.tipo === 'articolo' && S.data.articoli.has(p.articolo)) { a = p.articolo; fat = +p.fattore > 0 ? +p.fattore : feFactor(r, S.data.articoli.get(p.articolo)); }
+      else if (p.nuovo?.nome) { a = '__ai'; nuovo = p.nuovo; fat = +p.fattore > 0 ? +p.fattore : 1; }
+      else certo = false;
+      if (!lotto && p.lotto) lotto = String(p.lotto).slice(0, 60);
+      if (!scad && validIso(p.scadenza)) scad = p.scadenza;
+      if (certo) daAi++;
+    }
+    const art = a === '__ai' ? {nome: nuovo.nome, unita: unitOk(nuovo.unita) || 'kg'} : S.data.articoli.get(a);
+    if (!certo || (a !== '__skip' && (!art || !(+r.qta > 0) || !(fat > 0)))) { aperte.push(nome); lines.push(null); return; }
+    if (a === '__skip') { lines.push({skip: true}); righe.push(`${nome}: non è merce, non si carica`); return; }
+    const q = +r.qta, qb = r6(q * fat), imp = f.pdf ? (r.totale != null ? +r.totale : null) : r.totale;
+    lines.push({a, f: fat, q, lotto, scadenza: scad, ...(f.pdf ? {imp} : {})});
+    if (nuovo) nuovi.set(i, nuovo);
+    righe.push(`${nome} → ${nuovo ? `articolo nuovo «${nuovo.nome}» (${feAiNuovoTxt(nuovo)})` : art.nome}: ${fmtQ(qb, art.unita)}${fat !== 1 ? ` (1 ${r.um || 'unità'} = ${fmtQ(fat, art.unita)})` : ''}${lotto ? ', lotto ' + lotto : ''}${scad ? ', scade il ' + fmtD(scad) : ''}`);
+    const w = feAnomalia(qb, imp, nuovo ? {unita: art.unita} : art); if (w) avvisi.push(`${nome}: ${w}`);
+    if (p?.nota) avvisi.push(`${nome}: Claude dice: ${String(p.nota).trim().slice(0, 200)}`);
+  });
+  const x = {fid, nuovoForn: !fid, solo, carica, lines, nuovi, righe, aperte, avvisi, daAi}, no = motivo => ({...x, ok: false, motivo});
+  if (!FE_TIPI.includes(f.tipo)) return no('non è una fattura che porta merce');
+  if (feDup(f, fid)) return no('è già importata');
+  if (feIntestata(f) === false) return no('non è intestata al bar');
+  if (ai?.documento?.merce === false) return no('per Claude non è una fattura di merce');
+  if (f.pdf && (!f.numero || !validIso(f.data) || (!fid && !String(f.forn.nome || '').trim()))) return no('del PDF mancano numero, data o fornitore');
+  if (f.pdf && (f.quadra !== true || f.righe.some((r, i) => lines[i] && !lines[i].skip && !r.ok))) return no('gli importi letti dal PDF vanno controllati');
+  if (manca.length) return no(manca.length === 1 ? 'cita un DDT che nell’app non c’è' : `cita ${manca.length} DDT che nell’app non ci sono`);
+  if (aperte.length) return no(aperte.length === 1 ? 'una riga è da abbinare a mano' : `${aperte.length} righe sono da abbinare a mano`);
+  if (!lines.some(l => l && !l.skip)) return no('non ha righe di merce');
+  return {...x, ok: true, motivo: ''};
+}
+
+/* --- le fatture conosciute: quelle dell'elenco aperto e quelle scaricate dalla posta in questa sessione --- */
+const feVoci = () => { const coda = new Set(postaCoda().map(x => x.id)); return [...new Set([...FE.list, ...[...FE.posta].filter(([id]) => coda.has(id)).flatMap(([, v]) => v.out)])]; };
+const feTutte = () => [...new Set([...FE.list, ...[...FE.posta.values()].flatMap(v => v.out)])];   // anche quelle già importate: per mostrarle
+const feDaImportare = () => feVoci().filter(e => e.f && !e.done && !e.scartata && !['done', 'dup', 'skip'].includes(feStatus(e).k));
+const feTitolo = e => e.f?.numero ? `Fattura n. ${e.f.numero}${e.f.data ? ' del ' + fmtD(e.f.data) : ''}` : e.file || 'Fattura';
+/* la risposta di Claude su una fattura resta sul dispositivo finché non si importa, al massimo un mese (fornitore|numero|
+   data): riaprendo l'app non si paga di nuovo, e le proposte sono già lì. salva: true la scrive, 'via' la toglie */
+const FE_AI_LS = 'bf-fe-ai';
+function feAiMemo(e, salva) {
+  if (!e?.f || !e.key || String(e.key).startsWith('err:')) return;
+  const k = e.key + (e.f.pdf ? '|pdf' : '');   // lo stesso documento in PDF e in XML: risposte diverse
+  let m; try { m = JSON.parse(lsGet(FE_AI_LS) || '{}') || {}; } catch { m = {}; }
+  if (salva === 'via') { if (m[k]) { delete m[k]; lsSet(FE_AI_LS, JSON.stringify(m)); } return; }
+  if (salva) {
+    if (e.ai?.stato !== 'fatto') return;
+    const ora = Date.now();
+    for (const y of Object.keys(m)) if (!(ora - (+m[y]?.t || 0) < 31 * 864e5)) delete m[y];
+    m[k] = {t: ora, ai: {stato: 'fatto', pdf: !!e.ai.pdf, documento: e.ai.documento || {}, righe: e.ai.righe || []}};
+    const ks = Object.keys(m); if (ks.length > 40) for (const x of ks.sort((a, b) => m[a].t - m[b].t).slice(0, ks.length - 40)) delete m[x];
+    lsSet(FE_AI_LS, JSON.stringify(m)); return;
+  }
+  const x = m[k]?.ai; if (!x || e.ai) return;
+  e.ai = clone(x); if (e.ai.pdf) feAiRighePdf(e);
+}
+/* in sottofondo: le mail in coda si scaricano e si leggono, e Claude controlla una dopo l'altra le fatture che lo
+   aspettano. Così aprendo «Importa fatture», o chiedendo all'assistente, le proposte ci sono già */
+const feRidisegna = () => { refreshSheets(); bump(); };   // i fogli aperti e la riga in Oggi
+function feSfondo() {
+  if (FE.sfondo) { FE.ancora = true; return FE.sfondo; }   // arrivato altro mentre lavorava: un altro giro alla fine
+  FE.sfondo = (async () => {
+    try {
+      do {
+        FE.ancora = false;
+        await servFresco();   // il ponte appena aggiornato: Claude sulle fatture si vede subito
+        for (const x of postaCoda()) { if (FE.posta.has(x.id)) continue; try { await fePostaScarica(x); } catch { /* si riprova al prossimo giro */ } }
+        for (const e of feVoci()) { if (!feAiOn()) break; if (feAiServe(e)) await feAiChiedi(e, feRidisegna); }
+      } while (FE.ancora);
+    } catch (err) { console.error(err); }
+    finally { FE.sfondo = null; feRidisegna(); }
+  })();
+  return FE.sfondo;
+}
+/* aspetta che Claude abbia finito con una fattura (facendolo partire, se serve) */
+function feAiAspetta(e, ms = 60000) {
+  if (feAiServe(e) && feAiOn()) return feAiChiedi(e, feRidisegna);
+  if (e.ai?.stato !== 'attesa') return Promise.resolve();
+  return new Promise(ok => {
+    const fine = () => { if (e.ai?.stato === 'attesa') return; e.aiAscolta?.delete(fine); clearTimeout(t); ok(); };
+    const t = setTimeout(() => { e.aiAscolta?.delete(fine); ok(); }, ms);
+    (e.aiAscolta ||= new Set()).add(fine);
+  });
+}
+
+/* --- per l'assistente: le fatture da importare, dette per numero, fornitore e data --- */
+const feNumN = s => norm(s).replace(/[^a-z0-9]/g, '').replace(/^0+/, '');
+const feParole = s => norm(s).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length > 1).map(w => w.length > 4 ? w.slice(0, -1) : w);
+const feTitoloForn = e => `${feTitolo(e)}${e.f?.forn?.nome ? ' di ' + e.f.forn.nome : ''}`;
+function feTrova(i) {
+  const xs = feDaImportare();
+  if (!xs.length) return {no: 'Non ci sono fatture da importare.'};
+  const q = String(i.fattura || i.numero || '').trim(), pf = feParole(i.fornitore || ''), data = validIso(i.data) ? i.data : '';
+  let ys = xs.filter(e => (!pf.length || pf.every(w => norm(e.f.forn.nome || '').includes(w))) && (!data || e.f.data === data));
+  if (q) { const esatte = ys.filter(e => feNumN(e.f.numero) === feNumN(q)); ys = esatte.length || !feNum1(q) ? esatte : ys.filter(e => feNum1(e.f.numero) === feNum1(q)); }
+  if (ys.length === 1) return {e: ys[0]};
+  return {no: ys.length ? 'Più fatture da importare corrispondono: chiedi quale (numero o fornitore).' : 'Nessuna fattura da importare corrisponde.', candidati: (ys.length ? ys : xs).slice(0, 10).map(feTitoloForn)};
+}
+// una fattura da importare, per Claude: cosa è, a che punto è, cosa entrerebbe in magazzino importandola
+function feAssRec(e) {
+  const f = e.f, p = fePiano(e), ai = e.ai?.stato;
+  return {fattura: feTitolo(e), numero: f.numero || null, data: f.data || null, fornitore: f.forn.nome || null, fornitore_nuovo: !p.fid || undefined, pdf: f.pdf || undefined,
+    imponibile: f.imponibile ?? undefined, totale_con_iva: f.totale ?? undefined, righe: f.righe.length,
+    arrivata: e.posta ? `dalla posta${e.mail?.data ? ' ' + fmtWhen(e.mail.data) : ''}${e.mail?.da ? ', da ' + e.mail.da : ''}` : 'caricata a mano in «Importa fatture»',
+    stato: feStatus(e).txt, claude: ai === 'attesa' ? 'la sta ancora controllando' : ai === 'fatto' ? (e.ai.documento?.merce === false ? `dice che non è merce${e.ai.documento.nota ? ': ' + e.ai.documento.nota : ''}` : 'ha controllato le righe') : ai === 'errore' ? e.ai.errore : undefined,
+    si_importa: p.ok, perche_no: p.ok ? undefined : p.motivo, in_magazzino: p.ok ? p.righe : undefined, da_abbinare: p.aperte.length ? p.aperte : undefined, avvisi: p.avvisi.length ? p.avvisi : undefined};
+}
+// aspetta il lavoro in sottofondo (o pr), al massimo ms: l'assistente non resta appeso
+const feAttendi = (ms = 45000, pr = feSfondo()) => Promise.race([pr, sleep(ms)]);
+// annullata l'importazione fatta dall'assistente: la mail torna fra quelle da importare
+async function fePostaRiapri(e) {
+  const p = postaCfg(), x = e.postaRec;
+  if (!p || !x || (p.coda || []).some(y => y.id === x.id)) return;
+  await put('impostazioni', 'posta', {...strip(p), coda: [...(p.coda || []), x]}, true);
+}
+
+/* --- le fatture con le proposte di Claude, tutte insieme: si guarda il riepilogo e si importano con un tocco --- */
+const feProposte = () => FE.list.filter(e => e.f && feStatus(e).k === 'proposta');
+function sheetProposte() {
+  if (!guard()) return;
+  const o = {title: 'Proposte di Claude', live: true, tall: true, proposte: true,
+    body: () => {
+      const xs = feProposte();
+      if (!xs.length) return `<p class="muted">Non ci sono fatture con le proposte di Claude da importare.</p>`;
+      return `<p class="muted">Claude ha abbinato tutte le righe di queste fatture. Controlla articoli, quantità e conversioni: importandole nascono anche i fornitori e gli articoli nuovi. Per cambiare qualcosa, apri la fattura.</p>
+        ${xs.map(e => { const p = fePiano(e), f = e.f; return `<div class="card fe-prop"><div class="card-h"><b>${esc(feTitolo(e))}</b><button type="button" class="lnk" data-act="fe-open-k" data-k="${esc(e.key)}">Apri</button></div>
+          <p class="hint">${esc(f.forn.nome || 'Fornitore')}${p.nuovoForn ? ' · fornitore nuovo' : ''}${f.totale != null ? ' · ' + EUR(f.totale) : ''}${p.solo ? ' · collegata ai DDT già registrati' : ''}</p>
+          <ul class="fe-prop-r">${p.righe.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${p.avvisi.map(a => `<p class="note warn">${IC.alert}<span>${esc(a)}</span></p>`).join('')}</div>`; }).join('')}`;
+    },
+    foot: () => { const n = feProposte().length; return n ? `<button type="button" class="btn" data-act="close">Annulla</button><button type="button" class="btn pri" data-act="fe-proposte-ok">Importa ${n === 1 ? 'la fattura' : `le ${n} fatture`}</button>` : ''; }};
+  openSheet(o);
+}
+async function feImportaProposte() {
+  if (!guard() || FE.importa) return;   // un doppio tocco non importa due volte
+  FE.importa = true;
+  const xs = feProposte(); let ok = 0;
+  try { for (const e of xs) { const p = fePiano(e); if (p.ok && await feSave(e, p.fid, p.solo, p.lines, p.carica, p.nuovi)) ok++; } }
+  finally { FE.importa = false; }
+  const o = top(); if (o?.proposte) { o.dirty = false; closeSheet(); }
+  refreshSheets();
+  toast(ok === xs.length ? (ok === 1 ? 'Fattura importata: merce caricata in magazzino' : `${ok} fatture importate: merce caricata in magazzino`) : `Importate ${ok} fatture su ${xs.length}: le altre vanno aperte.`, ok < xs.length);
+}
+
 /* --- fogli: elenco delle fatture lette e controllo di una fattura --- */
+/* una fattura nell'elenco (e nella chat dell'assistente): numero, fornitore, righe, totale e a che punto è */
+function feRiga(e, act) {
+  const s = feStatus(e), f = e.f;
+  const tone = {ready: 'good', done: 'good', proposta: 'good', check: 'amb', err: 'red'}[s.k] || '';
+  const sub = f ? `${f.pdf ? 'PDF · ' : ''}${f.forn.nome || 'Fornitore'} · ${f.righe.length === 1 ? '1 riga' : f.righe.length + ' righe'}${f.totale != null ? ' · ' + EUR(f.totale) : ''}` : 'File non importato';
+  const open = f && !['done', 'dup', 'skip'].includes(s.k);
+  return `<${open ? 'button type="button"' : 'div'} class="row${open ? '' : ' static'}" ${open ? act : ''}>${av(s.k === 'done' || s.k === 'ready' ? IC.check : s.k === 'proposta' ? IC.chat : s.k === 'err' ? IC.alert : IC.receipt, tone)}<span class="m"><b>${esc(f ? feTitolo(e) : e.file)}</b><span>${esc(sub)}</span><span class="mc"><span class="chip ${tone}">${esc(s.txt)}</span></span></span></${open ? 'button' : 'div'}>`;
+}
 function sheetFatture() {
   if (!guard()) return;
   FE.list = []; FE.ignored = 0;
   const o = {title: 'Importa fatture', busy: false, live: true, fe: true,
     body: () => {
-      const rows = FE.list.map((e, i) => {
-        const s = feStatus(e), f = e.f;
-        const tone = {ready: 'good', done: 'good', check: 'amb', err: 'red'}[s.k] || '';
-        const title = f ? (f.numero ? `Fattura n. ${f.numero}${f.data ? ' del ' + fmtD(f.data) : ''}` : e.file) : e.file;
-        const sub = f ? `${f.pdf ? 'PDF · ' : ''}${f.forn.nome || 'Fornitore'} · ${f.righe.length === 1 ? '1 riga' : f.righe.length + ' righe'}${f.totale != null ? ' · ' + EUR(f.totale) : ''}` : 'File non importato';
-        const open = f && !['done', 'dup', 'skip'].includes(s.k);
-        return `<${open ? 'button type="button"' : 'div'} class="row${open ? '' : ' static'}" ${open ? `data-act="fe-open" data-i="${i}"` : ''}>${av(s.k === 'done' || s.k === 'ready' ? IC.check : s.k === 'err' ? IC.alert : IC.receipt, tone)}<span class="m"><b>${esc(title)}</b><span>${esc(sub)}</span><span class="mc"><span class="chip ${tone}">${esc(s.txt)}</span></span></span></${open ? 'button' : 'div'}>`;
-      }).join('');
+      const rows = FE.list.map((e, i) => feRiga(e, `data-act="fe-open" data-i="${i}"`)).join('');
       return `${postaBar()}<p class="muted">Carica le fatture dei fornitori. Gli XML delle fatture elettroniche, anche firmati (.p7m) o tanti insieme in uno .zip, si leggono in modo esatto. Dei PDF l'app legge il testo e ti propone righe e importi da controllare; le foto e le scansioni invece non si possono leggere.</p>
         ${countSample() ? '<p class="note warn">' + IC.info + '<span>Stai usando i dati di esempio: anche le fatture che importi ora vengono cancellate quando registri il bar.</span></p>' : ''}
         <p><label class="btn ${FE.list.length ? '' : 'pri'}">${IC.plus}${FE.list.length ? 'Aggiungi altri file' : 'Scegli i file'}<input type="file" accept=".xml,.p7m,.zip,.pdf,application/xml,text/xml,application/zip,application/pkcs7-mime,application/pdf" multiple data-file="fe"></label></p>
@@ -607,19 +790,26 @@ function sheetFatture() {
         ${FE.list.length ? `<div class="list">${rows}</div>` : ''}
         ${FE.ignored ? `<p class="hint" style="margin-top:10px">${FE.ignored === 1 ? 'Un file' : FE.ignored + ' file'} senza fattura (ricevute e metadati del Sistema di Interscambio) ${FE.ignored === 1 ? 'è stato saltato' : 'sono stati saltati'}.</p>` : ''}
         ${FE.list.some(e => e.f && feStatus(e).k === 'check') ? `<p class="hint" style="margin-top:10px">Tocca le fatture da controllare: la prima volta abbini le righe ai tuoi articoli${feAiOn() ? ' (Claude ti propone come)' : ''}, poi l’app se lo ricorda per quel fornitore.</p>` : ''}
+        ${FE.list.some(e => e.f) && claudeOn() && servCache() && !feAiOn() && (+servCache().versione || 0) < 10 ? '<p class="hint" style="margin-top:10px">Claude non controlla ancora le fatture: il servizio di Barista Flow va aggiornato. Avvisa chi te l’ha installato.</p>' : ''}
         ${FE.list.some(e => e.f) && feBarPiva().length < 8 ? '<p class="hint" style="margin-top:10px">Scrivi la partita IVA del bar in Impostazioni → Il tuo bar: così l’app controlla che le fatture siano intestate al bar.</p>' : ''}`;
     },
-    foot: () => { const n = FE.list.filter(e => e.f && feStatus(e).k === 'ready').length; return n ? `<button type="button" class="btn pri" data-act="fe-all">Importa ${n === 1 ? 'la fattura pronta' : `le ${n} fatture pronte`}</button>` : ''; }};
+    foot: () => {
+      const n = FE.list.filter(e => e.f && feStatus(e).k === 'ready').length, np = feProposte().length;
+      return (n ? `<button type="button" class="btn pri" data-act="fe-all">Importa ${n === 1 ? 'la fattura pronta' : `le ${n} fatture pronte`}</button>` : '')
+        + (np ? `<button type="button" class="btn${n ? '' : ' pri'}" data-act="fe-proposte">${IC.chat}Proposte di Claude (${np})</button>` : '');
+    }};
   openSheet(o);
   if (postaCoda().length) fePostaLoad(o);
+  feSfondo();   // Claude controlla quello che aspetta (e prima si chiede al ponte cosa sa fare, se non lo si sa da poco)
 }
 async function feAddFiles(o, files) {
   if (o.busy) { toast('Aspetta un attimo: sto ancora leggendo le fatture.'); return; }
   o.busy = true; paintSheet(o);
-  try { const {out, ignored} = await feRead(files); FE.list.push(...out); FE.ignored += ignored; }
+  try { const {out, ignored} = await feRead(files); for (const e of out) feAiMemo(e); FE.list.push(...out); FE.ignored += ignored; }
   catch { toast('Non sono riuscito a leggere i file.', true); }
   o.busy = false;
   if (stack.includes(o)) paintSheet(o);
+  feSfondo();
 }
 async function feAll() {
   if (!guard()) return;

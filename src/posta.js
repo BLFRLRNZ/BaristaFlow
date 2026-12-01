@@ -1,6 +1,7 @@
 /* ---------- fatture dalla posta: una casella Gmail collegata con uno script di Google ----------
    Lo script (apps-script/fatture-dalla-posta.gs) elenca gli allegati XML, P7M, ZIP e PDF arrivati nella casella
-   e li passa all'app. Le mail nuove finiscono in una coda; «Importa fatture» le scarica e le legge come i file scelti a mano. */
+   e li passa all'app. Le mail nuove finiscono in una coda; appena arrivano si scaricano e si leggono in sottofondo, come i
+   file scelti a mano, e Claude le controlla (feSfondo): «Importa fatture» le trova già pronte. */
 const POSTA_GS = /*POSTA_GS*/'';
 const POSTA = {busy: false, last: 0, timer: 0};
 const postaCfg = () => S.data.impostazioni.get('posta') || null;
@@ -67,6 +68,7 @@ async function postaSync(manual) {
     const dal = Math.max(+cur.dal || 0, ...files.map(x => +x.data || 0)) || Date.now() - POSTA_TRENTA;
     await put('impostazioni', 'posta', {...strip(cur), visti, coda, dal, controllata: Date.now(), casella: String(j.casella || cur.casella || '').slice(0, 120), errore: ''}, true);
     n = nuovi.length;
+    if (n) feSfondo();   // scaricate, lette e controllate da Claude prima ancora di aprirle
     const m = postaMail(nuovi), o = stack.find(x => x.fe);
     if (m) toast(m === 1 ? 'È arrivata una fattura dalla posta' : `Sono arrivate ${m} fatture dalla posta`, false, o ? null : {label: 'Vedi', fn: () => sheetFatture()});
     else if (manual) toast('Nessuna fattura nuova nella posta');
@@ -82,7 +84,7 @@ function postaStart() {
   clearInterval(POSTA.timer); POSTA.timer = 0;
   if (!postaOn()) return;
   POSTA.timer = setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - POSTA.last > 14 * 60e3) postaSync(); }, 60e3);
-  postaSync();
+  postaSync().then(() => { if (postaCoda().length) feSfondo(); });   // fatture già in coda dall'ultima volta
 }
 function postaBoot() {   // appena l'archivio è caricato
   let n = 0;
@@ -102,6 +104,30 @@ async function postaOff() {
 }
 
 /* --- nell'elenco di «Importa fatture» --- */
+/* una mail della coda: si scarica e si legge una volta sola, anche se la chiedono insieme l'elenco, il lavoro in
+   sottofondo e l'assistente; quello che si legge resta per la sessione (FE.posta) */
+function fePostaScarica(x) {
+  if (FE.posta.has(x.id)) return Promise.resolve(FE.posta.get(x.id));
+  if (FE.scarico.has(x.id)) return FE.scarico.get(x.id);
+  const pr = (async () => {
+    const p = postaCfg(); if (!p) throw Object.assign(new Error('posta'), {code: 'risposta'});
+    const j = await postaFetch(p, {op: 'file', id: x.id});
+    const file = new File([Uint8Array.from(atob(String(j.b64 || '')), c => c.charCodeAt(0))], String(j.nome || x.nome));
+    const r = await feRead([file]), out = [];
+    // lo stesso documento già letto da un altro allegato (XML e PDF nella stessa mail): una voce sola, e l'XML vale più del PDF
+    const note = [...FE.list, ...[...FE.posta.values()].flatMap(v => v.out)];
+    for (const e of r.out) {
+      const ex = e.f && note.find(y => y.f && y.key === e.key);
+      if (!ex) { e.posta = x.id; e.postaRec = {...x}; e.mail = {da: x.da || '', oggetto: x.oggetto || '', data: x.data || 0}; feAiMemo(e); out.push(e); continue; }
+      if (ex.f.pdf && !e.f.pdf && !ex.done) { Object.assign(ex, {file: e.file, f: e.f}); if (ex.ai?.stato !== 'attesa') delete ex.ai; }
+    }
+    const v = {out, ignored: r.ignored}; FE.posta.set(x.id, v);
+    return v;
+  })();
+  FE.scarico.set(x.id, pr);
+  pr.catch(() => {}).finally(() => FE.scarico.delete(x.id));
+  return pr;
+}
 async function fePostaLoad(o) {
   const p = postaCfg(); if (!p || o.busy) return;
   const todo = postaCoda().filter(x => !FE.list.some(e => e.posta === x.id));
@@ -109,24 +135,25 @@ async function fePostaLoad(o) {
   o.busy = 'posta'; paintSheet(o);
   const vuoti = [];
   for (const x of todo) {
-    let file;
-    try { const j = await postaFetch(p, {op: 'file', id: x.id}); file = new File([Uint8Array.from(atob(String(j.b64 || '')), c => c.charCodeAt(0))], String(j.nome || x.nome)); }
+    let v;
+    try { v = await fePostaScarica(x); }
     catch (err) { FE.list.push({key: 'posta:' + x.id, file: x.nome, posta: x.id, retry: true, err: 'non scaricato dalla posta. ' + postaErr(err)}); continue; }
-    const {out, ignored} = await feRead([file]);
-    for (const e of out) e.posta = x.id;
-    FE.list.push(...out); FE.ignored += ignored;
-    if (!out.length) vuoti.push(x.id);   // metadati del Sistema di Interscambio o doppione (lo stesso documento in XML e in PDF)
+    if (FE.list.some(e => e.posta === x.id)) continue;
+    FE.list.push(...v.out); FE.ignored += v.ignored;
+    if (!v.out.length) vuoti.push(x.id);   // metadati del Sistema di Interscambio o doppione (lo stesso documento in XML e in PDF)
   }
   o.busy = false;
   await fePostaClose(vuoti);
   if (stack.includes(o)) paintSheet(o);
+  feSfondo();
 }
 /* un allegato esce dalla coda quando tutte le sue fatture sono importate, già presenti, scartate o non leggibili */
 async function fePostaClose(extra = []) {
   const p = postaCfg(); if (!p || !(p.coda || []).length) return;
   const by = new Map();
-  for (const e of FE.list) if (e.posta) { if (!by.has(e.posta)) by.set(e.posta, []); by.get(e.posta).push(e); }
-  const fine = e => !e.retry && (e.done || e.scartata || !e.f || ['dup', 'skip', 'err'].includes(feStatus(e).k));
+  for (const e of feVoci()) if (e.posta) { if (!by.has(e.posta)) by.set(e.posta, []); by.get(e.posta).push(e); }
+  // importate o scartate; quelle già presenti, che non si caricano o non si leggono escono solo dopo che si sono viste nell'elenco
+  const viste = new Set(FE.list), fine = e => !e.retry && (e.done || e.scartata || (viste.has(e) && (!e.f || ['dup', 'skip', 'err'].includes(feStatus(e).k))));
   const coda = p.coda.filter(x => !extra.includes(x.id) && !(by.has(x.id) && by.get(x.id).every(fine)));
   if (coda.length !== p.coda.length) await put('impostazioni', 'posta', {...strip(p), coda}, true);
 }
@@ -138,8 +165,10 @@ function postaBar() {
   return `<p class="note posta-bar${p.errore ? ' warn' : ''}">${p.errore ? IC.alert : IC.mail}<span>${what} <button type="button" class="lnk" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>${POSTA.busy ? 'Controllo…' : 'Controlla adesso'}</button></span></p>`;
 }
 function postaRow() {
-  const n = postaMail(postaCoda());
-  return n ? `<button type="button" class="row" data-act="fe-import">${av(IC.mail, 'amb')}<span class="m"><b>${n === 1 ? 'Una fattura arrivata' : n + ' fatture arrivate'} dalla posta</b><span>Controllale e importale negli acquisti</span></span></button>` : '';
+  const coda = postaCoda(), n = postaMail(coda);
+  const pronte = coda.flatMap(x => FE.posta.get(x.id)?.out || []).filter(e => ['proposta', 'ready'].includes(feStatus(e).k)).length;
+  const sotto = pronte ? `${pronte === 1 ? 'Una è pronta' : pronte + ' sono pronte'}${feAiOn() ? ' con le proposte di Claude' : ''}: controllale e importale` : 'Controllale e importale negli acquisti';
+  return n ? `<button type="button" class="row" data-act="fe-import">${av(IC.mail, 'amb')}<span class="m"><b>${n === 1 ? 'Una fattura arrivata' : n + ' fatture arrivate'} dalla posta</b><span>${esc(sotto)}</span></span></button>` : '';
 }
 
 /* --- Impostazioni → Servizio e collegamenti: lo script di Google del bar, un collegamento solo per tutto quello che fa --- */

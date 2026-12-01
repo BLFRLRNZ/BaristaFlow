@@ -40,7 +40,7 @@ function aziDiff(prima, dopo, campi) {
 /* la proposta: per Claude il riepilogo in breve, per la chat tutto il resto */
 function aziPronta(p) {
   const proposta = {titolo: p.titolo, righe: p.righe.filter(Boolean), avvisi: (p.avvisi || []).filter(Boolean), ops: p.ops, elimina: !!p.elimina, modulo: p.modulo || null,
-    ls: p.ls || [], allegati: p.allegati || [], senzaAnnulla: !!p.senzaAnnulla};
+    ls: p.ls || [], allegati: p.allegati || [], senzaAnnulla: !!p.senzaAnnulla, dopo: p.dopo || null, annullato: p.annullato || null};   // dopo, annullato: quello che non sta nei dati (una fattura della posta)
   const piano = t => t.replace(/\u00a0/g, ' ');   // per Claude, spazi normali
   return {dati: {pronto: true, ...(proposta.elimina ? {elimina: true} : {}), riepilogo: piano([proposta.titolo, ...proposta.righe].join(' · ')).slice(0, 1500), ...(proposta.avvisi.length ? {avvisi: proposta.avvisi.map(piano)} : {})}, proposta};
 }
@@ -197,8 +197,10 @@ const AZI_STRUMENTI = [
   {name: 'modifica_bar', description: 'Prepara le modifiche ai dati del bar (Impostazioni → Il tuo bar): solo i campi da cambiare. Vendite: «banco» scarica le vendite al Banco, «scadenze» segue solo le scadenze dei prodotti.',
     input_schema: {type: 'object', properties: {nome: {type: 'string'}, indirizzo: {type: 'string'}, partita_iva: {type: 'string'}, giorni_avviso: {type: 'integer', description: 'Giorni di preavviso delle scadenze'}, iva: {type: 'number'}, soglia_rincaro: {type: 'number', description: 'Percentuale'},
       vendite: {type: 'string', enum: ['banco', 'scadenze']}}}},
-  {name: 'apri', description: 'Apre una sezione dell’app o la scheda di qualcosa: articolo, scheda tecnica, lotto, documento, fornitore, prezzi di un articolo, fatture da importare. Non cambia niente.',
-    input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['sezione', 'articolo', 'scheda', 'lotto', 'documento', 'fornitore', 'prezzi', 'fatture_da_importare']},
+  {name: 'importa_fattura', description: 'Prepara l’importazione negli acquisti di una fattura da importare (vedi fatture_da_importare): ogni riga con il suo articolo, la conversione, lotto e scadenza come li sa l’app o li ha proposti Claude; nascono il fornitore e gli articoli nuovi. Solo se si_importa è vero: altrimenti la fattura va aperta (apri, cosa fattura_da_importare) e controllata a mano. Una chiamata per fattura.',
+    input_schema: {type: 'object', properties: {fattura: {type: 'string', description: 'Numero della fattura'}, fornitore: {type: 'string'}, data: AZI_D}}},
+  {name: 'apri', description: 'Apre una sezione dell’app o la scheda di qualcosa: articolo, scheda tecnica, lotto, documento, fornitore, prezzi di un articolo, l’elenco delle fatture da importare o una di loro (per abbinare le righe a mano). Non cambia niente.',
+    input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['sezione', 'articolo', 'scheda', 'lotto', 'documento', 'fornitore', 'prezzi', 'fatture_da_importare', 'fattura_da_importare']},
       sezione: {type: 'string', enum: ['oggi', 'banco', 'produzione', 'schede', 'magazzino', 'acquisti', 'prezzi', 'fornitori', 'haccp', 'impostazioni']}, nome: {type: 'string', description: 'Il nome, il codice del lotto o il numero del documento'}, fornitore: {type: 'string'}, data: AZI_D}, required: ['cosa']}},
   {name: 'scarica', description: 'Prepara il pulsante per scaricare: la scheda tecnica di un prodotto, la scheda di produzione di un lotto, il registro HACCP di un mese.',
     input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['scheda_tecnica', 'scheda_produzione', 'registro_haccp']}, nome: {type: 'string', description: 'Per la scheda tecnica'}, lotto: {type: 'string', description: 'Codice del lotto prodotto'}, mese: {type: 'string', description: 'AAAA-MM'}}, required: ['cosa']}},
@@ -735,6 +737,23 @@ const AZI_FARE = {
     if (!dopo.registrato && dopo.nome && !countSample()) dopo.registrato = Date.now();
     return aziPronta({titolo: 'Dati del bar', righe: d, ops: [{col: 'impostazioni', id: 'generale', doc: dopo}]});
   },
+  /* una fattura arrivata dalla posta (o caricata), importata come con «Importa fattura»: le righe come le abbina l'app
+     o le ha proposte Claude, il fornitore e gli articoli nuovi. Fatto: la fattura esce da quelle da importare (e la mail
+     dalla coda); annullato: ci torna */
+  importa_fattura: i => {
+    const t = feTrova(i); if (!t.e) throw aziNo(t.no, t.candidati ? {fatture: t.candidati} : undefined);
+    const e = t.e, f = e.f;
+    if (e.ai?.stato === 'attesa') throw aziNo('Claude sta ancora controllando questa fattura: riprova tra poco.');
+    const p = fePiano(e);
+    if (!p.ok) throw aziNo(`${feTitolo(e)} non si importa da qui: ${p.motivo}. Va aperta e controllata a mano (apri, cosa fattura_da_importare).`, p.aperte.length ? {da_abbinare: p.aperte} : undefined);
+    const x = feOps(e, p.fid, p.solo, p.lines, p.carica, p.nuovi);
+    if (!x) throw aziNo('Un articolo nuovo proposto da Claude è senza nome: la fattura va aperta e abbinata a mano.');
+    const righe = [`Fornitore: ${f.forn.nome || 'senza nome'}${p.nuovoForn ? ' (nuovo: si crea)' : ''}`, ...p.righe,
+      p.solo ? 'Collegata ai DDT già registrati: si completano i loro prezzi, la merce è già in magazzino.' : ''];
+    return aziPronta({titolo: `Importa la ${feTitolo(e).replace(/^Fattura/, 'fattura')}`, righe, avvisi: p.avvisi, ops: x.ops,
+      dopo: async () => { e.done = true; feAiMemo(e, 'via'); if (e.posta) await fePostaClose(); feRidisegna(); },
+      annullato: async () => { e.done = false; if (e.posta) await fePostaRiapri(e); feRidisegna(); }});
+  },
   apri: i => {
     const a = aziApri(i);
     return {dati: {fatto: true, aperto: a.etichetta}, azione: {apri: a}};
@@ -769,7 +788,11 @@ function aziApri(i) {
   if (i.cosa === 'lotto') { const l = aziLotto({lotto: i.nome}); return {k: l.kind, id: l.key, etichetta: `il lotto ${l.kind === 'prod' ? l.p.lotto : l.lottoF}`}; }
   if (i.cosa === 'documento') { const d = aziDoc({documento: i.nome, fornitore: i.fornitore, data: i.data}); return {k: 'doc', id: d.id, etichetta: docName(d)}; }
   if (i.cosa === 'fatture_da_importare') return {k: 'fatture', etichetta: 'le fatture da importare'};
-  throw aziNo('Cosa aprire: sezione, articolo, scheda, lotto, documento, fornitore, prezzi o fatture da importare.');
+  if (i.cosa === 'fattura_da_importare') {
+    const t = feTrova({fattura: i.nome, fornitore: i.fornitore, data: i.data}); if (!t.e) throw aziNo(t.no, t.candidati ? {fatture: t.candidati} : undefined);
+    return {k: 'fattura', id: t.e.key, etichetta: feTitolo(t.e).replace(/^Fattura/, 'la fattura')};
+  }
+  throw aziNo('Cosa aprire: sezione, articolo, scheda, lotto, documento, fornitore, prezzi, fatture da importare o una fattura da importare.');
 }
 function aziApriEsegui(a) {
   if (!a) return;
@@ -782,6 +805,7 @@ function aziApriEsegui(a) {
   else if (a.k === 'acq' && drv().acq.has(a.id)) sheetLottoAcq(a.id);
   else if (a.k === 'doc' && S.data.documenti.has(a.id)) sheetDocumento(a.id);
   else if (a.k === 'fatture') sheetFatture();
+  else if (a.k === 'fattura') { const e = feTutte().find(x => x.key === a.id); if (e?.f && !e.done) sheetFattura(e); else sheetFatture(); }
 }
 
 /* --- lo strumento chiamato: gli errori detti a Claude, mai un'eccezione --- */
@@ -850,6 +874,7 @@ async function aziConferma(vi) {
       fatti.push({i, prop: x.proposta, u});
     }
     for (const f of fatti) { Object.assign(AS.prop[f.i], f.prop, {stato: 'fatta', undo: f.u, errore: '', cambiata: false}); for (const [a, b] of f.prop.ls) lsSet(a, b); }
+    for (const f of fatti) if (f.prop.dopo) { try { await f.prop.dopo(); } catch (err) { console.error(err); } }
     AS.note.push(`confermato e fatto: ${ids.map(i => AS.prop[i].titolo).join('; ')}`);
     buzz(); assDipingi(); return 'fatto';
   } finally { AZI.lavora = false; }
@@ -891,6 +916,7 @@ async function aziAnnulla(vi, pi) {
     for (const i of [...ids].reverse()) ok = (await aziRipristina(AS.prop[i].undo)) && ok;
     if (!ok) { toast('Annullare non è riuscito del tutto: controlla i dati.', true); return false; }
     for (const i of ids) Object.assign(AS.prop[i], {stato: 'annullata', undo: null});
+    for (const i of ids) if (AS.prop[i].annullato) { try { await AS.prop[i].annullato(); } catch (err) { console.error(err); } }
     AS.note.push(`annullato (i dati sono tornati com’erano): ${ids.map(i => AS.prop[i].titolo).join('; ')}`);
     assDipingi(); return true;
   } finally { AZI.lavora = false; }

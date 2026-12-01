@@ -1,9 +1,12 @@
-"""Claude sulle fatture, con un ponte finto: aprendo una fattura, le righe che l'app non sa già abbinare vanno al ponte
-(non quelle già abbinate né le spese senza quantità); le proposte riempiono il modulo (articolo con la conversione,
+"""Claude sulle fatture, con un ponte finto: appena scelta una fattura (o arrivata dalla posta), in sottofondo, le righe
+che l'app non sa già abbinare vanno al ponte (non quelle già abbinate né le spese senza quantità): l'elenco dice «pronta
+con le proposte di Claude» e aprendola le proposte ci sono già; riempiono il modulo (articolo con la conversione,
 articolo nuovo da creare con «Importa fattura», lotto e scadenza), con l'avviso dei prezzi strani che si aggiorna
 mentre si scrive; importando nasce l'articolo nuovo e il fornitore ricorda gli abbinamenti, così la fattura dopo non
 chiede più niente. Poi: fattura intestata a un altro, fattura che non è di merce, errore di Claude (si abbina a mano,
-riaprendo si riprova), PDF che l'app non legge e che rilegge Claude, ponte vecchio senza il controllo."""
+riaprendo si riprova), PDF che l'app non legge e che rilegge Claude, ponte vecchio senza il controllo. Poi le proposte
+tutte insieme («Proposte di Claude»: il riepilogo e un tocco), la risposta di Claude che resta sul dispositivo (riaprendo
+l'app non si paga di nuovo) e il ponte aggiornato mentre l'app è aperta (si vede in pochi minuti, non dopo un'ora)."""
 import functools, http.server, json, pathlib, re, socket, sys, threading, uuid
 from urllib.parse import urlparse, parse_qs
 from xml.sax.saxutils import escape
@@ -108,6 +111,8 @@ def proposte(body):   # Claude finto: abbina per parole della descrizione
         elif "MANITOBA" in d: out.append({"i": r["i"], "tipo": "nuovo", "articolo": "", "nuovo": {"nome": "Farina Manitoba W350", "categoria": "materia", "unita": "kg", "confQta": 10, "confUnita": "kg", "conservazione": "ambiente", "allergeni": ["glutine"]},
                                           "fattore": 10, "lotto": "MB2611", "scadenza": "2027-06-30", "nota": "", "sicuro": False})
         elif "BURRO" in d: out.append({"i": r["i"], "tipo": "articolo", "articolo": "a-burro", "nuovo": None, "fattore": 1, "lotto": "", "scadenza": "", "nota": "Il prezzo per kg è il doppio dell’ultimo acquisto.", "sicuro": False})
+        elif "MOZZARELLA" in d: out.append({"i": r["i"], "tipo": "nuovo", "articolo": "", "nuovo": {"nome": "Mozzarella fior di latte", "categoria": "materia", "unita": "kg", "confQta": 1, "confUnita": "kg", "conservazione": "frigo", "allergeni": ["latte"]},
+                                            "fattore": 1, "lotto": "MZ123", "scadenza": "2026-12-10", "nota": "", "sicuro": True})
         elif "ENERGIA" in d: out.append({"i": r["i"], "tipo": "non_merce", "articolo": "", "nuovo": None, "fattore": 0, "lotto": "", "scadenza": "", "nota": "", "sicuro": True})
     merce = not any("ENERGIA" in r["descr"] for r in body.get("righe", []))
     return {"ok": True, "documento": {"merce": merce, "nota": "" if merce else "È una bolletta della luce"}, "righe": out}
@@ -131,6 +136,14 @@ def importa(pg, files):
 def stati(pg): return {T(r.locator("b").inner_text()): T(r.locator(".chip").inner_text()) for r in pg.locator(".sheet-wrap").first.locator(".list .row").all()}
 def apri(pg, numero):
     pg.locator(".sheet-wrap").first.locator(".row", has_text=f"Fattura n. {numero}").click(); pg.wait_for_timeout(300)
+def attendi_chiamate(pg, n, timeout=15000):   # le chiamate al ponte fatte in sottofondo
+    for _ in range(timeout // 50):
+        if len(STATE["calls"]) >= n: return True
+        pg.wait_for_timeout(50)
+    return False
+def attendi_sfondo(pg, timeout=15000):   # nell'elenco nessuna fattura è più in mano a Claude
+    pg.wait_for_timeout(200)
+    pg.wait_for_function("![...document.querySelectorAll('.sheet-wrap .list .row .chip')].some(c => /Claude (la sta controllando|rilegge il PDF)/.test(c.textContent))", timeout=timeout); pg.wait_for_timeout(250)
 def attendi_ai(pg, timeout=15000):
     pg.wait_for_function("!document.querySelector('.sheet-wrap:last-child .fe-ai') || !/controlla le righe nuove|rilegge il PDF/.test(document.querySelector('.sheet-wrap:last-child .fe-ai').textContent)", timeout=timeout); pg.wait_for_timeout(250)
 val = lambda t, k: t.locator(f'[data-k="{k}"]').input_value()
@@ -140,12 +153,15 @@ with sync_playwright() as p:
     ctx, pg = newpage(br)
     pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(1500)   # il ponte dice che c'è il controllo delle fatture
 
-    # 1. una fattura di un fornitore nuovo: le righe nuove vanno a Claude
+    # 1. una fattura di un fornitore nuovo: appena scelta, le righe nuove vanno a Claude, in sottofondo
     STATE["risposta"] = proposte
-    importa(pg, ["IT55555555555_00001.xml"])
-    check(stati(pg).get("Fattura n. A-1 del 28/11/2026") == "Fornitore nuovo", f"in elenco: fornitore nuovo ({stati(pg)})")
-    n0 = len(STATE["calls"]); apri(pg, "A-1"); attendi_ai(pg)
+    n0 = len(STATE["calls"])
+    importa(pg, ["IT55555555555_00001.xml"]); attendi_chiamate(pg, n0 + 1); attendi_sfondo(pg)
+    check(stati(pg).get("Fattura n. A-1 del 28/11/2026") == "Fornitore nuovo · proposte di Claude", f"scelta la fattura, Claude la controlla subito: in elenco «proposte di Claude» ({stati(pg)})")
+    check(top(pg).locator(".sh-foot .btn", has_text="Proposte di Claude (1)").count() == 1, "e in fondo «Proposte di Claude (1)»")
     req = STATE["calls"][n0] if len(STATE["calls"]) > n0 else {}
+    n1 = len(STATE["calls"]); apri(pg, "A-1"); attendi_ai(pg)
+    check(len(STATE["calls"]) == n1 == n0 + 1, f"aprendola le proposte ci sono già: una chiamata sola ({len(STATE['calls']) - n0})")
     check(req.get("cosa") == "fatture" and req.get("modo") == "righe" and [r["i"] for r in req.get("righe", [])] == [0, 1, 3] and req["fornitore"] == {"nome": "Molino Nuovo S.r.l.", "piva": "55555555555"},
           f"a Claude solo le righe da abbinare (non il trasporto senza quantità), con il fornitore ({[r['descr'][:20] for r in req.get('righe', [])]})")
     arts = {a["id"]: a for a in req.get("articoli", [])}
@@ -186,8 +202,10 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape"); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
 
     # 3. intestata a un altro bar; una bolletta; Claude che non risponde
-    importa(pg, ["IT66666666666_00001.xml", "IT77777777777_00001.xml"])
+    n0 = len(STATE["calls"]); importa(pg, ["IT66666666666_00001.xml", "IT77777777777_00001.xml"]); attendi_chiamate(pg, n0 + 1); attendi_sfondo(pg)
     s = stati(pg)
+    check(len(STATE["calls"]) == n0 + 1 and "ENERGIA" in STATE["calls"][n0]["righe"][0]["descr"], "in sottofondo Claude guarda la bolletta, non la fattura intestata a un altro bar")
+    check(s.get("Fattura n. L-3 del 27/11/2026") == "Per Claude non è una fattura di merce", f"la bolletta: lo dice già l'elenco ({s})")
     check(s.get("Fattura n. Z-9 del 29/11/2026") == "Intestata a Altro Bar S.n.c., non al bar", f"intestata a un altro: lo dice l'elenco ({s})")
     apri(pg, "Z-9"); attendi_ai(pg)
     check("intestata a Altro Bar S.n.c. (P.IVA 09999999999), non al bar (P.IVA 01234567890)" in T(top(pg).locator(".sh-body").inner_text()), "e il modulo, con le due partite IVA")
@@ -210,10 +228,10 @@ with sync_playwright() as p:
 
     # 4. un PDF che l'app non sa leggere: lo rilegge Claude
     STATE["risposta"] = lambda body: pdf_riletto(body) if body.get("modo") == "pdf" else proposte(body)
-    importa(pg, ["Frutta-87.pdf"])
+    n0 = len(STATE["calls"]); importa(pg, ["Frutta-87.pdf"]); attendi_chiamate(pg, n0 + 1); attendi_sfondo(pg)
     s = stati(pg)
-    check(s.get("Fattura n. 87") == "Righe da rileggere con Claude: aprila", f"il PDF senza righe resta da aprire: lo rilegge Claude ({s})")
-    n0 = len(STATE["calls"]); pg.locator(".sheet-wrap").first.locator(".row", has_text="Fattura n. 87").click(); attendi_ai(pg)
+    check(s.get("Fattura n. 87 del 29/11/2026") == "Fornitore nuovo · proposte di Claude", f"il PDF senza righe: Claude lo rilegge subito, con la data e le righe ({s})")
+    pg.locator(".sheet-wrap").first.locator(".row", has_text="Fattura n. 87").click(); attendi_ai(pg)
     req = STATE["calls"][n0] if len(STATE["calls"]) > n0 else {}
     check(req.get("modo") == "pdf" and any("limoni" in x for x in req.get("testo", [])) and not req.get("righe"), "a Claude il testo del PDF")
     t = top(pg)
@@ -262,9 +280,56 @@ with sync_playwright() as p:
     STATE["fatture"] = False
     ctx, pg = newpage(br)
     pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(1500)
-    n0 = len(STATE["calls"]); importa(pg, ["IT55555555555_00001.xml"]); apri(pg, "A-1"); pg.wait_for_timeout(700)
+    n0 = len(STATE["calls"]); importa(pg, ["IT55555555555_00001.xml"])
+    check("Claude non controlla ancora le fatture: il servizio di Barista Flow va aggiornato" in T(pg.locator(".sheet-wrap").first.inner_text()), "ponte di prima: l'elenco dice che il servizio va aggiornato")
+    apri(pg, "A-1"); pg.wait_for_timeout(700)
     check(len(STATE["calls"]) == n0 and top(pg).locator(".fe-ai").count() == 0 and val(top(pg), "righe.1.a") != "__ai" and top(pg).locator(".chip", has_text="Claude").count() == 0,
           "ponte di prima: niente Claude, restano le proposte dell'app da controllare a mano")
+    ctx.close()
+
+    # 7. le proposte di Claude tutte insieme: il riepilogo, poi un tocco. Prima, riaprendo l'app, le risposte di Claude ci sono già
+    STATE["fatture"] = True; STATE["risposta"] = proposte
+    (DIR / "IT44444444444_00001.xml").write_bytes(fattura("C-12", "2026-11-30", "Caseificio Esempio S.r.l.", "44444444444",
+        [{"descr": "MOZZARELLA FIOR DI LATTE 1KG", "qta": 4, "um": "PZ", "prezzo": 7.5, "totale": 30}, {"descr": "CONTRIBUTO TRASPORTO", "qta": None, "prezzo": 3, "totale": 3}]))
+    ctx, pg = newpage(br)
+    pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(1500)
+    n0 = len(STATE["calls"]); importa(pg, ["IT55555555555_00001.xml", "IT44444444444_00001.xml"]); attendi_chiamate(pg, n0 + 2); attendi_sfondo(pg)
+    s = stati(pg)
+    check(len(STATE["calls"]) == n0 + 2 and s.get("Fattura n. C-12 del 30/11/2026") == "Fornitore nuovo · proposte di Claude", f"due fatture, controllate tutte e due in sottofondo ({s})")
+    pg.reload(); pg.wait_for_selector("#v-acquisti"); pg.wait_for_timeout(1500)   # l'app riaperta (era su Acquisti)
+    n1 = len(STATE["calls"]); importa(pg, ["IT55555555555_00001.xml", "IT44444444444_00001.xml"]); pg.wait_for_timeout(900)
+    check(len(STATE["calls"]) == n1 and stati(pg).get("Fattura n. A-1 del 28/11/2026") == "Fornitore nuovo · proposte di Claude", f"riaprendo l'app le proposte di Claude ci sono già: nessuna chiamata ({len(STATE['calls']) - n1})")
+    top(pg).locator(".sh-foot .btn", has_text="Proposte di Claude (2)").click(); pg.wait_for_selector(".sheet .fe-prop")
+    t = top(pg); txt = T(t.locator(".sh-body").inner_text())
+    check("Fattura n. A-1 del 28/11/2026" in txt and "Molino Nuovo S.r.l. · fornitore nuovo" in txt and "FARINA DI GRANO TENERO TIPO 00 SACCO 25KG → Farina 00: 50 kg (1 PZ = 25 kg)" in txt
+          and "→ articolo nuovo «Farina Manitoba W350»" in txt and "lotto MB2611, scade il 30/06/2027" in txt, f"il riepilogo: righe, conversioni, articoli nuovi, lotti ({txt[:500]})")
+    w = [T(x) for x in t.locator(".fe-prop .note.warn").all_inner_texts()]
+    check(len(w) == 2 and "Prezzo strano" in w[0] and "Claude dice: Il prezzo per kg è il doppio" in w[1] and "CONTRIBUTO TRASPORTO: non è merce, non si carica" in txt
+          and "MOZZARELLA FIOR DI LATTE 1KG → articolo nuovo «Mozzarella fior di latte»" in txt and "lotto MZ123, scade il 10/12/2026" in txt, f"con gli avvisi sul burro, il trasporto che non si carica e la mozzarella nuova ({w})")
+    pg.screenshot(path=str(SHOTS / "04-proposte-insieme.png"), full_page=True)
+    t.locator(".sh-foot .btn.pri", has_text="Importa le 2 fatture").click(); pg.wait_for_timeout(1500)
+    st = archivio(pg)
+    forn = {f["nome"]: k for k, f in st["fornitori"].items()}
+    arts = {a["nome"]: (k, a) for k, a in st["articoli"].items()}
+    docs = {d["numero"]: d for d in st["documenti"].values() if d.get("numero") in ("A-1", "C-12")}
+    mz = arts.get("Mozzarella fior di latte", (None, {}))
+    rmz = [r for r in docs.get("C-12", {}).get("righe", []) if r["articoloId"] == mz[0]]
+    check(len(docs) == 2 and "Caseificio Esempio S.r.l." in forn and "Molino Nuovo S.r.l." in forn and mz[1].get("fornitoreId") == forn.get("Caseificio Esempio S.r.l.") and mz[1].get("conservazione") == "frigo"
+          and arts.get("Farina Manitoba W350", (None, {}))[1].get("fornitoreId") == forn.get("Molino Nuovo S.r.l.") and len(rmz) == 1 and rmz[0]["qta"] == 4 and rmz[0]["lotto"] == "MZ123" and rmz[0]["scadenza"] == "2026-12-10",
+          "importate: i due fornitori nuovi, gli articoli nuovi con il loro fornitore, la mozzarella con lotto e scadenza")
+    s = stati(pg)
+    check(s.get("Fattura n. A-1 del 28/11/2026") == "Importata" and s.get("Fattura n. C-12 del 30/11/2026") == "Importata" and "Fatture importate" not in T(pg.locator("#toast").inner_text()) and top(pg).locator(".fe-prop").count() == 0,
+          f"il riepilogo si chiude, nell'elenco sono importate ({s})")
+    ctx.close()
+
+    # 8. il ponte aggiornato mentre l'app è aperta: lo sa in pochi minuti, e Claude controlla
+    STATE["fatture"] = False
+    ctx, pg = newpage(br)
+    pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(1500)
+    STATE["fatture"] = True
+    pg.clock.set_fixed_time("2026-12-01T10:03:00+01:00")
+    n0 = len(STATE["calls"]); importa(pg, ["IT88888888888_00001.xml"]); attendi_chiamate(pg, n0 + 1); attendi_sfondo(pg)
+    check(len(STATE["calls"]) == n0 + 1 and stati(pg).get("Fattura n. B-5 del 26/11/2026") == "Fornitore nuovo · proposte di Claude", f"ponte aggiornato tre minuti fa: l'app lo sa, Claude controlla ({stati(pg)})")
     ctx.close()
     br.close()
 

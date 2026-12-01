@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="a06a9eff2113">
+<meta name="barista-versione" content="aa73e3a0b989">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -190,6 +190,12 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 /* Claude sulle fatture e sul riordino degli articoli */
 .fe-nuovo{margin:-4px 0 14px;font-size:15px;line-height:1.5}
 .fe-nuovo .lnk{margin-left:4px}
+/* «Proposte di Claude»: ogni fattura con le sue righe, prima di importarle tutte insieme */
+.fe-prop .card-h{margin:0 0 2px}
+.fe-prop .hint{margin:0 0 8px}
+.fe-prop-r{margin:0;padding-left:20px;font-size:15px;line-height:1.45;color:var(--ink)}
+.fe-prop-r li+li{margin-top:4px}
+.fe-prop .note{margin:10px 0 0;padding:9px 12px;font-size:14px}
 .rio-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
 .rio-bar .hint{margin:0}
 .rio-list{display:flex;flex-direction:column;gap:8px}
@@ -3706,7 +3712,7 @@ function bancoEnter(e) {
 
 /* ---------- fatture elettroniche: lettura dei file XML (anche firmati .p7m e dentro uno zip) ---------- */
 const FE_TIPI = ['TD01', 'TD02', 'TD05', 'TD24', 'TD25', 'TD26'];   // fatture che portano merce; le note di credito (TD04) no
-const FE = {list: [], ignored: 0};
+const FE = {list: [], ignored: 0, posta: new Map(), scarico: new Map(), sfondo: null};   // posta: le mail già scaricate e lette, per tutta la sessione
 
 const feNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const feNome = s => feNorm(s).replace(/\b(s r l s|s r l|srls|srl|s p a|spa|s n c|snc|s a s|sas|soc coop|societa cooperativa|societa|soc|unipersonale|di|e|c|ditta)\b/g, ' ').replace(/\s+/g, ' ').trim();
@@ -4233,11 +4239,17 @@ function feStatus(e) {
   const f = e.f;
   if (f.tipo === 'TD04') return {k: 'skip', txt: 'Nota di credito: non si carica'};
   if (f.tipo === 'DDT') return {k: 'skip', txt: 'Sembra un DDT, non una fattura: registralo come DDT'};
+  if (e.ai?.stato === 'attesa') return {k: 'check', txt: e.ai.pdf ? 'Claude rilegge il PDF…' : 'Claude la sta controllando…'};
   if (f.pdf && !f.righe.length) return feAiOn() ? {k: 'check', txt: 'Righe da rileggere con Claude: aprila'} : {k: 'err', txt: 'Righe non riconosciute nel PDF: registrala a mano'};
   if (!FE_TIPI.includes(f.tipo)) return {k: 'skip', txt: `Documento ${f.tipo || 'senza tipo'}: non si carica`};
   const fid = feFornOf(f);
   if (feDup(f, fid)) return {k: 'dup', txt: 'Già importata'};
   if (feIntestata(f) === false) return {k: 'check', txt: f.pdf ? 'Da controllare: non trovo la partita IVA del bar' : `Intestata a ${f.cliente?.nome || 'un altro'}, non al bar`};
+  if (e.ai?.stato === 'fatto') {   // Claude ha controllato: se ogni riga ha il suo articolo, si importa con un tocco dopo aver visto il riepilogo
+    if (e.ai.documento?.merce === false) return {k: 'check', txt: 'Per Claude non è una fattura di merce'};
+    const p = fePiano(e);
+    if (p.ok && p.daAi) return {k: 'proposta', txt: fid ? 'Proposte di Claude' : 'Fornitore nuovo · proposte di Claude'};
+  }
   if (!fid) return {k: 'check', txt: 'Fornitore nuovo'};
   const m = feMatch(f, fid);
   if (m.every(x => x.skip)) return {k: 'check', txt: 'Nessuna riga di merce riconosciuta'};
@@ -4251,23 +4263,36 @@ function feStatus(e) {
 }
 
 /* --- salvataggio --- */
-async function feSave(e, fid, solo, lines, carica = false) {
-  // lines: per riga {skip} oppure {a, f, q, lotto, scadenza}
-  // solo: la merce dei DDT registrati è già in magazzino; carica: la merce che quei DDT non coprono entra con questa fattura
-  const f = e.f, newF = !fid;
-  if (newF) {
-    fid = uid();
-    if (!(await put('fornitori', fid, {nome: (f.forn.nome || 'Fornitore').slice(0, 80), piva: fePiva(f.forn.piva) || f.forn.cf || '', telefono: f.forn.telefono || '', email: f.forn.email || '', note: f.forn.sede ? `Sede: ${f.forn.sede}` : '', abbinamenti: {}, creato: Date.now()}))) return false;
+/* le operazioni per importare una fattura, senza scriverle (le usano «Importa» e l'assistente, che le può annullare).
+   lines: per riga {skip} oppure {a, f, q, lotto, scadenza, imp}; a può essere '__ai': l'articolo nuovo proposto da Claude
+   (nuovi: indice di riga → proposta), che nasce qui o, se uno con lo stesso nome c'è già, si usa quello.
+   solo: la merce dei DDT registrati è già in magazzino; carica: la merce che quei DDT non coprono entra con questa fattura */
+function feOps(e, fid, solo, lines, carica = false, nuovi = new Map(), nota = '') {
+  const f = e.f, newF = !fid, ops = [];
+  if (newF) fid = uid();
+  lines = lines.map(x => ({...x}));
+  for (const [i, spec] of nuovi) {
+    const x = feAiArticoloDoc(spec, fid, nota || `Creato dalla fattura n. ${f.numero || ''} di ${f.forn.nome || 'un fornitore'}, come proposto da Claude.`);
+    if (!x) return null;
+    if (x.doc && !ops.some(o => o.col === 'articoli' && o.doc?.nome?.toLowerCase() === x.doc.nome.toLowerCase())) ops.push({col: 'articoli', id: x.id, doc: x.doc});
+    else if (x.doc) x.id = ops.find(o => o.col === 'articoli' && o.doc?.nome?.toLowerCase() === x.doc.nome.toLowerCase()).id;   // due righe, lo stesso articolo nuovo
+    lines[i].a = x.id;
   }
   const used = f.righe.map((r, i) => ({r, x: lines[i]})).filter(({x}) => !x.skip).map(({r, x}) => {
     const tot = x.imp != null ? x.imp : r.totale, qta = r6(x.q * x.f), imp = tot != null ? Math.round(tot * 100) / 100 : null;
     return {a: x.a, qta, imp, pu: imp != null && qta > 0 ? imp / qta : null, lotto: x.lotto, scadenza: x.scadenza};
   });
+  // il fornitore (nuovo, o quello di prima) ricorda gli abbinamenti e la partita IVA per la prossima volta
+  const F = newF ? {nome: (f.forn.nome || 'Fornitore').slice(0, 80), piva: fePiva(f.forn.piva) || f.forn.cf || '', telefono: f.forn.telefono || '', email: f.forn.email || '', note: f.forn.sede ? `Sede: ${f.forn.sede}` : '', abbinamenti: {}, creato: Date.now()}
+    : strip(S.data.fornitori.get(fid) || {nome: f.forn.nome || 'Fornitore', abbinamenti: {}, creato: Date.now()});
+  const ab = {...(F.abbinamenti || {})};
+  f.righe.forEach((r, i) => { const x = lines[i]; ab[feKey(r)] = x.skip ? {skip: true} : {a: x.a, f: x.f}; });
+  ops.unshift({col: 'fornitori', id: fid, doc: {...F, piva: F.piva || fePiva(f.forn.piva) || '', abbinamenti: ab}});
   // fattura differita con i DDT già registrati: si completano i loro prezzi, la merce non si carica di nuovo
-  const ddts = solo ? feDdtDocs(f, fid) : [];
+  const ddts = solo && !newF ? feDdtDocs(f, fid) : [];
   for (const d of ddts) {
     const righe = (d.righe || []).map(r => { if (r.importo != null && r.importo !== '') return r; const s = used.find(u => u.a === r.articoloId && u.pu != null); return s ? {...r, importo: Math.round(s.pu * r.qta * 100) / 100} : r; });
-    if (!(await put('documenti', d.id, {...strip(d), righe, fatturaRif: d.fatturaRif || feRif(f)}, true))) return false;
+    ops.push({col: 'documenti', id: d.id, doc: {...strip(d), righe, fatturaRif: d.fatturaRif || feRif(f)}});
   }
   // della differita resta solo la merce che i DDT registrati non hanno già portato in magazzino
   const cv = solo ? feCopri(ddts, used.map(u => ({a: u.a, q: u.qta}))) : null;
@@ -4277,35 +4302,199 @@ async function feSave(e, fid, solo, lines, carica = false) {
     const righe = keep.map(u => ({id: uid(), articoloId: u.a, qta: u.qta, importo: u.imp, lotto: prezzi ? '' : String(u.lotto || '').trim(), scadenza: prezzi ? '' : u.scadenza || ''}));
     const note = [`Importata dalla fattura elettronica ${f.file}.`, f.ddt.length ? `DDT: ${feDdtTxt(f.ddt)}.` : '',
       solo && !prezzi && manca.length ? `Qui c’è la merce ${manca.length === 1 ? 'del DDT' : 'dei DDT'} ${feDdtTxt(manca)}, ${manca.length === 1 ? 'che non era registrato' : 'che non erano registrati'} nell’app.` : ''].filter(Boolean).join(' ');
-    if (!(await put('documenti', uid(), {tipo: 'fattura', numero: f.numero, data: f.data, fornitoreId: fid, fatturaRif: '', soloPrezzi: prezzi, note, allegati: [], righe, creato: Date.now()}))) return false;
+    ops.push({col: 'documenti', id: uid(), doc: {tipo: 'fattura', numero: f.numero, data: f.data, fornitoreId: fid, fatturaRif: '', soloPrezzi: prezzi, note, allegati: [], righe, creato: Date.now()}});
   }
-  // il fornitore ricorda gli abbinamenti e la partita IVA per la prossima volta
-  const F = S.data.fornitori.get(fid);
-  if (F) {
-    const ab = {...(F.abbinamenti || {})};
-    f.righe.forEach((r, i) => { const x = lines[i]; ab[feKey(r)] = x.skip ? {skip: true} : {a: x.a, f: x.f}; });
-    await put('fornitori', fid, {...strip(F), piva: F.piva || fePiva(f.forn.piva) || '', abbinamenti: ab}, true);
+  for (const id of e.nuovi || []) { const a = S.data.articoli.get(id); if (a && !a.fornitoreId) ops.push({col: 'articoli', id, doc: {...strip(a), fornitoreId: fid}}); }
+  return {ops, fid, lines};
+}
+async function feSave(e, fid, solo, lines, carica = false, nuovi) {
+  const x = feOps(e, fid, solo, lines, carica, nuovi); if (!x) return false;
+  for (const o of x.ops) {
+    const nuovo = !S.data[o.col].has(o.id), conta = nuovo || o.col === 'documenti';   // senza fornitore, articoli nuovi o documento la fattura non c'è
+    if (!(await put(o.col, o.id, o.doc, !conta)) && conta) return false;
   }
-  for (const id of e.nuovi || []) { const a = S.data.articoli.get(id); if (a && !a.fornitoreId) await put('articoli', id, {...strip(a), fornitoreId: fid}, true); }
-  e.done = true;
+  e.done = true; feAiMemo(e, 'via');
   if (e.posta) await fePostaClose();
   return true;
 }
 
+/* --- come si importerebbe una fattura senza aprirla: gli abbinamenti che l'app sa già (sicuri) e, per le altre righe, le
+   proposte di Claude. ok se ogni riga ha il suo articolo (o non è merce) e non resta niente da decidere a mano. Lo usano
+   «Proposte di Claude» nell'elenco e l'assistente (importa_fattura) --- */
+function fePiano(e) {   // lo stato delle fatture lo chiede a ogni ridisegno: si rifà solo se cambiano i dati, la risposta di Claude o la fattura
+  const f = e?.f, k = f ? [S.ver, f.numero, f.data, f.forn.nome, f.forn.piva, f.righe.length, f.quadra].join('|') : '', c = e?._piano;
+  if (c && c.k === k && c.ai === e.ai && c.f === f) return c.p;
+  const p = fePianoNuovo(e); if (f) e._piano = {k, ai: e.ai, f, p};
+  return p;
+}
+function fePianoNuovo(e) {
+  const f = e?.f; if (!f) return {ok: false, motivo: 'non letta', righe: [], aperte: [], avvisi: [], lines: [], nuovi: new Map(), daAi: 0};
+  const fid = feFornOf(f), m = feMatch(f, fid), ai = e.ai?.stato === 'fatto' ? e.ai : null, P = ai ? feAiProp(ai) : new Map();
+  const ddts = feDdtDocs(f, fid), solo = ddts.length > 0, manca = solo ? feDdtMancanti(f, ddts) : [], carica = solo && manca.length > 0;
+  const lines = [], nuovi = new Map(), righe = [], aperte = [], avvisi = [];
+  let daAi = 0;
+  f.righe.forEach((r, i) => {
+    const x = m[i], nome = String(r.descr || `Riga ${r.n || i + 1}`).replace(/\s+/g, ' ').trim().slice(0, 70), p = x.sure ? null : P.get(i);
+    let a = x.skip ? '__skip' : x.a || '', fat = +x.f > 0 ? +x.f : 1, nuovo = null, certo = !!x.sure, lotto = r.lotto || '', scad = validIso(r.scadenza) ? r.scadenza : '';
+    if (p) {   // come nel foglio della fattura: la proposta di Claude sulle righe che l'app non sapeva
+      certo = true;
+      if (p.tipo === 'non_merce') a = '__skip';
+      else if (p.tipo === 'articolo' && S.data.articoli.has(p.articolo)) { a = p.articolo; fat = +p.fattore > 0 ? +p.fattore : feFactor(r, S.data.articoli.get(p.articolo)); }
+      else if (p.nuovo?.nome) { a = '__ai'; nuovo = p.nuovo; fat = +p.fattore > 0 ? +p.fattore : 1; }
+      else certo = false;
+      if (!lotto && p.lotto) lotto = String(p.lotto).slice(0, 60);
+      if (!scad && validIso(p.scadenza)) scad = p.scadenza;
+      if (certo) daAi++;
+    }
+    const art = a === '__ai' ? {nome: nuovo.nome, unita: unitOk(nuovo.unita) || 'kg'} : S.data.articoli.get(a);
+    if (!certo || (a !== '__skip' && (!art || !(+r.qta > 0) || !(fat > 0)))) { aperte.push(nome); lines.push(null); return; }
+    if (a === '__skip') { lines.push({skip: true}); righe.push(`${nome}: non è merce, non si carica`); return; }
+    const q = +r.qta, qb = r6(q * fat), imp = f.pdf ? (r.totale != null ? +r.totale : null) : r.totale;
+    lines.push({a, f: fat, q, lotto, scadenza: scad, ...(f.pdf ? {imp} : {})});
+    if (nuovo) nuovi.set(i, nuovo);
+    righe.push(`${nome} → ${nuovo ? `articolo nuovo «${nuovo.nome}» (${feAiNuovoTxt(nuovo)})` : art.nome}: ${fmtQ(qb, art.unita)}${fat !== 1 ? ` (1 ${r.um || 'unità'} = ${fmtQ(fat, art.unita)})` : ''}${lotto ? ', lotto ' + lotto : ''}${scad ? ', scade il ' + fmtD(scad) : ''}`);
+    const w = feAnomalia(qb, imp, nuovo ? {unita: art.unita} : art); if (w) avvisi.push(`${nome}: ${w}`);
+    if (p?.nota) avvisi.push(`${nome}: Claude dice: ${String(p.nota).trim().slice(0, 200)}`);
+  });
+  const x = {fid, nuovoForn: !fid, solo, carica, lines, nuovi, righe, aperte, avvisi, daAi}, no = motivo => ({...x, ok: false, motivo});
+  if (!FE_TIPI.includes(f.tipo)) return no('non è una fattura che porta merce');
+  if (feDup(f, fid)) return no('è già importata');
+  if (feIntestata(f) === false) return no('non è intestata al bar');
+  if (ai?.documento?.merce === false) return no('per Claude non è una fattura di merce');
+  if (f.pdf && (!f.numero || !validIso(f.data) || (!fid && !String(f.forn.nome || '').trim()))) return no('del PDF mancano numero, data o fornitore');
+  if (f.pdf && (f.quadra !== true || f.righe.some((r, i) => lines[i] && !lines[i].skip && !r.ok))) return no('gli importi letti dal PDF vanno controllati');
+  if (manca.length) return no(manca.length === 1 ? 'cita un DDT che nell’app non c’è' : `cita ${manca.length} DDT che nell’app non ci sono`);
+  if (aperte.length) return no(aperte.length === 1 ? 'una riga è da abbinare a mano' : `${aperte.length} righe sono da abbinare a mano`);
+  if (!lines.some(l => l && !l.skip)) return no('non ha righe di merce');
+  return {...x, ok: true, motivo: ''};
+}
+
+/* --- le fatture conosciute: quelle dell'elenco aperto e quelle scaricate dalla posta in questa sessione --- */
+const feVoci = () => { const coda = new Set(postaCoda().map(x => x.id)); return [...new Set([...FE.list, ...[...FE.posta].filter(([id]) => coda.has(id)).flatMap(([, v]) => v.out)])]; };
+const feTutte = () => [...new Set([...FE.list, ...[...FE.posta.values()].flatMap(v => v.out)])];   // anche quelle già importate: per mostrarle
+const feDaImportare = () => feVoci().filter(e => e.f && !e.done && !e.scartata && !['done', 'dup', 'skip'].includes(feStatus(e).k));
+const feTitolo = e => e.f?.numero ? `Fattura n. ${e.f.numero}${e.f.data ? ' del ' + fmtD(e.f.data) : ''}` : e.file || 'Fattura';
+/* la risposta di Claude su una fattura resta sul dispositivo finché non si importa, al massimo un mese (fornitore|numero|
+   data): riaprendo l'app non si paga di nuovo, e le proposte sono già lì. salva: true la scrive, 'via' la toglie */
+const FE_AI_LS = 'bf-fe-ai';
+function feAiMemo(e, salva) {
+  if (!e?.f || !e.key || String(e.key).startsWith('err:')) return;
+  const k = e.key + (e.f.pdf ? '|pdf' : '');   // lo stesso documento in PDF e in XML: risposte diverse
+  let m; try { m = JSON.parse(lsGet(FE_AI_LS) || '{}') || {}; } catch { m = {}; }
+  if (salva === 'via') { if (m[k]) { delete m[k]; lsSet(FE_AI_LS, JSON.stringify(m)); } return; }
+  if (salva) {
+    if (e.ai?.stato !== 'fatto') return;
+    const ora = Date.now();
+    for (const y of Object.keys(m)) if (!(ora - (+m[y]?.t || 0) < 31 * 864e5)) delete m[y];
+    m[k] = {t: ora, ai: {stato: 'fatto', pdf: !!e.ai.pdf, documento: e.ai.documento || {}, righe: e.ai.righe || []}};
+    const ks = Object.keys(m); if (ks.length > 40) for (const x of ks.sort((a, b) => m[a].t - m[b].t).slice(0, ks.length - 40)) delete m[x];
+    lsSet(FE_AI_LS, JSON.stringify(m)); return;
+  }
+  const x = m[k]?.ai; if (!x || e.ai) return;
+  e.ai = clone(x); if (e.ai.pdf) feAiRighePdf(e);
+}
+/* in sottofondo: le mail in coda si scaricano e si leggono, e Claude controlla una dopo l'altra le fatture che lo
+   aspettano. Così aprendo «Importa fatture», o chiedendo all'assistente, le proposte ci sono già */
+const feRidisegna = () => { refreshSheets(); bump(); };   // i fogli aperti e la riga in Oggi
+function feSfondo() {
+  if (FE.sfondo) { FE.ancora = true; return FE.sfondo; }   // arrivato altro mentre lavorava: un altro giro alla fine
+  FE.sfondo = (async () => {
+    try {
+      do {
+        FE.ancora = false;
+        await servFresco();   // il ponte appena aggiornato: Claude sulle fatture si vede subito
+        for (const x of postaCoda()) { if (FE.posta.has(x.id)) continue; try { await fePostaScarica(x); } catch { /* si riprova al prossimo giro */ } }
+        for (const e of feVoci()) { if (!feAiOn()) break; if (feAiServe(e)) await feAiChiedi(e, feRidisegna); }
+      } while (FE.ancora);
+    } catch (err) { console.error(err); }
+    finally { FE.sfondo = null; feRidisegna(); }
+  })();
+  return FE.sfondo;
+}
+/* aspetta che Claude abbia finito con una fattura (facendolo partire, se serve) */
+function feAiAspetta(e, ms = 60000) {
+  if (feAiServe(e) && feAiOn()) return feAiChiedi(e, feRidisegna);
+  if (e.ai?.stato !== 'attesa') return Promise.resolve();
+  return new Promise(ok => {
+    const fine = () => { if (e.ai?.stato === 'attesa') return; e.aiAscolta?.delete(fine); clearTimeout(t); ok(); };
+    const t = setTimeout(() => { e.aiAscolta?.delete(fine); ok(); }, ms);
+    (e.aiAscolta ||= new Set()).add(fine);
+  });
+}
+
+/* --- per l'assistente: le fatture da importare, dette per numero, fornitore e data --- */
+const feNumN = s => norm(s).replace(/[^a-z0-9]/g, '').replace(/^0+/, '');
+const feParole = s => norm(s).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length > 1).map(w => w.length > 4 ? w.slice(0, -1) : w);
+const feTitoloForn = e => `${feTitolo(e)}${e.f?.forn?.nome ? ' di ' + e.f.forn.nome : ''}`;
+function feTrova(i) {
+  const xs = feDaImportare();
+  if (!xs.length) return {no: 'Non ci sono fatture da importare.'};
+  const q = String(i.fattura || i.numero || '').trim(), pf = feParole(i.fornitore || ''), data = validIso(i.data) ? i.data : '';
+  let ys = xs.filter(e => (!pf.length || pf.every(w => norm(e.f.forn.nome || '').includes(w))) && (!data || e.f.data === data));
+  if (q) { const esatte = ys.filter(e => feNumN(e.f.numero) === feNumN(q)); ys = esatte.length || !feNum1(q) ? esatte : ys.filter(e => feNum1(e.f.numero) === feNum1(q)); }
+  if (ys.length === 1) return {e: ys[0]};
+  return {no: ys.length ? 'Più fatture da importare corrispondono: chiedi quale (numero o fornitore).' : 'Nessuna fattura da importare corrisponde.', candidati: (ys.length ? ys : xs).slice(0, 10).map(feTitoloForn)};
+}
+// una fattura da importare, per Claude: cosa è, a che punto è, cosa entrerebbe in magazzino importandola
+function feAssRec(e) {
+  const f = e.f, p = fePiano(e), ai = e.ai?.stato;
+  return {fattura: feTitolo(e), numero: f.numero || null, data: f.data || null, fornitore: f.forn.nome || null, fornitore_nuovo: !p.fid || undefined, pdf: f.pdf || undefined,
+    imponibile: f.imponibile ?? undefined, totale_con_iva: f.totale ?? undefined, righe: f.righe.length,
+    arrivata: e.posta ? `dalla posta${e.mail?.data ? ' ' + fmtWhen(e.mail.data) : ''}${e.mail?.da ? ', da ' + e.mail.da : ''}` : 'caricata a mano in «Importa fatture»',
+    stato: feStatus(e).txt, claude: ai === 'attesa' ? 'la sta ancora controllando' : ai === 'fatto' ? (e.ai.documento?.merce === false ? `dice che non è merce${e.ai.documento.nota ? ': ' + e.ai.documento.nota : ''}` : 'ha controllato le righe') : ai === 'errore' ? e.ai.errore : undefined,
+    si_importa: p.ok, perche_no: p.ok ? undefined : p.motivo, in_magazzino: p.ok ? p.righe : undefined, da_abbinare: p.aperte.length ? p.aperte : undefined, avvisi: p.avvisi.length ? p.avvisi : undefined};
+}
+// aspetta il lavoro in sottofondo (o pr), al massimo ms: l'assistente non resta appeso
+const feAttendi = (ms = 45000, pr = feSfondo()) => Promise.race([pr, sleep(ms)]);
+// annullata l'importazione fatta dall'assistente: la mail torna fra quelle da importare
+async function fePostaRiapri(e) {
+  const p = postaCfg(), x = e.postaRec;
+  if (!p || !x || (p.coda || []).some(y => y.id === x.id)) return;
+  await put('impostazioni', 'posta', {...strip(p), coda: [...(p.coda || []), x]}, true);
+}
+
+/* --- le fatture con le proposte di Claude, tutte insieme: si guarda il riepilogo e si importano con un tocco --- */
+const feProposte = () => FE.list.filter(e => e.f && feStatus(e).k === 'proposta');
+function sheetProposte() {
+  if (!guard()) return;
+  const o = {title: 'Proposte di Claude', live: true, tall: true, proposte: true,
+    body: () => {
+      const xs = feProposte();
+      if (!xs.length) return `<p class="muted">Non ci sono fatture con le proposte di Claude da importare.</p>`;
+      return `<p class="muted">Claude ha abbinato tutte le righe di queste fatture. Controlla articoli, quantità e conversioni: importandole nascono anche i fornitori e gli articoli nuovi. Per cambiare qualcosa, apri la fattura.</p>
+        ${xs.map(e => { const p = fePiano(e), f = e.f; return `<div class="card fe-prop"><div class="card-h"><b>${esc(feTitolo(e))}</b><button type="button" class="lnk" data-act="fe-open-k" data-k="${esc(e.key)}">Apri</button></div>
+          <p class="hint">${esc(f.forn.nome || 'Fornitore')}${p.nuovoForn ? ' · fornitore nuovo' : ''}${f.totale != null ? ' · ' + EUR(f.totale) : ''}${p.solo ? ' · collegata ai DDT già registrati' : ''}</p>
+          <ul class="fe-prop-r">${p.righe.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${p.avvisi.map(a => `<p class="note warn">${IC.alert}<span>${esc(a)}</span></p>`).join('')}</div>`; }).join('')}`;
+    },
+    foot: () => { const n = feProposte().length; return n ? `<button type="button" class="btn" data-act="close">Annulla</button><button type="button" class="btn pri" data-act="fe-proposte-ok">Importa ${n === 1 ? 'la fattura' : `le ${n} fatture`}</button>` : ''; }};
+  openSheet(o);
+}
+async function feImportaProposte() {
+  if (!guard() || FE.importa) return;   // un doppio tocco non importa due volte
+  FE.importa = true;
+  const xs = feProposte(); let ok = 0;
+  try { for (const e of xs) { const p = fePiano(e); if (p.ok && await feSave(e, p.fid, p.solo, p.lines, p.carica, p.nuovi)) ok++; } }
+  finally { FE.importa = false; }
+  const o = top(); if (o?.proposte) { o.dirty = false; closeSheet(); }
+  refreshSheets();
+  toast(ok === xs.length ? (ok === 1 ? 'Fattura importata: merce caricata in magazzino' : `${ok} fatture importate: merce caricata in magazzino`) : `Importate ${ok} fatture su ${xs.length}: le altre vanno aperte.`, ok < xs.length);
+}
+
 /* --- fogli: elenco delle fatture lette e controllo di una fattura --- */
+/* una fattura nell'elenco (e nella chat dell'assistente): numero, fornitore, righe, totale e a che punto è */
+function feRiga(e, act) {
+  const s = feStatus(e), f = e.f;
+  const tone = {ready: 'good', done: 'good', proposta: 'good', check: 'amb', err: 'red'}[s.k] || '';
+  const sub = f ? `${f.pdf ? 'PDF · ' : ''}${f.forn.nome || 'Fornitore'} · ${f.righe.length === 1 ? '1 riga' : f.righe.length + ' righe'}${f.totale != null ? ' · ' + EUR(f.totale) : ''}` : 'File non importato';
+  const open = f && !['done', 'dup', 'skip'].includes(s.k);
+  return `<${open ? 'button type="button"' : 'div'} class="row${open ? '' : ' static'}" ${open ? act : ''}>${av(s.k === 'done' || s.k === 'ready' ? IC.check : s.k === 'proposta' ? IC.chat : s.k === 'err' ? IC.alert : IC.receipt, tone)}<span class="m"><b>${esc(f ? feTitolo(e) : e.file)}</b><span>${esc(sub)}</span><span class="mc"><span class="chip ${tone}">${esc(s.txt)}</span></span></span></${open ? 'button' : 'div'}>`;
+}
 function sheetFatture() {
   if (!guard()) return;
   FE.list = []; FE.ignored = 0;
   const o = {title: 'Importa fatture', busy: false, live: true, fe: true,
     body: () => {
-      const rows = FE.list.map((e, i) => {
-        const s = feStatus(e), f = e.f;
-        const tone = {ready: 'good', done: 'good', check: 'amb', err: 'red'}[s.k] || '';
-        const title = f ? (f.numero ? `Fattura n. ${f.numero}${f.data ? ' del ' + fmtD(f.data) : ''}` : e.file) : e.file;
-        const sub = f ? `${f.pdf ? 'PDF · ' : ''}${f.forn.nome || 'Fornitore'} · ${f.righe.length === 1 ? '1 riga' : f.righe.length + ' righe'}${f.totale != null ? ' · ' + EUR(f.totale) : ''}` : 'File non importato';
-        const open = f && !['done', 'dup', 'skip'].includes(s.k);
-        return `<${open ? 'button type="button"' : 'div'} class="row${open ? '' : ' static'}" ${open ? `data-act="fe-open" data-i="${i}"` : ''}>${av(s.k === 'done' || s.k === 'ready' ? IC.check : s.k === 'err' ? IC.alert : IC.receipt, tone)}<span class="m"><b>${esc(title)}</b><span>${esc(sub)}</span><span class="mc"><span class="chip ${tone}">${esc(s.txt)}</span></span></span></${open ? 'button' : 'div'}>`;
-      }).join('');
+      const rows = FE.list.map((e, i) => feRiga(e, `data-act="fe-open" data-i="${i}"`)).join('');
       return `${postaBar()}<p class="muted">Carica le fatture dei fornitori. Gli XML delle fatture elettroniche, anche firmati (.p7m) o tanti insieme in uno .zip, si leggono in modo esatto. Dei PDF l'app legge il testo e ti propone righe e importi da controllare; le foto e le scansioni invece non si possono leggere.</p>
         ${countSample() ? '<p class="note warn">' + IC.info + '<span>Stai usando i dati di esempio: anche le fatture che importi ora vengono cancellate quando registri il bar.</span></p>' : ''}
         <p><label class="btn ${FE.list.length ? '' : 'pri'}">${IC.plus}${FE.list.length ? 'Aggiungi altri file' : 'Scegli i file'}<input type="file" accept=".xml,.p7m,.zip,.pdf,application/xml,text/xml,application/zip,application/pkcs7-mime,application/pdf" multiple data-file="fe"></label></p>
@@ -4313,19 +4502,26 @@ function sheetFatture() {
         ${FE.list.length ? `<div class="list">${rows}</div>` : ''}
         ${FE.ignored ? `<p class="hint" style="margin-top:10px">${FE.ignored === 1 ? 'Un file' : FE.ignored + ' file'} senza fattura (ricevute e metadati del Sistema di Interscambio) ${FE.ignored === 1 ? 'è stato saltato' : 'sono stati saltati'}.</p>` : ''}
         ${FE.list.some(e => e.f && feStatus(e).k === 'check') ? `<p class="hint" style="margin-top:10px">Tocca le fatture da controllare: la prima volta abbini le righe ai tuoi articoli${feAiOn() ? ' (Claude ti propone come)' : ''}, poi l’app se lo ricorda per quel fornitore.</p>` : ''}
+        ${FE.list.some(e => e.f) && claudeOn() && servCache() && !feAiOn() && (+servCache().versione || 0) < 10 ? '<p class="hint" style="margin-top:10px">Claude non controlla ancora le fatture: il servizio di Barista Flow va aggiornato. Avvisa chi te l’ha installato.</p>' : ''}
         ${FE.list.some(e => e.f) && feBarPiva().length < 8 ? '<p class="hint" style="margin-top:10px">Scrivi la partita IVA del bar in Impostazioni → Il tuo bar: così l’app controlla che le fatture siano intestate al bar.</p>' : ''}`;
     },
-    foot: () => { const n = FE.list.filter(e => e.f && feStatus(e).k === 'ready').length; return n ? `<button type="button" class="btn pri" data-act="fe-all">Importa ${n === 1 ? 'la fattura pronta' : `le ${n} fatture pronte`}</button>` : ''; }};
+    foot: () => {
+      const n = FE.list.filter(e => e.f && feStatus(e).k === 'ready').length, np = feProposte().length;
+      return (n ? `<button type="button" class="btn pri" data-act="fe-all">Importa ${n === 1 ? 'la fattura pronta' : `le ${n} fatture pronte`}</button>` : '')
+        + (np ? `<button type="button" class="btn${n ? '' : ' pri'}" data-act="fe-proposte">${IC.chat}Proposte di Claude (${np})</button>` : '');
+    }};
   openSheet(o);
   if (postaCoda().length) fePostaLoad(o);
+  feSfondo();   // Claude controlla quello che aspetta (e prima si chiede al ponte cosa sa fare, se non lo si sa da poco)
 }
 async function feAddFiles(o, files) {
   if (o.busy) { toast('Aspetta un attimo: sto ancora leggendo le fatture.'); return; }
   o.busy = true; paintSheet(o);
-  try { const {out, ignored} = await feRead(files); FE.list.push(...out); FE.ignored += ignored; }
+  try { const {out, ignored} = await feRead(files); for (const e of out) feAiMemo(e); FE.list.push(...out); FE.ignored += ignored; }
   catch { toast('Non sono riuscito a leggere i file.', true); }
   o.busy = false;
   if (stack.includes(o)) paintSheet(o);
+  feSfondo();
 }
 async function feAll() {
   if (!guard()) return;
@@ -4552,7 +4748,9 @@ function sheetFattura(e) {
    abbinato) vanno al ponte, che le passa a Claude con l'elenco degli articoli. Tornano le proposte: l'articolo, uno
    nuovo da creare o «non è merce», con la conversione per il magazzino, lotto e scadenza se scritti nella descrizione e
    una nota se qualcosa non torna. I PDF che l'app non ha letto bene li rilegge Claude dal testo. Il controllo non toglie
-   niente alle foto del bar (il ponte lo conta a parte). Si conferma sempre: gli articoli nuovi nascono con «Importa». */
+   niente alle foto del bar (il ponte lo conta a parte). Parte da solo appena le fatture arrivano dalla posta o si
+   scelgono (feSfondo, in fatture.js), così aprendole le proposte ci sono già. Si conferma sempre: gli articoli nuovi
+   nascono con «Importa». */
 const feAiOn = () => claudeOn() && servCache()?.fatture === true;
 // l'elenco degli articoli per Claude: quanto basta per abbinare, niente di più
 function feAiArticoli(fid) {
@@ -4578,22 +4776,33 @@ function feAiErr(e) {
 }
 // un PDF da rileggere: righe che mancano, importi che non tornano, quantità non lette
 const feAiPdf = (f, m) => !!f.pdf && Array.isArray(f.testo) && f.testo.length > 0 && (!f.righe.length || f.quadra !== true || f.righe.some((r, i) => !m[i]?.skip && !r.ok));
-/* chiede a Claude le proposte per una fattura; quando arrivano chiama fatto() (il foglio della fattura le applica) */
+/* chiede a Claude le proposte per una fattura. fatto() si chiama quando il controllo parte e quando finisce: anche se
+   l'ha già fatto partire qualcun altro (il controllo in sottofondo, il foglio della fattura), lo sa chi è in ascolto */
+const feAiAvvisa = e => { for (const fn of [...(e.aiAscolta || [])]) { try { fn(); } catch (err) { console.error(err); } } };
+const feAiServe = e => {   // da controllare in sottofondo: non importata, del bar, con righe nuove o un PDF da rileggere
+  if (!e?.f || e.done || e.scartata || e.err || ['attesa', 'fatto'].includes(e.ai?.stato) || !FE_TIPI.includes(e.f.tipo) || feIntestata(e.f) === false) return false;
+  const fid = feFornOf(e.f), m = feMatch(e.f, fid);
+  return !feDup(e.f, fid) && (feAiPdf(e.f, m) || m.some(x => !x.sure));
+};
 async function feAiChiedi(e, fatto) {
+  if (fatto) (e.aiAscolta ||= new Set()).add(fatto);
   if (!feAiOn() || !e.f || ['attesa', 'fatto'].includes(e.ai?.stato)) return;
   const f = e.f, fid = feFornOf(f), m = feMatch(f, fid), pdf = feAiPdf(f, m);
   const idx = pdf ? [] : f.righe.map((r, i) => i).filter(i => !m[i].sure);
   if (!pdf && !idx.length) return;   // tutte già abbinate da prima: niente da chiedere
   e.ai = {stato: 'attesa', pdf};
-  fatto();
+  feAiAvvisa(e);
+  const f0 = e.f;
   const base = {cosa: 'fatture', fornitore: {nome: f.forn.nome || '', piva: fePiva(f.forn.piva) || ''}, articoli: feAiArticoli(fid)};
   try {
     const j = await claudeReq(claudeCfg(), pdf ? {...base, modo: 'pdf', testo: f.testo.slice(0, 2500).map(t => String(t).slice(0, 400))}
       : {...base, modo: 'righe', righe: idx.map(i => { const r = f.righe[i]; return {i, descr: String(r.descr || '').slice(0, 300), codice: r.codice || '', qta: r.qta, um: r.um || '', prezzo: r.prezzo, totale: r.totale}; })});
+    if (e.f !== f0) { delete e.ai; feAiAvvisa(e); return; }   // nel frattempo è arrivato l'XML dello stesso documento: si ricontrolla quello
     e.ai = {stato: 'fatto', pdf, documento: j.documento || {merce: true, nota: ''}, righe: Array.isArray(j.righe) ? j.righe : []};
     if (pdf) feAiRighePdf(e);
-  } catch (err) { e.ai = {stato: 'errore', pdf, errore: feAiErr(err)}; }
-  fatto();
+    feAiMemo(e, true);
+  } catch (err) { if (e.f !== f0) { delete e.ai; feAiAvvisa(e); return; } e.ai = {stato: 'errore', pdf, errore: feAiErr(err)}; }
+  feAiAvvisa(e);
 }
 /* il PDF riletto da Claude: le sue righe prendono il posto di quelle dell'app se tornano con l'imponibile (o se l'app non
    ne aveva lette); le proposte di Claude valgono per le sue righe, nello stesso ordine */
@@ -4615,15 +4824,19 @@ function feAiRighePdf(e) {
 // le proposte per indice di riga
 const feAiProp = ai => ai?.prop || new Map((ai?.righe || []).map(r => [Math.round(+r.i), r]));
 
-/* un articolo nuovo come l'ha proposto Claude; se uno con lo stesso nome c'è già, si usa quello */
-async function feAiCrea(spec, fid, nota) {
+/* un articolo nuovo come l'ha proposto Claude: {id} se uno con lo stesso nome c'è già, altrimenti {id, doc} da scrivere */
+function feAiArticoloDoc(spec, fid, nota) {
   const nome = String(spec?.nome || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!nome) return null;
   const gia = [...S.data.articoli.values()].find(a => String(a.nome || '').trim().toLowerCase() === nome.toLowerCase());
-  if (gia) return gia.id;
-  const unita = unitOk(spec.unita) || 'kg', conf = +spec.confQta > 0 && confBase(spec.confUnita) === unita ? {qta: r6(+spec.confQta), unita: spec.confUnita} : null, id = uid();
-  const doc = {nome, categoria: CAT[spec.categoria] ? spec.categoria : 'materia', unita, confezione: conf, pesoPz: null, etichetta: '', allergeni: algSort((spec.allergeni || []).filter(k => ALGN[k])), tracce: [],
-    conservazione: ['ambiente', 'frigo', 'freezer'].includes(spec.conservazione) ? spec.conservazione : 'ambiente', scortaMin: 0, fornitoreId: fid || '', prezzoVendita: null, note: nota, archiviato: false, creato: Date.now()};
-  return (await put('articoli', id, doc)) ? id : null;
+  if (gia) return {id: gia.id};
+  const unita = unitOk(spec.unita) || 'kg', conf = +spec.confQta > 0 && confBase(spec.confUnita) === unita ? {qta: r6(+spec.confQta), unita: spec.confUnita} : null;
+  return {id: uid(), doc: {nome, categoria: CAT[spec.categoria] ? spec.categoria : 'materia', unita, confezione: conf, pesoPz: null, etichetta: '', allergeni: algSort((spec.allergeni || []).filter(k => ALGN[k])), tracce: [],
+    conservazione: ['ambiente', 'frigo', 'freezer'].includes(spec.conservazione) ? spec.conservazione : 'ambiente', scortaMin: 0, fornitoreId: fid || '', prezzoVendita: null, note: nota, archiviato: false, creato: Date.now()}};
+}
+async function feAiCrea(spec, fid, nota) {
+  const x = feAiArticoloDoc(spec, fid, nota); if (!x) return null;
+  if (!x.doc) return x.id;
+  return (await put('articoli', x.id, x.doc)) ? x.id : null;
 }
 // «Farina Manitoba W350 · materia prima · in kg · confezione 10 kg · ambiente · glutine»
 function feAiNuovoTxt(n) {
@@ -4799,7 +5012,8 @@ async function rioUnisci(via, resta) {
 
 /* ---------- fatture dalla posta: una casella Gmail collegata con uno script di Google ----------
    Lo script (apps-script/fatture-dalla-posta.gs) elenca gli allegati XML, P7M, ZIP e PDF arrivati nella casella
-   e li passa all'app. Le mail nuove finiscono in una coda; «Importa fatture» le scarica e le legge come i file scelti a mano. */
+   e li passa all'app. Le mail nuove finiscono in una coda; appena arrivano si scaricano e si leggono in sottofondo, come i
+   file scelti a mano, e Claude le controlla (feSfondo): «Importa fatture» le trova già pronte. */
 const POSTA_GS = "/*\n * Barista Flow \u00b7 script di Google\n *\n * - passa a Barista Flow le fatture che arrivano come allegato (XML, P7M, ZIP o PDF)\n *   nella casella Gmail dell'account con cui crei questo script;\n * - manda sul telefono le notifiche di Barista Flow (scadenze, scorte, fatture arrivate),\n *   anche quando l'app \u00e8 chiusa;\n * - tiene insieme i dispositivi del bar (telefono, computer, tablet): le modifiche fatte su uno passano da qui\n *   agli altri, e ogni notte una copia di tutti i dati va nel tuo Google Drive, nella cartella \u00abBarista Flow\u00bb.\n * Come si installa: in Barista Flow, Impostazioni \u2192 Fatture dalla posta.\n */\n\n// La sceglie l'app: lo script copiato da Barista Flow la contiene gi\u00e0.\nvar CHIAVE = '__CHIAVE__';\n\n// Quali mail guardare, con la ricerca di Gmail. Con una casella usata solo per le fatture va bene cos\u00ec;\n// altrimenti limita al mittente, per esempio: 'from:fatture@servizio.it has:attachment'\nvar RICERCA = 'has:attachment';\n\nvar ALLEGATI = /\\.(xml|p7m|zip|pdf)$/i;\nvar GIORNI = 60;   // non si guarda pi\u00f9 indietro di cos\u00ec\nvar VERSIONE = 4;\n\n// La prima volta premi \u00abEsegui\u00bb con questa funzione: Google chiede i permessi (Gmail, Drive, notifiche, controllo\n// ogni 15 minuti) e nel registro compaiono gli allegati che lo script passerebbe all'app.\nfunction prova() {\n  installa();\n  var r = elenco(0);\n  Logger.log('Casella ' + r.casella + ': ' + r.file.length + ' allegati negli ultimi ' + GIORNI + ' giorni');\n  r.file.forEach(function (f) { Logger.log(new Date(f.data).toLocaleString() + '  ' + f.nome + '  da ' + f.da); });\n  Logger.log('Dispositivi iscritti alle notifiche: ' + (leggi('iscrizioni') || []).length);\n  var x = leggi('sincro');\n  Logger.log(x ? 'Dispositivi sincronizzati: ' + Object.keys(x.dispositivi || {}).length + (x.copia ? '; ultima copia nel Drive del ' + x.copia : '') : 'Drive raggiungibile: ' + DriveApp.getRootFolder().getName());\n}\n\n/* ---------- richieste dell'app ---------- */\n// GET ?k=chiave&dal=\u2026 elenca gli allegati; ?op=file&id=\u2026 ne scarica uno; ?op=vapid d\u00e0 la chiave pubblica delle notifiche.\n// POST (testo JSON con k e op): iscrivi, disiscrivi, stato (riepilogo di scadenze e scorte), prova-notifica;\n// per i dispositivi del bar sincro (manda e riceve modifiche), istantanea (tutti i dati, a pagine), sincro-stato, copia-ora.\nfunction doGet(e) { return rispondi((e && e.parameter) || {}); }\nfunction doPost(e) {\n  var p = {};\n  try { p = JSON.parse((e && e.postData && e.postData.contents) || '{}') || {}; } catch (err) { p = {}; }\n  if (!p.k && e && e.parameter && e.parameter.k) p.k = e.parameter.k;\n  return rispondi(p);\n}\nfunction rispondi(p) {\n  if (String(CHIAVE).length < 16 || p.k !== CHIAVE) return risposta({ok: false, errore: 'chiave', versione: VERSIONE});\n  var out;\n  try {\n    if (p.op === 'file') out = file(p.id);\n    else if (p.op === 'vapid') out = {ok: true, pub: vapid().pub};\n    else if (p.op === 'iscrivi') out = iscrivi(p);\n    else if (p.op === 'disiscrivi') out = disiscrivi(p);\n    else if (p.op === 'stato') out = salvaStato(p);\n    else if (p.op === 'prova-notifica') out = provaNotifica();\n    else if (p.op === 'sincro') out = sincro(p);\n    else if (p.op === 'istantanea') out = istantanea(p);\n    else if (p.op === 'sincro-stato') out = sincroStato();\n    else if (p.op === 'copia-ora') out = copiaOra();\n    else out = elenco(Number(p.dal) || 0);\n  } catch (err) {\n    out = {ok: false, errore: String((err && err.message) || err)};\n  }\n  out.versione = VERSIONE;\n  return risposta(out);\n}\nfunction risposta(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\n\n/* ---------- fatture dalla posta ---------- */\n// allegati delle mail arrivate dopo \u00abdal\u00bb, con un giorno di margine: i doppioni li scarta l'app\nfunction elenco(dal) {\n  var da = Math.max(dal - 864e5, Date.now() - GIORNI * 864e5);\n  var fili = GmailApp.search(RICERCA + ' after:' + Math.floor(da / 1000), 0, 200);\n  var out = [];\n  fili.forEach(function (filo) {\n    filo.getMessages().forEach(function (m) {\n      var t = m.getDate().getTime();\n      if (t < da) return;\n      m.getAttachments({includeInlineImages: false}).forEach(function (a, i) {\n        if (ALLEGATI.test(a.getName())) out.push({id: m.getId() + ':' + i, nome: a.getName(), data: t, da: m.getFrom(), oggetto: m.getSubject(), byte: a.getSize()});\n      });\n    });\n  });\n  out.sort(function (a, b) { return a.data - b.data; });\n  return {ok: true, casella: Session.getEffectiveUser().getEmail(), adesso: Date.now(), file: out.slice(0, 300)};\n}\nfunction file(id) {\n  var parti = String(id || '').split(':');\n  var m = parti[0] ? GmailApp.getMessageById(parti[0]) : null;\n  var a = m ? m.getAttachments({includeInlineImages: false})[Number(parti[1])] : null;\n  if (!a) return {ok: false, errore: 'allegato non trovato'};\n  return {ok: true, nome: a.getName(), b64: Utilities.base64Encode(a.getBytes())};\n}\n\n/* ---------- notifiche: iscrizioni e riepilogo ---------- */\nfunction iscrivi(p) {\n  var s = p.sub || {}, k = s.keys || {}, ep = String(s.endpoint || '');\n  if (!/^https:\\/\\/\\S+$/.test(ep) && !/^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?\\/\\S*$/.test(ep)) return {ok: false, errore: 'iscrizione non valida'};\n  if (deb64u(k.p256dh || '').length !== 65 || deb64u(k.auth || '').length !== 16) return {ok: false, errore: 'iscrizione non valida'};\n  return conLock(function () {\n    var subs = (leggi('iscrizioni') || []).filter(function (x) { return x.endpoint !== ep; });\n    subs.push({endpoint: ep, p256dh: k.p256dh, auth: k.auth, quando: Date.now(), da: String(p.da || '').slice(0, 80)});\n    scrivi('iscrizioni', subs.slice(-20));\n    var n = impostaNotifiche(leggi('notifiche') || {}, p);\n    if (!n.fattureDal) n.fattureDal = Date.now();   // le fatture gi\u00e0 arrivate non si notificano\n    scrivi('notifiche', n);\n    installa();\n    return {ok: true, dispositivi: subs.length};\n  });\n}\nfunction disiscrivi(p) {\n  return conLock(function () {\n    var subs = (leggi('iscrizioni') || []).filter(function (x) { return x.endpoint !== String(p.endpoint || ''); });\n    scrivi('iscrizioni', subs);\n    return {ok: true, dispositivi: subs.length};\n  });\n}\nfunction salvaStato(p) {\n  var st = p.stato || {};\n  return conLock(function () {\n    scrivi('stato', {lotti: (st.lotti || []).slice(0, 400), vetrina: (st.vetrina || []).slice(0, 200), scorte: (st.scorte || []).slice(0, 200), giorni: Number(st.giorni) >= 0 ? Number(st.giorni) : 3, quando: Date.now()});\n    scrivi('notifiche', impostaNotifiche(leggi('notifiche') || {}, p));\n    return {ok: true};\n  });\n}\nfunction impostaNotifiche(n, p) {\n  if (/^\\d\\d:\\d\\d$/.test(String(p.ora || ''))) n.ora = p.ora;\n  if (p.fuso) n.fuso = String(p.fuso).slice(0, 60);\n  if (p.temi) n.temi = {scadenze: p.temi.scadenze !== false, scorte: p.temi.scorte !== false, fatture: p.temi.fatture !== false};\n  if (p.origine) n.origine = String(p.origine).slice(0, 200);\n  return n;\n}\nfunction provaNotifica() {\n  var esiti = inviaATutti({title: 'Barista Flow', body: 'Le notifiche funzionano: ogni giorno qui trovi scadenze e scorte da controllare.', tag: 'prova', url: './#impostazioni'});\n  if (!esiti.length) return {ok: false, errore: 'nessun dispositivo iscritto'};\n  return {ok: true, inviate: esiti.filter(function (c) { return c >= 200 && c < 300; }).length, esiti: esiti};\n}\n\n/* ---------- controllo ogni 15 minuti ---------- */\nfunction installa() {\n  var c = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'controllo'; });\n  if (!c) ScriptApp.newTrigger('controllo').timeBased().everyMinutes(15).create();\n}\nfunction controllo() {\n  if (leggi('sincro')) notte();   // di notte, la copia di tutti i dati nel Drive\n  if (!(leggi('iscrizioni') || []).length) return;\n  var n = leggi('notifiche') || {}, temi = n.temi || {}, fuso = n.fuso || 'Europe/Rome', ora = new Date();\n  var oggi = Utilities.formatDate(ora, fuso, 'yyyy-MM-dd'), hm = Utilities.formatDate(ora, fuso, 'HH:mm');\n  // fatture arrivate dall'ultimo controllo\n  if (temi.fatture !== false) {\n    var dal = n.fattureDal || Date.now(), nuove = {}, ultimo = dal;\n    if (n.fattureDal) elenco(dal).file.forEach(function (f) { if (f.data > dal) { nuove[f.id.split(':')[0]] = f.oggetto || f.nome; ultimo = Math.max(ultimo, f.data); } });\n    var ogg = Object.keys(nuove).map(function (k) { return nuove[k]; });\n    aggiorna(function (m) { m.fattureDal = ultimo; });\n    if (ogg.length) inviaATutti({title: 'Barista Flow', body: ogg.length === 1 ? '\u00c8 arrivata una fattura dalla posta: ' + String(ogg[0]).slice(0, 80) : 'Sono arrivate ' + ogg.length + ' fatture dalla posta.', tag: 'fatture', url: './#acquisti'});\n  }\n  // avvisi del giorno, una volta sola, dall'ora scelta in poi\n  if (n.inviata === oggi || hm < (n.ora || '08:00')) return;\n  aggiorna(function (m) { m.inviata = oggi; });\n  var msg = avvisi(leggi('stato'), oggi, temi);\n  if (msg) inviaATutti(msg);\n}\nfunction aggiorna(fn) { conLock(function () { var m = leggi('notifiche') || {}; fn(m); scrivi('notifiche', m); }); }\n\n// il testo della notifica: lotti scaduti, che scadono oggi o a breve, articoli da riordinare\nfunction avvisi(st, oggi, temi) {\n  if (!st) return null;\n  var righe = [], lotti = st.lotti || [], fine = piuGiorni(oggi, st.giorni >= 0 ? st.giorni : 3);\n  // i lotti in vetrina (scarico delle vendite spento) si avvisano solo prima: scaduti vanno in archivio\n  var vetrina = (st.vetrina || []).filter(function (l) { return l.s >= oggi; }), tutti = lotti.concat(vetrina);\n  if (temi.scadenze !== false) {\n    var scaduti = lotti.filter(function (l) { return l.s < oggi; }), oggiL = tutti.filter(function (l) { return l.s === oggi; });\n    var presto = tutti.filter(function (l) { return l.s > oggi && l.s <= fine; }).sort(function (a, b) { return a.s < b.s ? -1 : a.s > b.s ? 1 : 0; });\n    if (scaduti.length) righe.push((scaduti.length === 1 ? '1 lotto scaduto' : scaduti.length + ' lotti scaduti') + ' da smaltire: ' + nomi(scaduti));\n    if (oggiL.length) righe.push('Scade oggi: ' + nomi(oggiL));\n    if (presto.length) righe.push('In scadenza: ' + nomi(presto, true));\n  }\n  if (temi.scorte !== false && (st.scorte || []).length) righe.push('Da riordinare: ' + nomi(st.scorte));\n  if (!righe.length) return null;\n  return {title: 'Barista Flow', body: righe.join('\\n'), tag: 'avvisi-' + oggi, url: './#oggi'};\n}\nfunction nomi(xs, conData) {\n  var u = [];\n  xs.forEach(function (x) { var t = String(x.n || '') + (conData && x.s ? ' (' + x.s.slice(8, 10) + '/' + x.s.slice(5, 7) + ')' : ''); if (t && u.indexOf(t) < 0) u.push(t); });\n  return u.slice(0, 3).join(', ') + (u.length > 3 ? ' e altri ' + (u.length - 3) : '');\n}\nfunction piuGiorni(iso, g) {\n  var d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + g));\n  return d.toISOString().slice(0, 10);\n}\n\n/* ---------- invio delle notifiche (Web Push: RFC 8030, 8291, 8292) ---------- */\nfunction inviaATutti(msg) {\n  var subs = leggi('iscrizioni') || [], esiti = [], via = [];\n  subs.forEach(function (s) {\n    var c;\n    try { c = inviaPush(s, msg); } catch (err) { c = 0; }\n    esiti.push(c);\n    if (c === 404 || c === 410) via.push(s.endpoint);   // il dispositivo ha tolto il permesso o reinstallato l'app\n  });\n  if (via.length) conLock(function () { scrivi('iscrizioni', (leggi('iscrizioni') || []).filter(function (x) { return via.indexOf(x.endpoint) < 0; })); });\n  aggiorna(function (m) { m.esito = {quando: Date.now(), codici: esiti}; });\n  return esiti;\n}\nfunction inviaPush(sub, msg) {\n  var v = vapid(), aud = sub.endpoint.match(/^https?:\\/\\/[^\\/]+/)[0];\n  var mail = Session.getEffectiveUser().getEmail(), n = leggi('notifiche') || {};\n  var claims = {aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: mail ? 'mailto:' + mail : (n.origine || 'mailto:barista-flow@example.com')};\n  var r = UrlFetchApp.fetch(sub.endpoint, {method: 'post', contentType: 'application/octet-stream', payload: s8(cifra(JSON.stringify(msg), sub.p256dh, sub.auth)), muteHttpExceptions: true,\n    headers: {'TTL': '43200', 'Urgency': 'normal', 'Content-Encoding': 'aes128gcm', 'Authorization': 'vapid t=' + firmaJwt(claims, v) + ', k=' + v.pub}});\n  return r.getResponseCode();\n}\n// coppia di chiavi VAPID dello script: la privata resta qui, la pubblica va all'app\nfunction vapid() {\n  var v = leggi('vapid');\n  if (v && v.d && v.pub) return v;\n  return conLock(function () {\n    var w = leggi('vapid'); if (w && w.d && w.pub) return w;\n    var d = scalareCasuale();\n    w = {d: d.toString(16), pub: b64u(puntoBytes(ecMul(d, EC.G)))};\n    scrivi('vapid', w);\n    return w;\n  });\n}\nfunction firmaJwt(claims, v) {\n  var input = b64u(utf8(JSON.stringify({typ: 'JWT', alg: 'ES256'}))) + '.' + b64u(utf8(JSON.stringify(claims)));\n  return input + '.' + b64u(firmaES256(utf8(input), BigInt('0x' + v.d)));\n}\n// RFC 8291: cifratura del messaggio per il dispositivo (ECDH P-256, HKDF-SHA-256, AES-128-GCM)\nfunction cifra(testo, p256dh, auth, fissi) {   // fissi: chiave effimera e sale fissi, solo per le prove\n  var ua = deb64u(p256dh), sec = deb64u(auth), Q = puntoDa(ua);\n  var d = fissi ? fissi.d : scalareCasuale(), as = puntoBytes(ecMul(d, EC.G));\n  var ecdh = by(ecMul(d, Q)[0], 32);\n  var ikm = hkdf(sec, ecdh, cat(utf8('WebPush: info'), [0], ua, as), 32);\n  var sale = fissi ? fissi.sale : casuali(16);\n  var cek = hkdf(sale, ikm, cat(utf8('Content-Encoding: aes128gcm'), [0]), 16);\n  var nonce = hkdf(sale, ikm, cat(utf8('Content-Encoding: nonce'), [0]), 12);\n  return cat(sale, [0, 0, 16, 0], [65], as, gcm(cek, nonce, cat(utf8(testo), [2])));\n}\n\n/* ---------- dispositivi del bar: le modifiche passano da qui, e ogni notte una copia nel Drive ---------- */\n// Nel Drive, la cartella \u00abBarista Flow\u00bb: in \u00abSincronizzazione\u00bb tutti i dati (archivio.json, rifatto ogni notte) e il\n// registro delle modifiche degli ultimi 30 giorni, a pezzi; in \u00abCopie\u00bb una copia al giorno nel formato del backup\n// dell'app, che si importa in Impostazioni \u2192 Importa backup. Ogni dispositivo tiene tutti i dati: lo script li mette\n// in fila. Per ogni elemento vince la modifica pi\u00f9 recente (a parit\u00e0 di ora, quella del dispositivo con il nome dopo).\nvar SINC = {pezzo: 250000, risposta: 800000, pagina: 2000, registroGiorni: 30, cancellatiGiorni: 400, copieGiorni: 30, copieMesi: 12, ora: '03:00'};\n\nfunction indiceSinc() {\n  var x = leggi('sincro');\n  return x && x.epoca ? x : nuovoIndice(x);\n}\n// un indice nuovo (la prima volta, o se i file nel Drive non ci sono pi\u00f9): con un'epoca nuova i dispositivi rimandano tutto\nfunction nuovoIndice(vecchio) {\n  var v = vecchio || {};\n  // i file rimasti dell'epoca vecchia non servono pi\u00f9\n  (v.pezzi || []).map(function (p) { return p.id; }).concat(v.archivio ? [v.archivio] : []).forEach(function (id) {\n    try { DriveApp.getFileById(id).setTrashed(true); } catch (err) { /* gi\u00e0 via */ }\n  });\n  return {epoca: Utilities.getUuid().replace(/-/g, '').slice(0, 12), seq: 0, base: 0, archivio: '', n: 0, byte: 0, pezzi: [],\n    dispositivi: v.dispositivi || {}, cartella: v.cartella || '', dati: v.dati || '', copie: v.copie || '', copia: v.copia || '', copiaT: v.copiaT || 0, copiaByte: v.copiaByte || 0};\n}\nfunction perso() { return Object.assign(new Error('perso'), {perso: true}); }\nfunction leggiJson(id) {\n  var f;\n  try { f = DriveApp.getFileById(id); } catch (err) { throw perso(); }\n  if (f.isTrashed()) throw perso();\n  return JSON.parse(f.getBlob().getDataAsString() || 'null');\n}\nfunction cartellaIn(id, nome, dentro) {\n  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (err) { /* non c'\u00e8 pi\u00f9 */ } }\n  return dentro ? dentro.createFolder(nome) : DriveApp.createFolder(nome);\n}\nfunction cartelle(x) {\n  var radice = cartellaIn(x.cartella, 'Barista Flow'); x.cartella = radice.getId();\n  var dati = cartellaIn(x.dati, 'Sincronizzazione', radice); x.dati = dati.getId();\n  var copie = cartellaIn(x.copie, 'Copie', radice); x.copie = copie.getId();\n  return {radice: radice, dati: dati, copie: copie};\n}\nfunction dopo(t1, d1, t2, d2) { return t1 > t2 || (t1 === t2 && String(d1) > String(d2)); }\n// una modifica dell'app: [raccolta, id, valore (null se cancellato), quando]\nfunction modificaValida(c) {\n  return Array.isArray(c) && typeof c[0] === 'string' && /^[a-z]{2,30}$/.test(c[0]) && typeof c[1] === 'string' && c[1].length > 0 && c[1].length <= 200\n    && (c[2] === null || (typeof c[2] === 'object' && !Array.isArray(c[2]))) && typeof c[3] === 'number' && isFinite(c[3]);\n}\n\n// in fondo al registro, a pezzi di circa SINC.pezzo byte: [seq, raccolta, id, valore, quando, dispositivo]\nfunction aggiungi(x, cambi, disp) {\n  var ultimo = x.pezzi.length ? x.pezzi[x.pezzi.length - 1] : null, file = null, voci = [], byte = 0;\n  if (ultimo && ultimo.byte < SINC.pezzo) {\n    try { file = DriveApp.getFileById(ultimo.id); } catch (err) { throw perso(); }\n    if (file.isTrashed()) throw perso();   // la cartella \u00e8 finita nel cestino: si riparte\n    voci = JSON.parse(file.getBlob().getDataAsString() || '[]') || []; byte = ultimo.byte;\n  }\n  var salva = function () {\n    var testo = JSON.stringify(voci), a = voci[voci.length - 1][0];\n    if (file) { file.setContent(testo); ultimo.a = a; ultimo.byte = testo.length; ultimo.t = Date.now(); return; }\n    var f = cartelle(x).dati.createFile('modifiche-' + voci[0][0] + '.json', testo, 'application/json');\n    x.pezzi.push({id: f.getId(), da: voci[0][0], a: a, byte: testo.length, t: Date.now()});\n  };\n  cambi.forEach(function (c) {\n    var v = [x.seq + 1, c[0], c[1], c[2], c[3], disp], n = JSON.stringify(v).length + 1;\n    if (voci.length && byte + n > SINC.pezzo) { salva(); file = null; ultimo = null; voci = []; byte = 0; }\n    x.seq++; voci.push(v); byte += n;\n  });\n  if (voci.length) salva();\n}\n// le modifiche dopo \u00abda\u00bb, tranne quelle del dispositivo che chiede: al massimo SINC.risposta byte per volta\nfunction dalRegistro(x, da, disp) {\n  var out = [], byte = 0, fino = da;\n  for (var i = 0; i < x.pezzi.length; i++) {\n    if (x.pezzi[i].a <= da) continue;\n    var voci = leggiJson(x.pezzi[i].id) || [];\n    for (var j = 0; j < voci.length; j++) {\n      var v = voci[j];\n      if (v[0] <= da) continue;\n      if (v[5] !== disp) {\n        var n = JSON.stringify(v).length;\n        if (out.length && byte + n > SINC.risposta) return {voci: out, fino: fino, altro: true};\n        out.push(v); byte += n;\n      }\n      fino = v[0];\n    }\n  }\n  return {voci: out, fino: x.seq, altro: false};\n}\n\n// manda le modifiche di un dispositivo e gli rende quelle degli altri\nfunction sincro(p) {\n  var disp = String(p.disp || '');\n  if (!/^[A-Za-z0-9_-]{6,60}$/.test(disp)) return {ok: false, errore: 'dispositivo non valido'};\n  var cambi = (Array.isArray(p.cambi) ? p.cambi : []).filter(modificaValida).slice(0, 5000);\n  return conLock(function () {\n    var x = indiceSinc(), primaVolta = !x.seq && !x.pezzi.length && !x.archivio;\n    try { if (cambi.length) aggiungi(x, cambi, disp); }\n    catch (err) { if (!err.perso) throw err; x = nuovoIndice(x); if (cambi.length) aggiungi(x, cambi, disp); }\n    x.dispositivi[disp] = {nome: String(p.nome || '').slice(0, 40), visto: Date.now()};\n    var tutti = Object.keys(x.dispositivi).sort(function (a, b) { return x.dispositivi[b].visto - x.dispositivi[a].visto; });\n    tutti.slice(20).forEach(function (k) { delete x.dispositivi[k]; });   // restano i 20 visti pi\u00f9 di recente\n    var out = {ok: true, epoca: x.epoca, seq: x.seq, base: x.base, ora: Date.now(), presi: cambi.length, dispositivi: x.dispositivi, copia: x.copia || '', copiaT: x.copiaT || 0};\n    // un dispositivo rimasto a un'epoca vecchia riparte da capo (e rimanda tutto: lo decide l'app)\n    var da = p.epoca === x.epoca ? Number(p.da) : 0;\n    if (p.epoca && p.epoca !== x.epoca) out.nuovaEpoca = true;\n    if (!(da >= 0)) da = 0;\n    var primo = x.pezzi.length ? x.pezzi[0].da : x.seq + 1;\n    if (da < x.seq && da + 1 < primo) { out.daCapo = true; out.fino = da; out.voci = []; }   // fermo da troppo: prima tutti i dati\n    else {\n      var r;\n      try { r = dalRegistro(x, da, disp); }\n      catch (err) { if (!err.perso) throw err; x = nuovoIndice(x); out.epoca = x.epoca; out.seq = 0; out.nuovaEpoca = true; r = {voci: [], fino: 0, altro: false}; }\n      out.voci = r.voci; out.fino = r.fino; out.altro = r.altro;\n    }\n    scrivi('sincro', x);\n    if (primaVolta) installa();   // la copia di ogni notte parte dal controllo ogni 15 minuti\n    return out;\n  });\n}\n// tutti i dati come erano a \u00abbase\u00bb, a pagine: per un dispositivo nuovo o fermo da pi\u00f9 di 30 giorni\nfunction istantanea(p) {\n  var x = indiceSinc();\n  if (!x.archivio) return {ok: true, epoca: x.epoca, base: 0, pagina: 0, pagine: 0, voci: []};\n  var a;\n  try { a = leggiJson(x.archivio) || {voci: []}; } catch (err) { if (!err.perso) throw err; return {ok: true, epoca: x.epoca, base: 0, pagina: 0, pagine: 0, voci: [], perso: true}; }\n  var pag = Math.max(0, Math.floor(Number(p.pagina) || 0)), n = SINC.pagina;\n  return {ok: true, epoca: x.epoca, base: a.base, pagina: pag, pagine: Math.ceil(a.voci.length / n), voci: a.voci.slice(pag * n, (pag + 1) * n)};\n}\nfunction sincroStato() {\n  var x = leggi('sincro');\n  if (!x || !x.epoca) return {ok: true, epoca: '', seq: 0, base: 0, dispositivi: {}};\n  var url = '';\n  try { url = DriveApp.getFolderById(x.cartella).getUrl(); } catch (err) { url = ''; }\n  return {ok: true, epoca: x.epoca, seq: x.seq, base: x.base, n: x.n, byte: x.byte, pezzi: x.pezzi.length, dispositivi: x.dispositivi,\n    copia: x.copia || '', copiaT: x.copiaT || 0, copiaByte: x.copiaByte || 0, cartella: url};\n}\nfunction copiaOra() {\n  conLock(function () { var x = indiceSinc(); notteFatta(x, true); scrivi('sincro', x); });\n  return sincroStato();\n}\n\n/* --- di notte: tutti i dati in archivio.json, la copia del giorno, i pezzi vecchi del registro e le copie vecchie --- */\nfunction notte() {\n  conLock(function () { var x = leggi('sincro'); if (x && x.epoca && notteFatta(x, false)) scrivi('sincro', x); });\n}\nfunction notteFatta(x, subito) {\n  var fuso = (leggi('notifiche') || {}).fuso || 'Europe/Rome', ora = new Date();\n  var oggi = Utilities.formatDate(ora, fuso, 'yyyy-MM-dd'), hm = Utilities.formatDate(ora, fuso, 'HH:mm');\n  if (!subito && (x.copia === oggi || hm < SINC.ora || !x.seq)) return false;\n  var mappa;\n  try { mappa = compatta(x); }\n  catch (err) { if (!err.perso) throw err; var n = nuovoIndice(x); for (var k in n) x[k] = n[k]; return true; }   // i file non ci sono pi\u00f9: i dispositivi rimandano tutto\n  copiaDelGiorno(x, oggi, mappa);\n  pulisciCopie(x, fuso);\n  return true;\n}\nfunction compatta(x) {\n  var mappa = {}, vivi = 0;\n  if (x.archivio) ((leggiJson(x.archivio) || {}).voci || []).forEach(function (e) { mappa[e[0] + '\\u0001' + e[1]] = e; });\n  x.pezzi.forEach(function (p) {\n    if (p.a <= x.base) return;\n    (leggiJson(p.id) || []).forEach(function (v) {\n      if (v[0] <= x.base) return;\n      var k = v[1] + '\\u0001' + v[2], e = mappa[k];\n      if (!e || dopo(v[4], v[5], e[3], e[4])) mappa[k] = [v[1], v[2], v[3], v[4], v[5]];\n    });\n  });\n  // dei cancellati resta il segno per pi\u00f9 di un anno, perch\u00e9 un dispositivo fermo a lungo non li faccia ricomparire\n  var limite = Date.now() - SINC.cancellatiGiorni * 864e5, voci = [];\n  Object.keys(mappa).forEach(function (k) {\n    var e = mappa[k];\n    if (e[2] == null && e[3] < limite) { delete mappa[k]; return; }\n    voci.push(e); if (e[2] != null) vivi++;\n  });\n  var testo = JSON.stringify({base: x.seq, t: Date.now(), voci: voci});\n  var f = null;\n  if (x.archivio) { try { f = DriveApp.getFileById(x.archivio); if (f.isTrashed()) f = null; } catch (err) { f = null; } }\n  if (f) f.setContent(testo); else x.archivio = cartelle(x).dati.createFile('archivio.json', testo, 'application/json').getId();\n  x.base = x.seq; x.n = vivi; x.byte = testo.length;\n  // i pezzi del registro gi\u00e0 dentro archivio.json, pi\u00f9 vecchi di 30 giorni, vanno nel cestino\n  var vecchio = Date.now() - SINC.registroGiorni * 864e5;\n  x.pezzi = x.pezzi.filter(function (p) {\n    if (p.a > x.base || p.t >= vecchio) return true;\n    try { DriveApp.getFileById(p.id).setTrashed(true); } catch (err) { /* gi\u00e0 via */ }\n    return false;\n  });\n  return mappa;\n}\n// la copia nel formato del backup dell'app: {app, versione, esportato, dati: {raccolta: [elementi con id]}}\nfunction copiaDelGiorno(x, oggi, mappa) {\n  var dati = {};\n  Object.keys(mappa).forEach(function (k) {\n    var e = mappa[k];\n    if (e[2] == null) return;\n    var v = {}; for (var c in e[2]) v[c] = e[2][c]; v.id = e[1];\n    (dati[e[0]] = dati[e[0]] || []).push(v);\n  });\n  var nome = 'Barista Flow ' + oggi + '.json', testo = JSON.stringify({app: 'barista-flow', versione: 1, esportato: new Date().toISOString(), copia: 'notte', dati: dati});   // senza spazi: occupa meno nel Drive\n  var cartella = cartelle(x).copie, gia = cartella.getFilesByName(nome), f = null;\n  while (!f && gia.hasNext()) { var g = gia.next(); if (!g.isTrashed()) f = g; }\n  if (f) f.setContent(testo); else cartella.createFile(nome, testo, 'application/json');\n  x.copia = oggi; x.copiaT = Date.now(); x.copiaByte = testo.length;\n}\n// restano le copie degli ultimi 30 giorni e, per un anno, la prima di ogni mese\nfunction pulisciCopie(x, fuso) {\n  var it = cartelle(x).copie.getFiles(), file = [];\n  while (it.hasNext()) {\n    var f = it.next(), m = /^Barista Flow (\\d{4}-\\d{2}-\\d{2})\\.json$/.exec(f.getName());\n    if (m && !f.isTrashed()) file.push({f: f, d: m[1]});\n  }\n  file.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });\n  var primo = {};\n  file.forEach(function (c) { var mese = c.d.slice(0, 7); if (!primo[mese]) primo[mese] = c.d; });\n  var giorni = Utilities.formatDate(new Date(Date.now() - SINC.copieGiorni * 864e5), fuso, 'yyyy-MM-dd');\n  var mesi = Utilities.formatDate(new Date(Date.now() - SINC.copieMesi * 31 * 864e5), fuso, 'yyyy-MM-dd').slice(0, 7);\n  file.forEach(function (c) {\n    if (c.d > giorni) return;\n    if (primo[c.d.slice(0, 7)] === c.d && c.d.slice(0, 7) > mesi) return;\n    c.f.setTrashed(true);\n  });\n}\n\n/* ---------- archivio dello script ---------- */\nfunction conLock(fn) {\n  var l = LockService.getScriptLock(); l.waitLock(20000);\n  try { return fn(); } finally { l.releaseLock(); }\n}\n// le propriet\u00e0 dello script tengono al massimo 9 kB per voce: i valori lunghi si spezzano\nfunction leggi(nome) {\n  var P = PropertiesService.getScriptProperties(), n = Number(P.getProperty(nome + '#') || 0), s = '';\n  if (!n) s = P.getProperty(nome) || '';\n  for (var i = 0; i < n; i++) s += P.getProperty(nome + '#' + i) || '';\n  try { return s ? JSON.parse(s) : null; } catch (err) { return null; }\n}\nfunction scrivi(nome, val) {\n  var P = PropertiesService.getScriptProperties(), s = JSON.stringify(val), old = Number(P.getProperty(nome + '#') || 0);\n  for (var i = 0; i < old; i++) P.deleteProperty(nome + '#' + i);\n  P.deleteProperty(nome + '#'); P.deleteProperty(nome);\n  if (s.length <= 3000) { P.setProperty(nome, s); return; }\n  var parti = Math.ceil(s.length / 3000);\n  for (var j = 0; j < parti; j++) P.setProperty(nome + '#' + j, s.slice(j * 3000, (j + 1) * 3000));\n  P.setProperty(nome + '#', String(parti));\n}\n\n/* ---------- byte e codifiche ---------- */\nfunction u8(a) { var o = []; for (var i = 0; i < a.length; i++) o.push(a[i] & 255); return o; }   // byte di Google (con segno) \u2192 0-255\nfunction s8(a) { return a.map(function (b) { return b > 127 ? b - 256 : b; }); }\nfunction cat() { var o = []; for (var i = 0; i < arguments.length; i++) o = o.concat(arguments[i]); return o; }\nfunction zeri(n, v) { var o = []; for (var i = 0; i < n; i++) o.push(v || 0); return o; }\nfunction utf8(s) { var b = unescape(encodeURIComponent(s)), o = []; for (var i = 0; i < b.length; i++) o.push(b.charCodeAt(i)); return o; }\nfunction b64u(bytes) { return Utilities.base64EncodeWebSafe(s8(bytes)).replace(/=+$/, ''); }\nfunction deb64u(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; try { return u8(Utilities.base64Decode(s)); } catch (err) { return []; } }\nfunction sha256(b) { return u8(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s8(b))); }\nfunction hmac(key, data) { return u8(Utilities.computeHmacSha256Signature(s8(data), s8(key))); }\nfunction hkdf(sale, ikm, info, len) { return hmac(hmac(sale, ikm), cat(info, [1])).slice(0, len); }\n// i numeri grandi (BigInt) senza i letterali 0n, 1n\u2026: l'editor di Google non li accetta (Unexpected token ILLEGAL)\nvar B0 = BigInt(0), B1 = BigInt(1), B2 = BigInt(2), B3 = BigInt(3), B8 = BigInt(8), B255 = BigInt(255);\nfunction bi(b) { var x = B0; for (var i = 0; i < b.length; i++) x = (x << B8) | BigInt(b[i]); return x; }\nfunction by(x, len) { var o = zeri(len); for (var i = len - 1; i >= 0; i--) { o[i] = Number(x & B255); x >>= B8; } return o; }\nfunction casuali(n) {   // UUID casuali di Google passati per SHA-256\n  var o = [];\n  while (o.length < n) o = o.concat(sha256(utf8(Utilities.getUuid() + Utilities.getUuid() + Date.now() + Math.random())));\n  return o.slice(0, n);\n}\n\n/* ---------- curva P-256 ed ECDSA ---------- */\nvar EC = {\n  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),\n  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),\n  b: BigInt('0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b'),\n  G: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')]\n};\nfunction mod(a, m) { var r = a % m; return r < B0 ? r + m : r; }\nfunction inv(a, m) {   // inverso modulare, Euclide esteso\n  var r0 = mod(a, m), r1 = m, s0 = B1, s1 = B0, q, t;\n  while (r1) { q = r0 / r1; t = r0 - q * r1; r0 = r1; r1 = t; t = s0 - q * s1; s0 = s1; s1 = t; }\n  return mod(s0, m);\n}\nfunction ecAdd(P, Q) {   // punti in coordinate affini; null \u00e8 il punto all'infinito\n  if (!P) return Q; if (!Q) return P;\n  var p = EC.p, l;\n  if (P[0] === Q[0]) {\n    if (mod(P[1] + Q[1], p) === B0) return null;\n    l = mod(B3 * P[0] * P[0] - B3, p) * inv(B2 * P[1], p) % p;\n  } else l = mod(Q[1] - P[1], p) * inv(Q[0] - P[0], p) % p;\n  var x = mod(l * l - P[0] - Q[0], p);\n  return [x, mod(l * (P[0] - x) - P[1], p)];\n}\nfunction ecMul(k, P) { var R = null, A = P; while (k > B0) { if (k & B1) R = ecAdd(R, A); A = ecAdd(A, A); k >>= B1; } return R; }\nfunction puntoBytes(Q) { return cat([4], by(Q[0], 32), by(Q[1], 32)); }\nfunction puntoDa(b) {\n  if (b.length !== 65 || b[0] !== 4) throw new Error('chiave del dispositivo non valida');\n  var x = bi(b.slice(1, 33)), y = bi(b.slice(33)), p = EC.p;\n  if (mod(y * y - (x * x * x - B3 * x + EC.b), p) !== B0) throw new Error('chiave del dispositivo non valida');\n  return [x, y];\n}\nfunction scalareCasuale() { return mod(bi(casuali(32)), EC.n - B1) + B1; }\n// RFC 6979: il numero segreto di ogni firma si ricava dalla chiave e dal messaggio, senza bisogno di caso\nfunction kFirma(d, h1) {\n  var x = by(d, 32), h = by(mod(bi(h1), EC.n), 32), V = zeri(32, 1), K = zeri(32, 0);\n  K = hmac(K, cat(V, [0], x, h)); V = hmac(K, V);\n  K = hmac(K, cat(V, [1], x, h)); V = hmac(K, V);\n  for (var i = 0; i < 100; i++) {\n    V = hmac(K, V);\n    var k = bi(V);\n    if (k > B0 && k < EC.n) return k;\n    K = hmac(K, cat(V, [0])); V = hmac(K, V);\n  }\n  throw new Error('firma non riuscita');\n}\nfunction firmaES256(msg, d) {\n  var h = sha256(msg), e = bi(h), k = kFirma(d, h), r = mod(ecMul(k, EC.G)[0], EC.n);\n  var s = mod(inv(k, EC.n) * mod(e + r * d, EC.n), EC.n);\n  return cat(by(r, 32), by(s, 32));\n}\n\n/* ---------- AES-128-GCM ---------- */\nvar SBOX = (function () {\n  var s = zeri(256), p = 1, q = 1, r = function (x, k) { return ((x << k) | (x >> (8 - k))) & 255; };\n  do {\n    p = (p ^ (p << 1) ^ (p & 0x80 ? 0x1b : 0)) & 255;\n    q = (q ^ (q << 1)) & 255; q = (q ^ (q << 2)) & 255; q = (q ^ (q << 4)) & 255; if (q & 0x80) q ^= 0x09;\n    s[p] = q ^ r(q, 1) ^ r(q, 2) ^ r(q, 3) ^ r(q, 4) ^ 0x63;\n  } while (p !== 1);\n  s[0] = 0x63;\n  return s;\n})();\nfunction xt(a) { return ((a << 1) ^ (a & 0x80 ? 0x1b : 0)) & 255; }\nfunction aesChiavi(key) {\n  var w = key.slice(), rc = 1;\n  for (var i = 16; i < 176; i += 4) {\n    var t = w.slice(i - 4, i);\n    if (i % 16 === 0) { t = [SBOX[t[1]] ^ rc, SBOX[t[2]], SBOX[t[3]], SBOX[t[0]]]; rc = xt(rc); }\n    for (var j = 0; j < 4; j++) w.push(w[i - 16 + j] ^ t[j]);\n  }\n  return w;\n}\nfunction aesBlocco(w, input) {\n  var s = input.map(function (b, i) { return b ^ w[i]; });\n  for (var r = 1; r <= 10; r++) {\n    s = s.map(function (b) { return SBOX[b]; });\n    s = [s[0], s[5], s[10], s[15], s[4], s[9], s[14], s[3], s[8], s[13], s[2], s[7], s[12], s[1], s[6], s[11]];\n    if (r < 10) {\n      var m = [];\n      for (var c = 0; c < 4; c++) {\n        var a0 = s[4 * c], a1 = s[4 * c + 1], a2 = s[4 * c + 2], a3 = s[4 * c + 3], t = a0 ^ a1 ^ a2 ^ a3;\n        m.push(a0 ^ t ^ xt(a0 ^ a1), a1 ^ t ^ xt(a1 ^ a2), a2 ^ t ^ xt(a2 ^ a3), a3 ^ t ^ xt(a3 ^ a0));\n      }\n      s = m;\n    }\n    for (var i = 0; i < 16; i++) s[i] ^= w[16 * r + i];\n  }\n  return s;\n}\nfunction gcm(key, iv, testo) {   // senza dati aggiuntivi: testo cifrato seguito dall'etichetta di 16 byte\n  var w = aesChiavi(key), H = bi(aesBlocco(w, zeri(16))), R = BigInt('0xe1') << BigInt(120), out = [], ctr = 2;\n  var mul = function (X, Y) { var Z = B0, V = Y; for (var i = 127; i >= 0; i--) { if ((X >> BigInt(i)) & B1) Z ^= V; V = (V & B1) ? (V >> B1) ^ R : V >> B1; } return Z; };\n  for (var o = 0; o < testo.length; o += 16) {\n    var ks = aesBlocco(w, cat(iv, by(BigInt(ctr++), 4))), blk = testo.slice(o, o + 16);\n    for (var i = 0; i < blk.length; i++) out.push(blk[i] ^ ks[i]);\n  }\n  var Y = B0;\n  for (var j = 0; j < out.length; j += 16) { var b = out.slice(j, j + 16); while (b.length < 16) b.push(0); Y = mul(Y ^ bi(b), H); }\n  Y = mul(Y ^ BigInt(out.length * 8), H);\n  return out.concat(by(bi(aesBlocco(w, cat(iv, [0, 0, 0, 1]))) ^ Y, 16));\n}\n";
 const POSTA = {busy: false, last: 0, timer: 0};
 const postaCfg = () => S.data.impostazioni.get('posta') || null;
@@ -4866,6 +5080,7 @@ async function postaSync(manual) {
     const dal = Math.max(+cur.dal || 0, ...files.map(x => +x.data || 0)) || Date.now() - POSTA_TRENTA;
     await put('impostazioni', 'posta', {...strip(cur), visti, coda, dal, controllata: Date.now(), casella: String(j.casella || cur.casella || '').slice(0, 120), errore: ''}, true);
     n = nuovi.length;
+    if (n) feSfondo();   // scaricate, lette e controllate da Claude prima ancora di aprirle
     const m = postaMail(nuovi), o = stack.find(x => x.fe);
     if (m) toast(m === 1 ? 'È arrivata una fattura dalla posta' : `Sono arrivate ${m} fatture dalla posta`, false, o ? null : {label: 'Vedi', fn: () => sheetFatture()});
     else if (manual) toast('Nessuna fattura nuova nella posta');
@@ -4881,7 +5096,7 @@ function postaStart() {
   clearInterval(POSTA.timer); POSTA.timer = 0;
   if (!postaOn()) return;
   POSTA.timer = setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - POSTA.last > 14 * 60e3) postaSync(); }, 60e3);
-  postaSync();
+  postaSync().then(() => { if (postaCoda().length) feSfondo(); });   // fatture già in coda dall'ultima volta
 }
 function postaBoot() {   // appena l'archivio è caricato
   let n = 0;
@@ -4901,6 +5116,30 @@ async function postaOff() {
 }
 
 /* --- nell'elenco di «Importa fatture» --- */
+/* una mail della coda: si scarica e si legge una volta sola, anche se la chiedono insieme l'elenco, il lavoro in
+   sottofondo e l'assistente; quello che si legge resta per la sessione (FE.posta) */
+function fePostaScarica(x) {
+  if (FE.posta.has(x.id)) return Promise.resolve(FE.posta.get(x.id));
+  if (FE.scarico.has(x.id)) return FE.scarico.get(x.id);
+  const pr = (async () => {
+    const p = postaCfg(); if (!p) throw Object.assign(new Error('posta'), {code: 'risposta'});
+    const j = await postaFetch(p, {op: 'file', id: x.id});
+    const file = new File([Uint8Array.from(atob(String(j.b64 || '')), c => c.charCodeAt(0))], String(j.nome || x.nome));
+    const r = await feRead([file]), out = [];
+    // lo stesso documento già letto da un altro allegato (XML e PDF nella stessa mail): una voce sola, e l'XML vale più del PDF
+    const note = [...FE.list, ...[...FE.posta.values()].flatMap(v => v.out)];
+    for (const e of r.out) {
+      const ex = e.f && note.find(y => y.f && y.key === e.key);
+      if (!ex) { e.posta = x.id; e.postaRec = {...x}; e.mail = {da: x.da || '', oggetto: x.oggetto || '', data: x.data || 0}; feAiMemo(e); out.push(e); continue; }
+      if (ex.f.pdf && !e.f.pdf && !ex.done) { Object.assign(ex, {file: e.file, f: e.f}); if (ex.ai?.stato !== 'attesa') delete ex.ai; }
+    }
+    const v = {out, ignored: r.ignored}; FE.posta.set(x.id, v);
+    return v;
+  })();
+  FE.scarico.set(x.id, pr);
+  pr.catch(() => {}).finally(() => FE.scarico.delete(x.id));
+  return pr;
+}
 async function fePostaLoad(o) {
   const p = postaCfg(); if (!p || o.busy) return;
   const todo = postaCoda().filter(x => !FE.list.some(e => e.posta === x.id));
@@ -4908,24 +5147,25 @@ async function fePostaLoad(o) {
   o.busy = 'posta'; paintSheet(o);
   const vuoti = [];
   for (const x of todo) {
-    let file;
-    try { const j = await postaFetch(p, {op: 'file', id: x.id}); file = new File([Uint8Array.from(atob(String(j.b64 || '')), c => c.charCodeAt(0))], String(j.nome || x.nome)); }
+    let v;
+    try { v = await fePostaScarica(x); }
     catch (err) { FE.list.push({key: 'posta:' + x.id, file: x.nome, posta: x.id, retry: true, err: 'non scaricato dalla posta. ' + postaErr(err)}); continue; }
-    const {out, ignored} = await feRead([file]);
-    for (const e of out) e.posta = x.id;
-    FE.list.push(...out); FE.ignored += ignored;
-    if (!out.length) vuoti.push(x.id);   // metadati del Sistema di Interscambio o doppione (lo stesso documento in XML e in PDF)
+    if (FE.list.some(e => e.posta === x.id)) continue;
+    FE.list.push(...v.out); FE.ignored += v.ignored;
+    if (!v.out.length) vuoti.push(x.id);   // metadati del Sistema di Interscambio o doppione (lo stesso documento in XML e in PDF)
   }
   o.busy = false;
   await fePostaClose(vuoti);
   if (stack.includes(o)) paintSheet(o);
+  feSfondo();
 }
 /* un allegato esce dalla coda quando tutte le sue fatture sono importate, già presenti, scartate o non leggibili */
 async function fePostaClose(extra = []) {
   const p = postaCfg(); if (!p || !(p.coda || []).length) return;
   const by = new Map();
-  for (const e of FE.list) if (e.posta) { if (!by.has(e.posta)) by.set(e.posta, []); by.get(e.posta).push(e); }
-  const fine = e => !e.retry && (e.done || e.scartata || !e.f || ['dup', 'skip', 'err'].includes(feStatus(e).k));
+  for (const e of feVoci()) if (e.posta) { if (!by.has(e.posta)) by.set(e.posta, []); by.get(e.posta).push(e); }
+  // importate o scartate; quelle già presenti, che non si caricano o non si leggono escono solo dopo che si sono viste nell'elenco
+  const viste = new Set(FE.list), fine = e => !e.retry && (e.done || e.scartata || (viste.has(e) && (!e.f || ['dup', 'skip', 'err'].includes(feStatus(e).k))));
   const coda = p.coda.filter(x => !extra.includes(x.id) && !(by.has(x.id) && by.get(x.id).every(fine)));
   if (coda.length !== p.coda.length) await put('impostazioni', 'posta', {...strip(p), coda}, true);
 }
@@ -4937,8 +5177,10 @@ function postaBar() {
   return `<p class="note posta-bar${p.errore ? ' warn' : ''}">${p.errore ? IC.alert : IC.mail}<span>${what} <button type="button" class="lnk" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>${POSTA.busy ? 'Controllo…' : 'Controlla adesso'}</button></span></p>`;
 }
 function postaRow() {
-  const n = postaMail(postaCoda());
-  return n ? `<button type="button" class="row" data-act="fe-import">${av(IC.mail, 'amb')}<span class="m"><b>${n === 1 ? 'Una fattura arrivata' : n + ' fatture arrivate'} dalla posta</b><span>Controllale e importale negli acquisti</span></span></button>` : '';
+  const coda = postaCoda(), n = postaMail(coda);
+  const pronte = coda.flatMap(x => FE.posta.get(x.id)?.out || []).filter(e => ['proposta', 'ready'].includes(feStatus(e).k)).length;
+  const sotto = pronte ? `${pronte === 1 ? 'Una è pronta' : pronte + ' sono pronte'}${feAiOn() ? ' con le proposte di Claude' : ''}: controllale e importale` : 'Controllale e importale negli acquisti';
+  return n ? `<button type="button" class="row" data-act="fe-import">${av(IC.mail, 'amb')}<span class="m"><b>${n === 1 ? 'Una fattura arrivata' : n + ' fatture arrivate'} dalla posta</b><span>${esc(sotto)}</span></span></button>` : '';
 }
 
 /* --- Impostazioni → Servizio e collegamenti: lo script di Google del bar, un collegamento solo per tutto quello che fa --- */
@@ -6448,7 +6690,8 @@ async function claudeProva() {
 
 /* ---------- abbonamento: il Barista Flow del bar chiede al ponte come sta il suo abbonamento ----------
    Con l'indirizzo del servizio e il codice del bar (gli stessi della lettura con Claude) l'app chiede al ponte, all'avvio
-   e ogni ora in cui resta aperta, lo stato dell'abbonamento e gli avvisi di chi gestisce il servizio. L'ultima risposta
+   e ogni dieci minuti in cui resta aperta, lo stato dell'abbonamento, cosa sa fare il ponte (l'assistente, Claude sulle
+   fatture: un ponte appena aggiornato si vede subito) e gli avvisi di chi gestisce il servizio. L'ultima risposta
    resta in questo browser: senza rete vale quella, e scollegare la lettura non la cancella. Prima della scadenza c'è un
    promemoria in Oggi; limitato si fermano la lettura con Claude e le fatture dalla posta; sospeso l'app va in sola
    lettura, con i dati sempre visibili ed esportabili. Gli avvisi delle scadenze dei prodotti non si fermano mai. */
@@ -6484,6 +6727,7 @@ function servSalva(j) {   // null: il ponte non conosce più questo codice
       // l'assistente: c'è dal ponte versione 8, con il servizio attivo e un tetto di domande al mese
       assistente: j.assistente === true, assistenteTetto: +j.assistenteTetto || 0, assistenteRimaste: Number.isFinite(+j.assistenteRimaste) ? +j.assistenteRimaste : null,
       fatture: j.fatture === true,   // Claude sulle fatture: dal ponte versione 10, con il servizio attivo
+      versione: +j.versione || 0,
       // la chat Aiuto, per i bar senza l'assistente nel piano: dal ponte versione 11
       aiuto: j.aiuto === true, aiutoTetto: +j.aiutoTetto || 0, aiutoRimaste: Number.isFinite(+j.aiutoRimaste) ? +j.aiutoRimaste : null}));
   }
@@ -6494,13 +6738,19 @@ async function servCheck(force) {
   const c = claudeCfg();
   if (!claudeOk() || !c?.url || !c?.codice) return null;
   if (!navigator.onLine) return 'rete';
-  if (SERV.busy || (!force && Date.now() - SERV.last < 60 * 60e3)) return null;
+  if (SERV.busy || (!force && Date.now() - SERV.last < 10 * 60e3)) return null;
   SERV.busy = true; SERV.last = Date.now(); bump();   // «Controllo…» sui pulsanti
   try { servSalva(await claudeReq(c)); return 'ok'; }
   catch (e) {
     if (e?.code === 'codice') { servSalva(null); return 'codice'; }
     return 'rete';
   } finally { SERV.busy = false; bump(); }
+}
+/* prima di un lavoro che dipende da cosa sa fare il ponte (Claude sulle fatture, l'assistente): la sua risposta, se è più
+   vecchia di due minuti si richiede. Una richiesta già in corso si aspetta */
+async function servFresco(eta = 120e3) {
+  for (let i = 0; SERV.busy && i < 60; i++) await sleep(250);
+  if (Date.now() - SERV.last > eta) await servCheck(true);
 }
 function servApplica(quieto) {   // sospeso o da attivare: sola lettura, come per chi non ha il permesso di scrivere
   const blocca = servStato() === 'sospeso' || daAttivare();
@@ -6583,7 +6833,7 @@ function avvisoLetto(b) {
    I bar che non hanno l'assistente nel piano hanno la chat Aiuto: risponde solo su come si usa l'app, senza strumenti. */
 const AS = {msg: [], vista: [], busy: false, rimaste: null, prop: [], note: [], modo: ''};
 const AS_GIRI = 8;   // giri di strumenti per richiesta, al massimo
-const GUIDA = "# Barista Flow: guida per chi lavora al bar\n\nBarista Flow tiene banco e laboratorio di un bar: schede tecniche, lotti di produzione con scadenze e ingredienti, magazzino, acquisti con fatture e DDT, prezzi d'acquisto, registro HACCP. Funziona sul telefono, sull'iPad e sul computer; si installa sulla schermata Home.\n\n## Le sezioni\n- **Oggi**: le cose da fare per urgenza: lotti scaduti da smaltire (con «Smaltisci» o «Smaltisci tutti»), cosa scade oggi e nei prossimi giorni, fatture da importare, articoli sotto la scorta minima («Riordina» apre l'acquisto già compilato), prezzi in aumento, promemoria dell'abbonamento.\n- **Banco** (se in Impostazioni → Il tuo bar le vendite si scaricano al Banco): lo scontrino interno con i prodotti a tasti grandi; si toccano quelli venduti, si preme Invio e il magazzino scarica prima i lotti che scadono prima. L'ultimo scontrino si può annullare. Se le vendite sono impostate su «solo scadenze», il Banco non c'è: dei prodotti fatti si seguono solo le scadenze.\n- **Produzione**: i lotti prodotti e, in alto, le **Schede tecniche**.\n- **Magazzino**: gli articoli acquistati (materie prime, rivendita, imballaggi) e i prodotti fatti, con le giacenze lotto per lotto.\n- **Acquisti**: i documenti (fatture, DDT, scontrini, inventario iniziale), i **Prezzi** e i **Fornitori**.\n- **HACCP** (se il registro è attivo): il registro di autocontrollo del mese.\n- **Impostazioni** (icona in alto a destra): Il tuo bar, Codice dei lotti, Registro HACCP, Servizio e collegamenti, Dati e backup, Aspetto; in fondo **Aiuto**.\n- Il pulsante **+** apre le registrazioni rapide: produzione, acquisto, scarico, scheda, articolo, fornitore, importa fatture; «Produci di nuovo» propone le produzioni più frequenti.\n- La **lente** in alto cerca in tutta l'app.\n\n## Schede tecniche\nUna scheda ha ricetta e grammature, resa (in pezzi, kg o litri, con il peso di un pezzo), durata in giorni, tipo di scadenza («da consumarsi entro» o «preferibilmente entro»), conservazione, procedimento e prezzo di vendita. Gli ingredienti sono articoli del magazzino o semilavorati (altre schede, per esempio la crema pasticcera). I 14 allergeni si calcolano dagli ingredienti; «Può contenere tracce di» viene dalle etichette degli articoli e da quello che scrivi sulla scheda. L'elenco ingredienti per il cartello è in ordine di peso con gli allergeni in MAIUSCOLO; «Libro ingredienti» li raccoglie tutti. Costo e food cost vengono dai prezzi delle fatture. Una scheda si può duplicare, archiviare (sparisce dai prodotti da produrre) o scaricare in PDF.\n\n## Registrare una produzione\nCon + → Produzione (o «Produci un lotto» dalla scheda): si sceglie la scheda, la quantità fatta, la data. La scadenza si calcola con la durata della scheda e si può cambiare. L'app sceglie i lotti degli ingredienti, prima quelli che scadono prima, e scarta gli scaduti; le quantità si possono cambiare. Il codice del lotto si crea da solo (per esempio BIS-241126-1; come si scrive si sceglie in Impostazioni → Codice dei lotti). Dal lotto si risale a ogni ingrediente, con lotto del fornitore, scadenza e documento d'acquisto; da un lotto del fornitore si vede in quali prodotti è finito (utile per un richiamo). La scheda di produzione del lotto si scarica in PDF.\n\n## Registrare un acquisto\nCon + → Acquisto (o Acquisti → Registra documento): fornitore, tipo (fattura, DDT, scontrino), numero e data, poi le righe: articolo, quantità, unità, importo in euro senza IVA, lotto del fornitore e scadenza. Ogni riga diventa un lotto di magazzino. «Leggi l'etichetta» fotografa la confezione e scrive lotto e scadenza (serve il servizio attivo). Un documento può essere «solo storico prezzi»: non carica merce. L'inventario iniziale è la merce già in magazzino quando si comincia.\nLe **fatture elettroniche** si importano dai file XML (Acquisti → Importa fatture): l'app propone fornitore e articoli, ricorda gli abbinamenti e converte le unità (per esempio 1 pezzo = 1,5 kg). Con lo script del bar le fatture arrivano anche dalla posta. Si possono leggere anche fatture in PDF.\nCon il servizio attivo, aprendo una fattura **Claude** controlla le righe che l'app non sa ancora abbinare: propone l'articolo giusto, oppure un **articolo nuovo** (nome, tipo, unità, confezione, conservazione, allergeni certi: si crea con «Importa fattura», o si sistema con «Modifica»), la conversione per il magazzino, lotto e scadenza scritti nella descrizione, e dice se una riga non è merce (trasporto, cauzioni) o se la fattura non è di merce (bollette, servizi). Le proposte sono segnate «Proposto da Claude: controlla»: si conferma sempre. L'app avvisa dei **prezzi strani** rispetto all'ultimo acquisto (di solito è una conversione sbagliata) e delle quantità insolite. I PDF che l'app non legge bene li rilegge Claude. Se in Il tuo bar c'è la partita IVA, l'app segnala le fatture intestate a qualcun altro. Dal fornitore successivo in poi l'app ricorda gli abbinamenti confermati e Claude non serve più. Questi controlli non tolgono foto al bar.\n**Riordina con Claude** (Magazzino → Acquistati): Claude propone doppioni da unire (acquisti, lotti e ricette passano all'articolo che resta, l'altro va in archivio), nomi da sistemare, tipo, unità (solo per articoli senza lotti né ricette), confezione, conservazione e allergeni che mancano; si toglie la spunta a quello che non si vuole e si applica.\n\n## Articoli\nMagazzino → Nuovo articolo (o la fotocamera accanto, che parte dalla foto dell'etichetta). Si scrivono nome, tipo (materia prima, rivendita, imballaggio), **Una confezione contiene** (quanto e in che unità: kg, g, litri, ml o pezzi; il magazzino conta in kg, litri o pezzi), allergeni, tracce, conservazione, scorta minima, fornitore abituale. Creando l'articolo si possono scrivere le **Confezioni comprate**: con «Crea e continua» si apre l'acquisto già compilato. Con la foto dell'etichetta Claude compila nome, confezione, ingredienti, allergeni, tracce e conservazione; poi si controlla e si salva.\n\n## Magazzino, scarichi, scadenze\nLe giacenze si calcolano dai lotti: entrano con gli acquisti, escono con le produzioni, le vendite al Banco e gli scarichi. Uno scarico (+ → Scarico, o dal lotto) è una vendita, uno scarto o un uso interno; dal singolo lotto anche una rettifica d'inventario. I lotti scaduti si smaltiscono da Oggi; le operazioni veloci si annullano dall'avviso in basso. I giorni di preavviso delle scadenze si scelgono in Impostazioni → Il tuo bar.\n\n## Prezzi\nAcquisti → Prezzi: lo storico del prezzo al kg, al litro o al pezzo di ogni articolo, con grafico e confronto fra fornitori, i rincari e i cali del periodo e quanto è cambiato il costo delle schede. La soglia dei rincari si sceglie in Impostazioni → Il tuo bar.\n\n## Cercare\nLa lente in alto (sul computer anche il tasto /): si sceglie cosa cercare (lotti prodotti, lotti acquistati, documenti, articoli, schede, fornitori) e il periodo; si cerca per parole, data (21/11) o mese (agosto), anche senza scrivere niente.\n\n## Modificare, eliminare, archiviare\nOgni riga degli elenchi ha **⋮** a sinistra (sulle schede in alto a destra): Modifica, Archivia, Duplica, Elimina. Sul telefono si trascina la riga a sinistra per Modifica ed Elimina; sul computer c'è il tasto destro. Quello che deve restare nello storico non si elimina: un articolo usato in una scheda o con merce già usata, una scheda con lotti prodotti, un documento con lotti usati, un fornitore con documenti. Articoli e schede si possono **archiviare**: spariscono dagli elenchi e restano nello storico. Un articolo con acquisti solo suoi e merce non toccata si elimina insieme a quegli acquisti.\n\n## Assistente\nSe l'assistente è nel piano del bar, si apre dal fumetto in alto o dal +. Gli si chiede a parole quello che si farebbe nell'app: cercare (fatture di agosto, cosa scade, quanta farina c'è), registrare (produzioni, acquisti anche con articoli nuovi, scarichi, rettifiche di giacenza), cambiare (articoli, schede tecniche, lotti, documenti, fornitori, dati del bar), archiviare, unire doppioni, il registro HACCP (temperature, pulizie, giorni di chiusura), aprire una scheda o una sezione, scaricare un PDF. Per ogni modifica prepara un **riepilogo**: si applica con **Conferma** (o dicendo «sì»), si lascia con **Lascia stare** (o «no»), e dopo si torna indietro con **Annulla**. «Apri il modulo» lo porta nel modulo, da completare a mano. Più cose chieste insieme si confermano insieme. Se nel frattempo i dati cambiano, il riepilogo si aggiorna e si conferma di nuovo. **Eliminare per sempre** si conferma solo con il tasto rosso, mai a voce. Non tocca servizio, collegamenti, dispositivi, posta, sincronizzazione e backup.\n**A mani libere**: un tocco sul microfono e l'assistente ascolta, risponde a voce e riascolta; «sì» conferma, «basta» (o «Fine») chiude. Toccando il microfono mentre ascolta si manda subito, mentre parla lo si interrompe.\nSenza l'assistente nel piano c'è la **chat Aiuto** (Impostazioni → Aiuto): risponde su come si usa l'app, senza vedere i dati del bar.\n\n## Registro HACCP\nIl registro di autocontrollo (temperature e pulizie) si importa o si ricopia in Impostazioni → Registro HACCP. Ogni giorno si conferma con un tocco: la scheda si compila con i valori soliti, con nome e ora di chi conferma; le non conformità si segnano come NC con una nota. Il mese si scarica in PDF.\n\n## Impostazioni e dati\n- **Il tuo bar**: nome, indirizzo, partita IVA (compaiono in alto e sui PDF), vendite al Banco o solo scadenze, giorni di avviso, soglia dei rincari, IVA.\n- **Dispositivi del bar**: lo stesso bar su telefono, iPad, computer. Sul dispositivo che ha già il bar: «Mostra il QR» (se manca, fa prima collegare lo script del bar e accende la sincronizzazione). Sul dispositivo nuovo: dal benvenuto «Collega a un bar già avviato», oppure qui «Collega questo dispositivo» → «Inquadra il QR»: la fotocamera si apre dentro l'app (su iPhone e iPad non serve la fotocamera di sistema, che aprirebbe Safari invece dell'app sulla schermata Home). In alternativa «Con il link» e «Incolla il link». Sotto, lo stato della sincronizzazione e l'elenco dei dispositivi.\n- **Servizio e collegamenti**: l'attivazione del servizio (indirizzo e codice del bar, da chi ha installato Barista Flow) e lo script del bar per fatture dalla posta, notifiche e dispositivi.\n- **Dati e backup**: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi). Con lo script del bar telefono, computer e tablet hanno gli stessi dati (vedi Dispositivi del bar).\n- **Aspetto**: tema chiaro, scuro o automatico.\n- **Aiuto**: la chat (l'assistente, o la chat Aiuto se l'assistente non è nel piano), «Chiama l'assistenza» e «Scrivi a Barista Flow».\n\n## Servizio e abbonamento\nLettura delle etichette, controllo delle fatture, assistente e chat Aiuto passano dal servizio di chi ha installato Barista Flow, con un numero di foto e di richieste al mese; l'assistente c'è nei piani che lo comprendono. Se l'abbonamento è in scadenza compare un promemoria in Oggi; se è limitato si fermano lettura con Claude, assistente e fatture dalla posta; se è sospeso l'app va in sola lettura: si vede ed esporta tutto, ma non si registra niente di nuovo. Per pagamenti e problemi: Impostazioni → Aiuto → Chiama l'assistenza.\n";
+const GUIDA = "# Barista Flow: guida per chi lavora al bar\n\nBarista Flow tiene banco e laboratorio di un bar: schede tecniche, lotti di produzione con scadenze e ingredienti, magazzino, acquisti con fatture e DDT, prezzi d'acquisto, registro HACCP. Funziona sul telefono, sull'iPad e sul computer; si installa sulla schermata Home.\n\n## Le sezioni\n- **Oggi**: le cose da fare per urgenza: lotti scaduti da smaltire (con «Smaltisci» o «Smaltisci tutti»), cosa scade oggi e nei prossimi giorni, fatture da importare, articoli sotto la scorta minima («Riordina» apre l'acquisto già compilato), prezzi in aumento, promemoria dell'abbonamento.\n- **Banco** (se in Impostazioni → Il tuo bar le vendite si scaricano al Banco): lo scontrino interno con i prodotti a tasti grandi; si toccano quelli venduti, si preme Invio e il magazzino scarica prima i lotti che scadono prima. L'ultimo scontrino si può annullare. Se le vendite sono impostate su «solo scadenze», il Banco non c'è: dei prodotti fatti si seguono solo le scadenze.\n- **Produzione**: i lotti prodotti e, in alto, le **Schede tecniche**.\n- **Magazzino**: gli articoli acquistati (materie prime, rivendita, imballaggi) e i prodotti fatti, con le giacenze lotto per lotto.\n- **Acquisti**: i documenti (fatture, DDT, scontrini, inventario iniziale), i **Prezzi** e i **Fornitori**.\n- **HACCP** (se il registro è attivo): il registro di autocontrollo del mese.\n- **Impostazioni** (icona in alto a destra): Il tuo bar, Codice dei lotti, Registro HACCP, Servizio e collegamenti, Dati e backup, Aspetto; in fondo **Aiuto**.\n- Il pulsante **+** apre le registrazioni rapide: produzione, acquisto, scarico, scheda, articolo, fornitore, importa fatture; «Produci di nuovo» propone le produzioni più frequenti.\n- La **lente** in alto cerca in tutta l'app.\n\n## Schede tecniche\nUna scheda ha ricetta e grammature, resa (in pezzi, kg o litri, con il peso di un pezzo), durata in giorni, tipo di scadenza («da consumarsi entro» o «preferibilmente entro»), conservazione, procedimento e prezzo di vendita. Gli ingredienti sono articoli del magazzino o semilavorati (altre schede, per esempio la crema pasticcera). I 14 allergeni si calcolano dagli ingredienti; «Può contenere tracce di» viene dalle etichette degli articoli e da quello che scrivi sulla scheda. L'elenco ingredienti per il cartello è in ordine di peso con gli allergeni in MAIUSCOLO; «Libro ingredienti» li raccoglie tutti. Costo e food cost vengono dai prezzi delle fatture. Una scheda si può duplicare, archiviare (sparisce dai prodotti da produrre) o scaricare in PDF.\n\n## Registrare una produzione\nCon + → Produzione (o «Produci un lotto» dalla scheda): si sceglie la scheda, la quantità fatta, la data. La scadenza si calcola con la durata della scheda e si può cambiare. L'app sceglie i lotti degli ingredienti, prima quelli che scadono prima, e scarta gli scaduti; le quantità si possono cambiare. Il codice del lotto si crea da solo (per esempio BIS-241126-1; come si scrive si sceglie in Impostazioni → Codice dei lotti). Dal lotto si risale a ogni ingrediente, con lotto del fornitore, scadenza e documento d'acquisto; da un lotto del fornitore si vede in quali prodotti è finito (utile per un richiamo). La scheda di produzione del lotto si scarica in PDF.\n\n## Registrare un acquisto\nCon + → Acquisto (o Acquisti → Registra documento): fornitore, tipo (fattura, DDT, scontrino), numero e data, poi le righe: articolo, quantità, unità, importo in euro senza IVA, lotto del fornitore e scadenza. Ogni riga diventa un lotto di magazzino. «Leggi l'etichetta» fotografa la confezione e scrive lotto e scadenza (serve il servizio attivo). Un documento può essere «solo storico prezzi»: non carica merce. L'inventario iniziale è la merce già in magazzino quando si comincia.\nLe **fatture elettroniche** si importano dai file XML (Acquisti → Importa fatture): l'app propone fornitore e articoli, ricorda gli abbinamenti e converte le unità (per esempio 1 pezzo = 1,5 kg). Con lo script del bar le fatture arrivano anche dalla posta: appena arrivano l'app le scarica, e in Oggi c'è «N fatture arrivate dalla posta». Finché non si importano non sono negli Acquisti. Si possono leggere anche fatture in PDF.\nCon il servizio attivo **Claude** controlla le righe che l'app non sa ancora abbinare, da solo, appena la fattura arriva dalla posta o si sceglie il file (non serve aprirla): propone l'articolo giusto, oppure un **articolo nuovo** (nome, tipo, unità, confezione, conservazione, allergeni certi: si crea con «Importa fattura», o si sistema con «Modifica»), la conversione per il magazzino, lotto e scadenza scritti nella descrizione, e dice se una riga non è merce (trasporto, cauzioni) o se la fattura non è di merce (bollette, servizi). Le proposte sono segnate «Proposto da Claude: controlla»: si conferma sempre. Quando Claude ha abbinato tutte le righe, nell'elenco la fattura dice «Proposte di Claude»: con il pulsante **Proposte di Claude** si vede il riepilogo di tutte (righe, conversioni, articoli e fornitori nuovi, avvisi) e si importano con un tocco; per cambiare qualcosa si apre la fattura. La risposta di Claude resta sul dispositivo finché la fattura non si importa: riaprendo l'app non si rifà il controllo. L'app avvisa dei **prezzi strani** rispetto all'ultimo acquisto (di solito è una conversione sbagliata) e delle quantità insolite. I PDF che l'app non legge bene li rilegge Claude. Se in Il tuo bar c'è la partita IVA, l'app segnala le fatture intestate a qualcun altro. Dal fornitore successivo in poi l'app ricorda gli abbinamenti confermati e Claude non serve più. Questi controlli non tolgono foto al bar.\n**Riordina con Claude** (Magazzino → Acquistati): Claude propone doppioni da unire (acquisti, lotti e ricette passano all'articolo che resta, l'altro va in archivio), nomi da sistemare, tipo, unità (solo per articoli senza lotti né ricette), confezione, conservazione e allergeni che mancano; si toglie la spunta a quello che non si vuole e si applica.\n\n## Articoli\nMagazzino → Nuovo articolo (o la fotocamera accanto, che parte dalla foto dell'etichetta). Si scrivono nome, tipo (materia prima, rivendita, imballaggio), **Una confezione contiene** (quanto e in che unità: kg, g, litri, ml o pezzi; il magazzino conta in kg, litri o pezzi), allergeni, tracce, conservazione, scorta minima, fornitore abituale. Creando l'articolo si possono scrivere le **Confezioni comprate**: con «Crea e continua» si apre l'acquisto già compilato. Con la foto dell'etichetta Claude compila nome, confezione, ingredienti, allergeni, tracce e conservazione; poi si controlla e si salva.\n\n## Magazzino, scarichi, scadenze\nLe giacenze si calcolano dai lotti: entrano con gli acquisti, escono con le produzioni, le vendite al Banco e gli scarichi. Uno scarico (+ → Scarico, o dal lotto) è una vendita, uno scarto o un uso interno; dal singolo lotto anche una rettifica d'inventario. I lotti scaduti si smaltiscono da Oggi; le operazioni veloci si annullano dall'avviso in basso. I giorni di preavviso delle scadenze si scelgono in Impostazioni → Il tuo bar.\n\n## Prezzi\nAcquisti → Prezzi: lo storico del prezzo al kg, al litro o al pezzo di ogni articolo, con grafico e confronto fra fornitori, i rincari e i cali del periodo e quanto è cambiato il costo delle schede. La soglia dei rincari si sceglie in Impostazioni → Il tuo bar.\n\n## Cercare\nLa lente in alto (sul computer anche il tasto /): si sceglie cosa cercare (lotti prodotti, lotti acquistati, documenti, articoli, schede, fornitori) e il periodo; si cerca per parole, data (21/11) o mese (agosto), anche senza scrivere niente.\n\n## Modificare, eliminare, archiviare\nOgni riga degli elenchi ha **⋮** a sinistra (sulle schede in alto a destra): Modifica, Archivia, Duplica, Elimina. Sul telefono si trascina la riga a sinistra per Modifica ed Elimina; sul computer c'è il tasto destro. Quello che deve restare nello storico non si elimina: un articolo usato in una scheda o con merce già usata, una scheda con lotti prodotti, un documento con lotti usati, un fornitore con documenti. Articoli e schede si possono **archiviare**: spariscono dagli elenchi e restano nello storico. Un articolo con acquisti solo suoi e merce non toccata si elimina insieme a quegli acquisti.\n\n## Assistente\nSe l'assistente è nel piano del bar, si apre dal fumetto in alto o dal +. Gli si chiede a parole quello che si farebbe nell'app: cercare (fatture di agosto, cosa scade, quanta farina c'è), registrare (produzioni, acquisti anche con articoli nuovi, scarichi, rettifiche di giacenza), cambiare (articoli, schede tecniche, lotti, documenti, fornitori, dati del bar), archiviare, unire doppioni, il registro HACCP (temperature, pulizie, giorni di chiusura), aprire una scheda o una sezione, scaricare un PDF. Vede anche le **fatture arrivate dalla posta** e non ancora importate («sono arrivate le fatture?»): le importa con il riepilogo, una per una o tutte insieme, e apre quelle da abbinare a mano. Dei documenti sa quando sono entrati nell'app («le fatture registrate oggi»): la data di un documento è quella della fattura. Per ogni modifica prepara un **riepilogo**: si applica con **Conferma** (o dicendo «sì»), si lascia con **Lascia stare** (o «no»), e dopo si torna indietro con **Annulla**. «Apri il modulo» lo porta nel modulo, da completare a mano. Più cose chieste insieme si confermano insieme. Se nel frattempo i dati cambiano, il riepilogo si aggiorna e si conferma di nuovo. **Eliminare per sempre** si conferma solo con il tasto rosso, mai a voce. Non tocca servizio, collegamenti, dispositivi, posta, sincronizzazione e backup.\n**A mani libere**: un tocco sul microfono e l'assistente ascolta, risponde a voce e riascolta; «sì» conferma, «basta» (o «Fine») chiude. Toccando il microfono mentre ascolta si manda subito, mentre parla lo si interrompe.\nSenza l'assistente nel piano c'è la **chat Aiuto** (Impostazioni → Aiuto): risponde su come si usa l'app, senza vedere i dati del bar.\n\n## Registro HACCP\nIl registro di autocontrollo (temperature e pulizie) si importa o si ricopia in Impostazioni → Registro HACCP. Ogni giorno si conferma con un tocco: la scheda si compila con i valori soliti, con nome e ora di chi conferma; le non conformità si segnano come NC con una nota. Il mese si scarica in PDF.\n\n## Impostazioni e dati\n- **Il tuo bar**: nome, indirizzo, partita IVA (compaiono in alto e sui PDF), vendite al Banco o solo scadenze, giorni di avviso, soglia dei rincari, IVA.\n- **Dispositivi del bar**: lo stesso bar su telefono, iPad, computer. Sul dispositivo che ha già il bar: «Mostra il QR» (se manca, fa prima collegare lo script del bar e accende la sincronizzazione). Sul dispositivo nuovo: dal benvenuto «Collega a un bar già avviato», oppure qui «Collega questo dispositivo» → «Inquadra il QR»: la fotocamera si apre dentro l'app (su iPhone e iPad non serve la fotocamera di sistema, che aprirebbe Safari invece dell'app sulla schermata Home). In alternativa «Con il link» e «Incolla il link». Sotto, lo stato della sincronizzazione e l'elenco dei dispositivi.\n- **Servizio e collegamenti**: l'attivazione del servizio (indirizzo e codice del bar, da chi ha installato Barista Flow) e lo script del bar per fatture dalla posta, notifiche e dispositivi.\n- **Dati e backup**: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi). Con lo script del bar telefono, computer e tablet hanno gli stessi dati (vedi Dispositivi del bar).\n- **Aspetto**: tema chiaro, scuro o automatico.\n- **Aiuto**: la chat (l'assistente, o la chat Aiuto se l'assistente non è nel piano), «Chiama l'assistenza» e «Scrivi a Barista Flow».\n\n## Servizio e abbonamento\nLettura delle etichette, controllo delle fatture, assistente e chat Aiuto passano dal servizio di chi ha installato Barista Flow, con un numero di foto e di richieste al mese; l'assistente c'è nei piani che lo comprendono. Se l'abbonamento è in scadenza compare un promemoria in Oggi; se è limitato si fermano lettura con Claude, assistente e fatture dalla posta; se è sospeso l'app va in sola lettura: si vede ed esporta tutto, ma non si registra niente di nuovo. Per pagamenti e problemi: Impostazioni → Aiuto → Chiama l'assistenza.\n";
 const assOn = () => claudeOn() && servCache()?.assistente === true;
 const aiutoOn = () => claudeOn() && !assOn() && servCache()?.aiuto === true;   // la chat Aiuto, dal ponte versione 11
 const assStrumenti = () => [...ASS_STRUMENTI, ...AZI_STRUMENTI];
@@ -6597,13 +6847,15 @@ function assSistema() {
   const c = cfg(), t = today(), d = parseIso(t), h = hcfg();
   const giorno = d.toLocaleDateString('it-IT', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
   const reg = h && hcOn() ? ` Il registro HACCP è attivo${h.persone.length ? ` (persone: ${h.persone.join(', ')})` : ''}.` : ' Il registro HACCP non è impostato.';
-  return `Oggi è ${giorno} (${t}).${c.nome ? ` Il bar si chiama ${c.nome}.` : ''} ${vendite() ? 'Le vendite si scaricano al Banco.' : 'Le vendite non si scaricano: dei prodotti fatti si seguono solo le scadenze.'}${reg}${S.ro ? ' Ora l’app è in sola lettura: si può guardare, non cambiare.' : ''}
+  const posta = postaMail(postaCoda());
+  return `Oggi è ${giorno} (${t}).${c.nome ? ` Il bar si chiama ${c.nome}.` : ''} ${vendite() ? 'Le vendite si scaricano al Banco.' : 'Le vendite non si scaricano: dei prodotti fatti si seguono solo le scadenze.'}${reg}${posta ? ` Dalla posta ${posta === 1 ? 'è arrivata una fattura' : `sono arrivate ${posta} fatture`} da importare.` : ''}${S.ro ? ' Ora l’app è in sola lettura: si può guardare, non cambiare.' : ''}
 Come lavori dentro l'app:
 - Per i dati del bar usa gli strumenti di lettura. Nelle date scrivi AAAA-MM-GG; un mese intero va dal primo all'ultimo giorno; «la settimana scorsa», «quest'anno» e simili calcolali da oggi.
 - Sotto la tua risposta l'app mostra le righe trovate, che si possono toccare: tu riassumi (quanti sono, i totali, cosa spicca) senza ricopiarle tutte.
 - Per cambiare i dati usa gli strumenti che preparano un riepilogo (registra_…, nuovo_…, modifica_…, rettifica_giacenza, archivia, unisci_articoli, elimina, haccp_…, modifica_bar). L'app lo mostra con «Conferma»: la persona lo applica con un tocco o dicendo «sì», e dopo può annullarlo. Quando il riepilogo è pronto di' in una frase cosa farai e chiedi «Confermi?». Non dire mai che è già fatto.
 - Più cose nella stessa richiesta: chiama più strumenti nella stessa risposta, si confermano insieme. Un articolo che ancora non c'è, dentro un acquisto: nella sua riga con nuovo_articolo. Se una cosa dipende da un'altra che non è ancora confermata, prepara la prima e la seconda dopo la conferma.
 - Se un nome è ambiguo o manca qualcosa che serve (la quantità, chi ha fatto le pulizie), chiedilo prima. Se uno strumento risponde con un errore, spiegalo con parole semplici o chiedi quello che manca.
+- Le fatture arrivate dalla posta (o caricate in «Importa fatture») non sono negli acquisti finché non si importano: cerca non le trova. Se la persona parla di fatture appena arrivate, mandate per mail o da importare, guarda fatture_da_importare; per importarle importa_fattura, una chiamata per fattura (si confermano insieme). Quelle che non si importano da qui (righe da abbinare, importi da controllare) aprile con apri, cosa fattura_da_importare. Dei documenti, data è la data della fattura; registrato_il è il giorno in cui è entrato nell'app.
 - Eliminare per sempre solo se la persona lo chiede, con lo strumento elimina: si conferma soltanto con il tasto rosso «Elimina per sempre», non a voce, e va detto. Se si può archiviare, proponi prima l'archivio.
 - Non puoi attivare il servizio, collegare dispositivi, impostare lo script della posta, la sincronizzazione, i backup e il codice dei lotti: spiega dove si fa (Impostazioni).
 - Le righe che cominciano con [App] sono note dell'app (cosa è stato confermato, annullato o lasciato stare), non parole della persona.
@@ -6632,6 +6884,7 @@ const ASS_STRUMENTI = [
       testo: {type: 'string', description: 'Parole da cercare: nome, lotto, fornitore, numero. Vuoto per tutti.'},
       dal: AS_DATA, al: AS_DATA,
       tipo_documento: {type: 'string', enum: ['fattura', 'ddt', 'scontrino', 'inventario']},
+      registrati_dal: {type: 'string', description: 'Solo documenti: entrati nell’app da questo giorno (AAAA-MM-GG), qualunque sia la loro data'},
       stato: {type: 'string', enum: ['con_giacenza', 'finiti'], description: 'Solo per i lotti'},
       categoria: {type: 'string', enum: ['materia', 'rivendita', 'imballaggio'], description: 'Solo per gli articoli'}},
       required: ['cosa']}},
@@ -6643,6 +6896,8 @@ const ASS_STRUMENTI = [
     input_schema: {type: 'object', properties: {articolo: {type: 'string'}, dal: AS_DATA, al: AS_DATA}, required: ['articolo']}},
   {name: 'scheda', description: 'I dettagli di una scheda tecnica: resa, durata, ingredienti con le quantità, allergeni, tracce, costo e prezzo di vendita.',
     input_schema: {type: 'object', properties: {nome: {type: 'string'}}, required: ['nome']}},
+  {name: 'fatture_da_importare', description: 'Le fatture dei fornitori arrivate dalla posta (o caricate in «Importa fatture») e non ancora importate negli acquisti: prima di rispondere l’app le scarica e Claude ne controlla le righe. Per ognuna: fornitore, numero, data, totali, da dove è arrivata, a che punto è, se si può importare subito (con quello che entrerebbe in magazzino) o perché va aperta.',
+    input_schema: {type: 'object', properties: {testo: {type: 'string', description: 'Fornitore o numero; vuoto per tutte'}}}},
   {name: 'documento', description: 'Un documento d’acquisto per intero: intestazione e righe con articolo, quantità, importo, lotto, scadenza e quanto è già stato usato. Si riconosce da numero, fornitore e data.',
     input_schema: {type: 'object', properties: {documento: {type: 'string', description: 'Numero del documento'}, fornitore: {type: 'string'}, data: AS_DATA}}},
   {name: 'registro_haccp', description: 'Il registro HACCP di un mese (questo, se non c’è): voci, persone e, giorno per giorno, temperature e pulizie confermate (da chi e a che ora), non conformità, giorni chiusi e quelli che mancano.',
@@ -6671,7 +6926,7 @@ const qNum = x => r6(+x || 0);
 function assRec(k, x) {
   if (k === 'prod') return {lotto: x.p.lotto, prodotto: lotName(x), data: x.data, quantita: qNum(x.qta), giacenza: qNum(x.res), unita: lotUnit(x), scadenza: x.scad || null, stato: st(x).t, operatore: x.p.operatore || undefined};
   if (k === 'acq') return {articolo: lotName(x), lotto_fornitore: x.lottoF || null, documento: docName(x.doc), fornitore: fornName(x.doc.fornitoreId) || null, data: x.data, quantita: qNum(x.qta), giacenza: qNum(x.res), unita: lotUnit(x), scadenza: x.scad || null, stato: st(x).t};
-  if (k === 'doc') return {documento: docName(x), tipo: TIPI[x.tipo] || x.tipo, data: x.data || null, fornitore: fornName(x.fornitoreId) || null, righe: (x.righe || []).length, totale_senza_iva: r6(docTot(x)),
+  if (k === 'doc') return {documento: docName(x), tipo: TIPI[x.tipo] || x.tipo, data: x.data || null, registrato_il: +x.creato ? isoOf(new Date(+x.creato)) : undefined, fornitore: fornName(x.fornitoreId) || null, righe: (x.righe || []).length, totale_senza_iva: r6(docTot(x)),
     articoli: [...new Set((x.righe || []).map(r => S.data.articoli.get(r.articoloId)?.nome).filter(Boolean))].slice(0, 8), solo_storico_prezzi: x.soloPrezzi || undefined};
   if (k === 'art') { const s = artStock(x.id); return {nome: x.nome, tipo: CAT[x.categoria] || CAT.materia, giacenza: s.usable, unita: unitOk(x.unita), scaduto: s.expired || undefined, prossima_scadenza: s.next || undefined, confezione: confTesto(x.confezione) || undefined, fornitore_abituale: fornName(x.fornitoreId) || undefined,
     scorta_minima: +x.scortaMin || undefined, allergeni: (x.allergeni || []).length ? x.allergeni.map(k => ALGN[k]) : undefined, conservazione: CONS[x.conservazione] || undefined, prezzo_vendita: +x.prezzoVendita || undefined, archiviato: x.archiviato || undefined}; }
@@ -6688,7 +6943,8 @@ const ASS_FARE = {
     const k = AS_K[i.cosa]; if (!k) return {dati: {errore: 'Cosa cercare: lotti_prodotti, lotti_acquistati, documenti, articoli, schede o fornitori.'}};
     const da = isoOk(i.dal), a = isoOk(i.al);
     const f = {q: String(i.testo || '').slice(0, 120), doc: TIPI[i.tipo_documento] ? i.tipo_documento : '', stato: i.stato === 'con_giacenza' ? 'giac' : i.stato === 'finiti' ? 'fin' : '', cat: CAT[i.categoria] ? i.categoria : '', per: da || a ? {da, a} : null};
-    const xs = cercaTipo(k, f), dati = {totale: xs.length, elementi: xs.slice(0, 40).map(x => assRec(k, x))};
+    const reg = k === 'doc' ? isoOk(i.registrati_dal) : '';
+    const xs = cercaTipo(k, f).filter(x => !reg || (+x.creato && isoOf(new Date(+x.creato)) >= reg)), dati = {totale: xs.length, elementi: xs.slice(0, 40).map(x => assRec(k, x))};
     if (xs.length > 40) dati.nota = `Ne mostro 40 su ${xs.length}: per gli altri restringi il periodo o le parole.`;
     if (k === 'doc') dati.totale_senza_iva = r6(xs.reduce((t, d) => t + docTot(d), 0));
     return {dati, righe: {k, ids: xs.map(x => AS_ID(k, x)), f}};
@@ -6738,6 +6994,17 @@ const ASS_FARE = {
       righe: (d.righe || []).map(r => { const a = S.data.articoli.get(r.articoloId), l = Dd.acq.get(`${d.id}:${r.id}`), usato = l ? r6(l.usedQ - l.movQ) : 0; return {articolo: a?.nome || 'articolo eliminato', quantita: qNum(r.qta), unita: unitOk(a?.unita) || 'kg', importo: r.importo ?? null, lotto: r.lotto || null, scadenza: r.scadenza || null, gia_usato: usato > EPS ? usato : undefined}; }),
       totale_senza_iva: r6(docTot(d))}, righe: {lista: [['doc', d.id]]}};
   },
+  fatture_da_importare: i => {
+    const pw = feParole(i.testo || '');
+    const xs = feDaImportare().filter(e => pw.every(w => norm(`${e.f.forn.nome || ''} ${e.f.numero || ''}`).includes(w)));
+    const dati = {totale: xs.length, fatture: xs.slice(0, 15).map(feAssRec)};
+    if (xs.length > 15) dati.nota = `Ne mostro 15 su ${xs.length}: le altre sono in Acquisti → Importa fatture.`;
+    const ferme = postaCoda().filter(x => !FE.posta.has(x.id)).length;
+    if (ferme) dati.non_scaricate = `${ferme === 1 ? 'Un allegato' : ferme + ' allegati'} della posta non si ${ferme === 1 ? 'è' : 'sono'} ancora scaricat${ferme === 1 ? 'o' : 'i'}${postaCfg()?.errore ? ': ' + postaCfg().errore : ': riprova tra poco'}.`;
+    if (!postaOn()) dati.posta = 'La posta non è collegata: le fatture si caricano da Acquisti → Importa fatture, o si collega lo script del bar.';
+    if (xs.length && !feAiOn()) dati.claude = 'Claude non controlla le fatture di questo bar: le righe nuove si abbinano a mano, aprendo la fattura.';
+    return {dati, righe: xs.length ? {fatture: xs.map(e => e.key)} : null};
+  },
   registro_haccp: i => {
     const c = hcfg(); if (!c) return {dati: {errore: 'Il registro HACCP non è impostato: si imposta in Impostazioni → Registro HACCP.'}};
     const t = today(), mese = /^\d{4}-\d{2}$/.test(i.mese || '') ? i.mese : t.slice(0, 7);
@@ -6745,6 +7012,13 @@ const ASS_FARE = {
     const giorni = hcGiorni(mese).filter(d => d <= t && (!c.dal || d >= c.dal)).map(d => { const x = hcRec(d); return x?.chiuso ? {data: d, chiuso: true} : {data: d, temperature: giro(x?.temp, c.temperature.length), pulizie: giro(x?.pul, c.pulizie.length)}; });
     return {dati: {mese, attivo: hcOn(), temperature: c.temperature.map(x => `${hcNome(x)} (${hcLimTxt(x)}, di solito ${hcDeg(x.solito)}${x.spento ? ', spento' : ''})`), pulizie: c.pulizie.map(hcNome), persone: c.persone, giorni}};
   },
+};
+
+/* --- prima di certi strumenti, quello che va aspettato: le fatture della posta scaricate e controllate da Claude --- */
+const ASS_PRIMA = {
+  fatture_da_importare: () => feAttendi(),
+  importa_fattura: async i => { await feAttendi(); const t = feTrova(i); if (t.e) await feAttendi(45000, feAiAspetta(t.e)); },
+  apri: i => ['fattura_da_importare', 'fatture_da_importare'].includes(i.cosa) ? feAttendi(20000) : null,
 };
 
 /* --- la conversazione mandata al ponte: dall'ultima domanda che ci sta (non si taglia fra uno strumento e il suo risultato) --- */
@@ -6808,13 +7082,14 @@ async function assChiedi(testo) {
       if (t) voce.ai = voce.ai ? `${voce.ai}\n\n${t}` : t;
       if ((t || usi.length) && !AS.vista.includes(voce)) AS.vista.push(voce);
       if (!usi.length) break;
+      await Promise.all(usi.map(u => { try { return Promise.resolve(ASS_PRIMA[u.name]?.(u.input || {})).catch(() => {}); } catch { return null; } }));
       const ris = usi.map(u => {
         let r = null;
         // le azioni si preparano sui dati come se le proposte precedenti di questa risposta fossero già scritte
         try { r = ASS_FARE[u.name] ? ASS_FARE[u.name](u.input || {}) : aziSimula(aziInSospeso(voce), () => aziFai(u.name, u.input)); } catch { r = null; }
         r ||= {dati: {errore: AZI_FARE[u.name] || ASS_FARE[u.name] ? 'Non è riuscito: riprova o chiedi in un altro modo.' : 'Questo strumento non c’è.'}};
         if (r.righe) {   // le stesse righe chieste due volte si mostrano una volta
-          const k = JSON.stringify(r.righe.k ? [r.righe.k, r.righe.ids] : r.righe.lista || r.righe.lotti || r.righe.prezzi);
+          const k = JSON.stringify(r.righe.k ? [r.righe.k, r.righe.ids] : r.righe.lista || r.righe.lotti || r.righe.prezzi || ['fatture', r.righe.fatture]);
           if (!voce.righe.some(x => x.chiave === k)) voce.righe.push({...r.righe, chiave: k});
         }
         if (r.proposta) voce.prop.push(AS.prop.push({...r.proposta, strumento: u.name, input: clone(u.input || {}), stato: 'attesa'}) - 1);
@@ -6867,7 +7142,9 @@ function assApriModulo(m) {
 }
 
 /* --- la chat --- */
-function sheetAssistente() {
+async function sheetAssistente() {
+  // cosa sa fare il ponte (il piano del bar, un aggiornamento appena fatto): se non si sa da poco, si richiede
+  if (!assOn() && !aiutoOn()) await servFresco(15e3); else servFresco();
   const ass = assOn();
   if (!ass && !aiutoOn()) { toast('La chat si usa con il servizio attivo: Impostazioni → Servizio e collegamenti.', true); return; }
   if (top()?.isAss) return;
@@ -6887,7 +7164,7 @@ function assCorpo() {
   const ass = assOn(), cosa = ass ? ['richiesta', 'richieste'] : ['domanda', 'domande'];
   const pochi = AS.rimaste != null && AS.rimaste <= 10 ? `<p class="hint">${AS.rimaste ? `Ti ${AS.rimaste === 1 ? `resta una ${cosa[0]}` : `restano ${AS.rimaste} ${cosa[1]}`} questo mese.` : `Le ${cosa[1]} di questo mese sono finite.`}</p>` : '';
   if (!AS.vista.length) return ass ? `<div class="ass-intro"><p>Chiedimi dei dati del bar, o dimmi cosa registrare, cambiare o eliminare: preparo il riepilogo e confermi tu. Tocca il microfono per parlarmi a mani libere.</p>
-    <div class="ass-sugg">${AS_SUGG.map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+    <div class="ass-sugg">${(postaCoda().length ? ['Importa le fatture arrivate dalla posta', ...AS_SUGG.slice(0, 4)] : AS_SUGG).map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare. Ogni modifica la confermi tu, e si può annullare. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`
     : `<div class="ass-intro"><p>Chiedimi come si usa Barista Flow: dove si trova una funzione, come si fa una cosa, passo per passo.</p>
     <div class="ass-sugg">${AIUTO_SUGG.map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
@@ -6905,6 +7182,10 @@ function assRighe(r, dove) {
   const Dd = drv();
   const di = (k, id) => k === 'prod' ? Dd.prod.get(id) : k === 'acq' ? Dd.acq.get(id) : k === 'doc' ? S.data.documenti.get(id) : k === 'art' ? S.data.articoli.get(id) : k === 'ric' ? S.data.ricette.get(id) : S.data.fornitori.get(id);
   const riga = (k, id) => { const x = di(k, id); return x ? cercaRiga(k, x) : ''; };
+  if (r.fatture) {   // le fatture da importare: si toccano e si aprono
+    const tutte = feTutte(), xs = r.fatture.map(k => tutte.find(e => e.key === k)).filter(e => e?.f);
+    return xs.length ? `<div class="list">${xs.slice(0, 6).map(e => feRiga(e, `data-act="fe-open-k" data-k="${esc(e.key)}"`)).join('')}</div>${xs.length > 6 ? `<button type="button" class="lnk ass-tutti" data-act="fe-import">Vedi tutte le ${xs.length} in «Importa fatture»</button>` : ''}` : '';
+  }
   if (r.prezzi) { const a = S.data.articoli.get(r.prezzi); return a ? `<div class="list"><button type="button" class="row" data-act="open-prezzi" data-id="${esc(a.id)}">${av(IC.trend, 'tint')}<span class="m"><b>Prezzi di ${esc(a.nome)}</b><span>Storico, grafico e fornitori</span></span></button></div>` : ''; }
   const coppie = r.k ? r.ids.map(id => [r.k, id]) : r.lista || r.lotti || [];
   const vis = coppie.map(([k, id]) => riga(k, id)).filter(Boolean);
@@ -7032,7 +7313,7 @@ function aziDiff(prima, dopo, campi) {
 /* la proposta: per Claude il riepilogo in breve, per la chat tutto il resto */
 function aziPronta(p) {
   const proposta = {titolo: p.titolo, righe: p.righe.filter(Boolean), avvisi: (p.avvisi || []).filter(Boolean), ops: p.ops, elimina: !!p.elimina, modulo: p.modulo || null,
-    ls: p.ls || [], allegati: p.allegati || [], senzaAnnulla: !!p.senzaAnnulla};
+    ls: p.ls || [], allegati: p.allegati || [], senzaAnnulla: !!p.senzaAnnulla, dopo: p.dopo || null, annullato: p.annullato || null};   // dopo, annullato: quello che non sta nei dati (una fattura della posta)
   const piano = t => t.replace(/\u00a0/g, ' ');   // per Claude, spazi normali
   return {dati: {pronto: true, ...(proposta.elimina ? {elimina: true} : {}), riepilogo: piano([proposta.titolo, ...proposta.righe].join(' · ')).slice(0, 1500), ...(proposta.avvisi.length ? {avvisi: proposta.avvisi.map(piano)} : {})}, proposta};
 }
@@ -7189,8 +7470,10 @@ const AZI_STRUMENTI = [
   {name: 'modifica_bar', description: 'Prepara le modifiche ai dati del bar (Impostazioni → Il tuo bar): solo i campi da cambiare. Vendite: «banco» scarica le vendite al Banco, «scadenze» segue solo le scadenze dei prodotti.',
     input_schema: {type: 'object', properties: {nome: {type: 'string'}, indirizzo: {type: 'string'}, partita_iva: {type: 'string'}, giorni_avviso: {type: 'integer', description: 'Giorni di preavviso delle scadenze'}, iva: {type: 'number'}, soglia_rincaro: {type: 'number', description: 'Percentuale'},
       vendite: {type: 'string', enum: ['banco', 'scadenze']}}}},
-  {name: 'apri', description: 'Apre una sezione dell’app o la scheda di qualcosa: articolo, scheda tecnica, lotto, documento, fornitore, prezzi di un articolo, fatture da importare. Non cambia niente.',
-    input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['sezione', 'articolo', 'scheda', 'lotto', 'documento', 'fornitore', 'prezzi', 'fatture_da_importare']},
+  {name: 'importa_fattura', description: 'Prepara l’importazione negli acquisti di una fattura da importare (vedi fatture_da_importare): ogni riga con il suo articolo, la conversione, lotto e scadenza come li sa l’app o li ha proposti Claude; nascono il fornitore e gli articoli nuovi. Solo se si_importa è vero: altrimenti la fattura va aperta (apri, cosa fattura_da_importare) e controllata a mano. Una chiamata per fattura.',
+    input_schema: {type: 'object', properties: {fattura: {type: 'string', description: 'Numero della fattura'}, fornitore: {type: 'string'}, data: AZI_D}}},
+  {name: 'apri', description: 'Apre una sezione dell’app o la scheda di qualcosa: articolo, scheda tecnica, lotto, documento, fornitore, prezzi di un articolo, l’elenco delle fatture da importare o una di loro (per abbinare le righe a mano). Non cambia niente.',
+    input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['sezione', 'articolo', 'scheda', 'lotto', 'documento', 'fornitore', 'prezzi', 'fatture_da_importare', 'fattura_da_importare']},
       sezione: {type: 'string', enum: ['oggi', 'banco', 'produzione', 'schede', 'magazzino', 'acquisti', 'prezzi', 'fornitori', 'haccp', 'impostazioni']}, nome: {type: 'string', description: 'Il nome, il codice del lotto o il numero del documento'}, fornitore: {type: 'string'}, data: AZI_D}, required: ['cosa']}},
   {name: 'scarica', description: 'Prepara il pulsante per scaricare: la scheda tecnica di un prodotto, la scheda di produzione di un lotto, il registro HACCP di un mese.',
     input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['scheda_tecnica', 'scheda_produzione', 'registro_haccp']}, nome: {type: 'string', description: 'Per la scheda tecnica'}, lotto: {type: 'string', description: 'Codice del lotto prodotto'}, mese: {type: 'string', description: 'AAAA-MM'}}, required: ['cosa']}},
@@ -7727,6 +8010,23 @@ const AZI_FARE = {
     if (!dopo.registrato && dopo.nome && !countSample()) dopo.registrato = Date.now();
     return aziPronta({titolo: 'Dati del bar', righe: d, ops: [{col: 'impostazioni', id: 'generale', doc: dopo}]});
   },
+  /* una fattura arrivata dalla posta (o caricata), importata come con «Importa fattura»: le righe come le abbina l'app
+     o le ha proposte Claude, il fornitore e gli articoli nuovi. Fatto: la fattura esce da quelle da importare (e la mail
+     dalla coda); annullato: ci torna */
+  importa_fattura: i => {
+    const t = feTrova(i); if (!t.e) throw aziNo(t.no, t.candidati ? {fatture: t.candidati} : undefined);
+    const e = t.e, f = e.f;
+    if (e.ai?.stato === 'attesa') throw aziNo('Claude sta ancora controllando questa fattura: riprova tra poco.');
+    const p = fePiano(e);
+    if (!p.ok) throw aziNo(`${feTitolo(e)} non si importa da qui: ${p.motivo}. Va aperta e controllata a mano (apri, cosa fattura_da_importare).`, p.aperte.length ? {da_abbinare: p.aperte} : undefined);
+    const x = feOps(e, p.fid, p.solo, p.lines, p.carica, p.nuovi);
+    if (!x) throw aziNo('Un articolo nuovo proposto da Claude è senza nome: la fattura va aperta e abbinata a mano.');
+    const righe = [`Fornitore: ${f.forn.nome || 'senza nome'}${p.nuovoForn ? ' (nuovo: si crea)' : ''}`, ...p.righe,
+      p.solo ? 'Collegata ai DDT già registrati: si completano i loro prezzi, la merce è già in magazzino.' : ''];
+    return aziPronta({titolo: `Importa la ${feTitolo(e).replace(/^Fattura/, 'fattura')}`, righe, avvisi: p.avvisi, ops: x.ops,
+      dopo: async () => { e.done = true; feAiMemo(e, 'via'); if (e.posta) await fePostaClose(); feRidisegna(); },
+      annullato: async () => { e.done = false; if (e.posta) await fePostaRiapri(e); feRidisegna(); }});
+  },
   apri: i => {
     const a = aziApri(i);
     return {dati: {fatto: true, aperto: a.etichetta}, azione: {apri: a}};
@@ -7761,7 +8061,11 @@ function aziApri(i) {
   if (i.cosa === 'lotto') { const l = aziLotto({lotto: i.nome}); return {k: l.kind, id: l.key, etichetta: `il lotto ${l.kind === 'prod' ? l.p.lotto : l.lottoF}`}; }
   if (i.cosa === 'documento') { const d = aziDoc({documento: i.nome, fornitore: i.fornitore, data: i.data}); return {k: 'doc', id: d.id, etichetta: docName(d)}; }
   if (i.cosa === 'fatture_da_importare') return {k: 'fatture', etichetta: 'le fatture da importare'};
-  throw aziNo('Cosa aprire: sezione, articolo, scheda, lotto, documento, fornitore, prezzi o fatture da importare.');
+  if (i.cosa === 'fattura_da_importare') {
+    const t = feTrova({fattura: i.nome, fornitore: i.fornitore, data: i.data}); if (!t.e) throw aziNo(t.no, t.candidati ? {fatture: t.candidati} : undefined);
+    return {k: 'fattura', id: t.e.key, etichetta: feTitolo(t.e).replace(/^Fattura/, 'la fattura')};
+  }
+  throw aziNo('Cosa aprire: sezione, articolo, scheda, lotto, documento, fornitore, prezzi, fatture da importare o una fattura da importare.');
 }
 function aziApriEsegui(a) {
   if (!a) return;
@@ -7774,6 +8078,7 @@ function aziApriEsegui(a) {
   else if (a.k === 'acq' && drv().acq.has(a.id)) sheetLottoAcq(a.id);
   else if (a.k === 'doc' && S.data.documenti.has(a.id)) sheetDocumento(a.id);
   else if (a.k === 'fatture') sheetFatture();
+  else if (a.k === 'fattura') { const e = feTutte().find(x => x.key === a.id); if (e?.f && !e.done) sheetFattura(e); else sheetFatture(); }
 }
 
 /* --- lo strumento chiamato: gli errori detti a Claude, mai un'eccezione --- */
@@ -7842,6 +8147,7 @@ async function aziConferma(vi) {
       fatti.push({i, prop: x.proposta, u});
     }
     for (const f of fatti) { Object.assign(AS.prop[f.i], f.prop, {stato: 'fatta', undo: f.u, errore: '', cambiata: false}); for (const [a, b] of f.prop.ls) lsSet(a, b); }
+    for (const f of fatti) if (f.prop.dopo) { try { await f.prop.dopo(); } catch (err) { console.error(err); } }
     AS.note.push(`confermato e fatto: ${ids.map(i => AS.prop[i].titolo).join('; ')}`);
     buzz(); assDipingi(); return 'fatto';
   } finally { AZI.lavora = false; }
@@ -7883,6 +8189,7 @@ async function aziAnnulla(vi, pi) {
     for (const i of [...ids].reverse()) ok = (await aziRipristina(AS.prop[i].undo)) && ok;
     if (!ok) { toast('Annullare non è riuscito del tutto: controlla i dati.', true); return false; }
     for (const i of ids) Object.assign(AS.prop[i], {stato: 'annullata', undo: null});
+    for (const i of ids) if (AS.prop[i].annullato) { try { await AS.prop[i].annullato(); } catch (err) { console.error(err); } }
     AS.note.push(`annullato (i dati sono tornati com’erano): ${ids.map(i => AS.prop[i].titolo).join('; ')}`);
     assDipingi(); return true;
   } finally { AZI.lavora = false; }
@@ -9540,6 +9847,9 @@ const ACT = {
   'fe-import': () => sheetFatture(),
   'fe-open': b => { const e = FE.list[+b.dataset.i]; if (e?.f) sheetFattura(e); },
   'fe-all': () => feAll(),
+  'fe-proposte': () => sheetProposte(),
+  'fe-proposte-ok': () => feImportaProposte(),
+  'fe-open-k': b => { const e = feTutte().find(x => x.key === b.dataset.k); if (e?.f && !e.done) sheetFattura(e); },
   'fe-scarta': async () => { const o = top(), e = o?.entry; if (!e) return; o.dirty = false; e.scartata = true; closeSheet(); await fePostaClose(); refreshSheets(); toast('Non importata: esce dalle fatture arrivate dalla posta.'); },
   'posta-setup': () => formPosta(),
   'posta-sync': () => postaSync(true),

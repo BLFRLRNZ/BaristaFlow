@@ -3,7 +3,9 @@
    abbinato) vanno al ponte, che le passa a Claude con l'elenco degli articoli. Tornano le proposte: l'articolo, uno
    nuovo da creare o «non è merce», con la conversione per il magazzino, lotto e scadenza se scritti nella descrizione e
    una nota se qualcosa non torna. I PDF che l'app non ha letto bene li rilegge Claude dal testo. Il controllo non toglie
-   niente alle foto del bar (il ponte lo conta a parte). Si conferma sempre: gli articoli nuovi nascono con «Importa». */
+   niente alle foto del bar (il ponte lo conta a parte). Parte da solo appena le fatture arrivano dalla posta o si
+   scelgono (feSfondo, in fatture.js), così aprendole le proposte ci sono già. Si conferma sempre: gli articoli nuovi
+   nascono con «Importa». */
 const feAiOn = () => claudeOn() && servCache()?.fatture === true;
 // l'elenco degli articoli per Claude: quanto basta per abbinare, niente di più
 function feAiArticoli(fid) {
@@ -29,22 +31,33 @@ function feAiErr(e) {
 }
 // un PDF da rileggere: righe che mancano, importi che non tornano, quantità non lette
 const feAiPdf = (f, m) => !!f.pdf && Array.isArray(f.testo) && f.testo.length > 0 && (!f.righe.length || f.quadra !== true || f.righe.some((r, i) => !m[i]?.skip && !r.ok));
-/* chiede a Claude le proposte per una fattura; quando arrivano chiama fatto() (il foglio della fattura le applica) */
+/* chiede a Claude le proposte per una fattura. fatto() si chiama quando il controllo parte e quando finisce: anche se
+   l'ha già fatto partire qualcun altro (il controllo in sottofondo, il foglio della fattura), lo sa chi è in ascolto */
+const feAiAvvisa = e => { for (const fn of [...(e.aiAscolta || [])]) { try { fn(); } catch (err) { console.error(err); } } };
+const feAiServe = e => {   // da controllare in sottofondo: non importata, del bar, con righe nuove o un PDF da rileggere
+  if (!e?.f || e.done || e.scartata || e.err || ['attesa', 'fatto'].includes(e.ai?.stato) || !FE_TIPI.includes(e.f.tipo) || feIntestata(e.f) === false) return false;
+  const fid = feFornOf(e.f), m = feMatch(e.f, fid);
+  return !feDup(e.f, fid) && (feAiPdf(e.f, m) || m.some(x => !x.sure));
+};
 async function feAiChiedi(e, fatto) {
+  if (fatto) (e.aiAscolta ||= new Set()).add(fatto);
   if (!feAiOn() || !e.f || ['attesa', 'fatto'].includes(e.ai?.stato)) return;
   const f = e.f, fid = feFornOf(f), m = feMatch(f, fid), pdf = feAiPdf(f, m);
   const idx = pdf ? [] : f.righe.map((r, i) => i).filter(i => !m[i].sure);
   if (!pdf && !idx.length) return;   // tutte già abbinate da prima: niente da chiedere
   e.ai = {stato: 'attesa', pdf};
-  fatto();
+  feAiAvvisa(e);
+  const f0 = e.f;
   const base = {cosa: 'fatture', fornitore: {nome: f.forn.nome || '', piva: fePiva(f.forn.piva) || ''}, articoli: feAiArticoli(fid)};
   try {
     const j = await claudeReq(claudeCfg(), pdf ? {...base, modo: 'pdf', testo: f.testo.slice(0, 2500).map(t => String(t).slice(0, 400))}
       : {...base, modo: 'righe', righe: idx.map(i => { const r = f.righe[i]; return {i, descr: String(r.descr || '').slice(0, 300), codice: r.codice || '', qta: r.qta, um: r.um || '', prezzo: r.prezzo, totale: r.totale}; })});
+    if (e.f !== f0) { delete e.ai; feAiAvvisa(e); return; }   // nel frattempo è arrivato l'XML dello stesso documento: si ricontrolla quello
     e.ai = {stato: 'fatto', pdf, documento: j.documento || {merce: true, nota: ''}, righe: Array.isArray(j.righe) ? j.righe : []};
     if (pdf) feAiRighePdf(e);
-  } catch (err) { e.ai = {stato: 'errore', pdf, errore: feAiErr(err)}; }
-  fatto();
+    feAiMemo(e, true);
+  } catch (err) { if (e.f !== f0) { delete e.ai; feAiAvvisa(e); return; } e.ai = {stato: 'errore', pdf, errore: feAiErr(err)}; }
+  feAiAvvisa(e);
 }
 /* il PDF riletto da Claude: le sue righe prendono il posto di quelle dell'app se tornano con l'imponibile (o se l'app non
    ne aveva lette); le proposte di Claude valgono per le sue righe, nello stesso ordine */
@@ -66,15 +79,19 @@ function feAiRighePdf(e) {
 // le proposte per indice di riga
 const feAiProp = ai => ai?.prop || new Map((ai?.righe || []).map(r => [Math.round(+r.i), r]));
 
-/* un articolo nuovo come l'ha proposto Claude; se uno con lo stesso nome c'è già, si usa quello */
-async function feAiCrea(spec, fid, nota) {
+/* un articolo nuovo come l'ha proposto Claude: {id} se uno con lo stesso nome c'è già, altrimenti {id, doc} da scrivere */
+function feAiArticoloDoc(spec, fid, nota) {
   const nome = String(spec?.nome || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!nome) return null;
   const gia = [...S.data.articoli.values()].find(a => String(a.nome || '').trim().toLowerCase() === nome.toLowerCase());
-  if (gia) return gia.id;
-  const unita = unitOk(spec.unita) || 'kg', conf = +spec.confQta > 0 && confBase(spec.confUnita) === unita ? {qta: r6(+spec.confQta), unita: spec.confUnita} : null, id = uid();
-  const doc = {nome, categoria: CAT[spec.categoria] ? spec.categoria : 'materia', unita, confezione: conf, pesoPz: null, etichetta: '', allergeni: algSort((spec.allergeni || []).filter(k => ALGN[k])), tracce: [],
-    conservazione: ['ambiente', 'frigo', 'freezer'].includes(spec.conservazione) ? spec.conservazione : 'ambiente', scortaMin: 0, fornitoreId: fid || '', prezzoVendita: null, note: nota, archiviato: false, creato: Date.now()};
-  return (await put('articoli', id, doc)) ? id : null;
+  if (gia) return {id: gia.id};
+  const unita = unitOk(spec.unita) || 'kg', conf = +spec.confQta > 0 && confBase(spec.confUnita) === unita ? {qta: r6(+spec.confQta), unita: spec.confUnita} : null;
+  return {id: uid(), doc: {nome, categoria: CAT[spec.categoria] ? spec.categoria : 'materia', unita, confezione: conf, pesoPz: null, etichetta: '', allergeni: algSort((spec.allergeni || []).filter(k => ALGN[k])), tracce: [],
+    conservazione: ['ambiente', 'frigo', 'freezer'].includes(spec.conservazione) ? spec.conservazione : 'ambiente', scortaMin: 0, fornitoreId: fid || '', prezzoVendita: null, note: nota, archiviato: false, creato: Date.now()}};
+}
+async function feAiCrea(spec, fid, nota) {
+  const x = feAiArticoloDoc(spec, fid, nota); if (!x) return null;
+  if (!x.doc) return x.id;
+  return (await put('articoli', x.id, x.doc)) ? x.id : null;
 }
 // «Farina Manitoba W350 · materia prima · in kg · confezione 10 kg · ambiente · glutine»
 function feAiNuovoTxt(n) {

@@ -1,6 +1,7 @@
 /* ---------- abbonamento: il Barista Flow del bar chiede al ponte come sta il suo abbonamento ----------
    Con l'indirizzo del servizio e il codice del bar (gli stessi della lettura con Claude) l'app chiede al ponte, all'avvio
-   e ogni ora in cui resta aperta, lo stato dell'abbonamento e gli avvisi di chi gestisce il servizio. L'ultima risposta
+   e ogni dieci minuti in cui resta aperta, lo stato dell'abbonamento, cosa sa fare il ponte (l'assistente, Claude sulle
+   fatture: un ponte appena aggiornato si vede subito) e gli avvisi di chi gestisce il servizio. L'ultima risposta
    resta in questo browser: senza rete vale quella, e scollegare la lettura non la cancella. Prima della scadenza c'è un
    promemoria in Oggi; limitato si fermano la lettura con Claude e le fatture dalla posta; sospeso l'app va in sola
    lettura, con i dati sempre visibili ed esportabili. Gli avvisi delle scadenze dei prodotti non si fermano mai. */
@@ -36,6 +37,7 @@ function servSalva(j) {   // null: il ponte non conosce più questo codice
       // l'assistente: c'è dal ponte versione 8, con il servizio attivo e un tetto di domande al mese
       assistente: j.assistente === true, assistenteTetto: +j.assistenteTetto || 0, assistenteRimaste: Number.isFinite(+j.assistenteRimaste) ? +j.assistenteRimaste : null,
       fatture: j.fatture === true,   // Claude sulle fatture: dal ponte versione 10, con il servizio attivo
+      versione: +j.versione || 0,
       // la chat Aiuto, per i bar senza l'assistente nel piano: dal ponte versione 11
       aiuto: j.aiuto === true, aiutoTetto: +j.aiutoTetto || 0, aiutoRimaste: Number.isFinite(+j.aiutoRimaste) ? +j.aiutoRimaste : null}));
   }
@@ -46,13 +48,19 @@ async function servCheck(force) {
   const c = claudeCfg();
   if (!claudeOk() || !c?.url || !c?.codice) return null;
   if (!navigator.onLine) return 'rete';
-  if (SERV.busy || (!force && Date.now() - SERV.last < 60 * 60e3)) return null;
+  if (SERV.busy || (!force && Date.now() - SERV.last < 10 * 60e3)) return null;
   SERV.busy = true; SERV.last = Date.now(); bump();   // «Controllo…» sui pulsanti
   try { servSalva(await claudeReq(c)); return 'ok'; }
   catch (e) {
     if (e?.code === 'codice') { servSalva(null); return 'codice'; }
     return 'rete';
   } finally { SERV.busy = false; bump(); }
+}
+/* prima di un lavoro che dipende da cosa sa fare il ponte (Claude sulle fatture, l'assistente): la sua risposta, se è più
+   vecchia di due minuti si richiede. Una richiesta già in corso si aspetta */
+async function servFresco(eta = 120e3) {
+  for (let i = 0; SERV.busy && i < 60; i++) await sleep(250);
+  if (Date.now() - SERV.last > eta) await servCheck(true);
 }
 function servApplica(quieto) {   // sospeso o da attivare: sola lettura, come per chi non ha il permesso di scrivere
   const blocca = servStato() === 'sospeso' || daAttivare();

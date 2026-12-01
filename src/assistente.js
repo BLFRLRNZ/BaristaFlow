@@ -23,13 +23,15 @@ function assSistema() {
   const c = cfg(), t = today(), d = parseIso(t), h = hcfg();
   const giorno = d.toLocaleDateString('it-IT', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
   const reg = h && hcOn() ? ` Il registro HACCP è attivo${h.persone.length ? ` (persone: ${h.persone.join(', ')})` : ''}.` : ' Il registro HACCP non è impostato.';
-  return `Oggi è ${giorno} (${t}).${c.nome ? ` Il bar si chiama ${c.nome}.` : ''} ${vendite() ? 'Le vendite si scaricano al Banco.' : 'Le vendite non si scaricano: dei prodotti fatti si seguono solo le scadenze.'}${reg}${S.ro ? ' Ora l’app è in sola lettura: si può guardare, non cambiare.' : ''}
+  const posta = postaMail(postaCoda());
+  return `Oggi è ${giorno} (${t}).${c.nome ? ` Il bar si chiama ${c.nome}.` : ''} ${vendite() ? 'Le vendite si scaricano al Banco.' : 'Le vendite non si scaricano: dei prodotti fatti si seguono solo le scadenze.'}${reg}${posta ? ` Dalla posta ${posta === 1 ? 'è arrivata una fattura' : `sono arrivate ${posta} fatture`} da importare.` : ''}${S.ro ? ' Ora l’app è in sola lettura: si può guardare, non cambiare.' : ''}
 Come lavori dentro l'app:
 - Per i dati del bar usa gli strumenti di lettura. Nelle date scrivi AAAA-MM-GG; un mese intero va dal primo all'ultimo giorno; «la settimana scorsa», «quest'anno» e simili calcolali da oggi.
 - Sotto la tua risposta l'app mostra le righe trovate, che si possono toccare: tu riassumi (quanti sono, i totali, cosa spicca) senza ricopiarle tutte.
 - Per cambiare i dati usa gli strumenti che preparano un riepilogo (registra_…, nuovo_…, modifica_…, rettifica_giacenza, archivia, unisci_articoli, elimina, haccp_…, modifica_bar). L'app lo mostra con «Conferma»: la persona lo applica con un tocco o dicendo «sì», e dopo può annullarlo. Quando il riepilogo è pronto di' in una frase cosa farai e chiedi «Confermi?». Non dire mai che è già fatto.
 - Più cose nella stessa richiesta: chiama più strumenti nella stessa risposta, si confermano insieme. Un articolo che ancora non c'è, dentro un acquisto: nella sua riga con nuovo_articolo. Se una cosa dipende da un'altra che non è ancora confermata, prepara la prima e la seconda dopo la conferma.
 - Se un nome è ambiguo o manca qualcosa che serve (la quantità, chi ha fatto le pulizie), chiedilo prima. Se uno strumento risponde con un errore, spiegalo con parole semplici o chiedi quello che manca.
+- Le fatture arrivate dalla posta (o caricate in «Importa fatture») non sono negli acquisti finché non si importano: cerca non le trova. Se la persona parla di fatture appena arrivate, mandate per mail o da importare, guarda fatture_da_importare; per importarle importa_fattura, una chiamata per fattura (si confermano insieme). Quelle che non si importano da qui (righe da abbinare, importi da controllare) aprile con apri, cosa fattura_da_importare. Dei documenti, data è la data della fattura; registrato_il è il giorno in cui è entrato nell'app.
 - Eliminare per sempre solo se la persona lo chiede, con lo strumento elimina: si conferma soltanto con il tasto rosso «Elimina per sempre», non a voce, e va detto. Se si può archiviare, proponi prima l'archivio.
 - Non puoi attivare il servizio, collegare dispositivi, impostare lo script della posta, la sincronizzazione, i backup e il codice dei lotti: spiega dove si fa (Impostazioni).
 - Le righe che cominciano con [App] sono note dell'app (cosa è stato confermato, annullato o lasciato stare), non parole della persona.
@@ -58,6 +60,7 @@ const ASS_STRUMENTI = [
       testo: {type: 'string', description: 'Parole da cercare: nome, lotto, fornitore, numero. Vuoto per tutti.'},
       dal: AS_DATA, al: AS_DATA,
       tipo_documento: {type: 'string', enum: ['fattura', 'ddt', 'scontrino', 'inventario']},
+      registrati_dal: {type: 'string', description: 'Solo documenti: entrati nell’app da questo giorno (AAAA-MM-GG), qualunque sia la loro data'},
       stato: {type: 'string', enum: ['con_giacenza', 'finiti'], description: 'Solo per i lotti'},
       categoria: {type: 'string', enum: ['materia', 'rivendita', 'imballaggio'], description: 'Solo per gli articoli'}},
       required: ['cosa']}},
@@ -69,6 +72,8 @@ const ASS_STRUMENTI = [
     input_schema: {type: 'object', properties: {articolo: {type: 'string'}, dal: AS_DATA, al: AS_DATA}, required: ['articolo']}},
   {name: 'scheda', description: 'I dettagli di una scheda tecnica: resa, durata, ingredienti con le quantità, allergeni, tracce, costo e prezzo di vendita.',
     input_schema: {type: 'object', properties: {nome: {type: 'string'}}, required: ['nome']}},
+  {name: 'fatture_da_importare', description: 'Le fatture dei fornitori arrivate dalla posta (o caricate in «Importa fatture») e non ancora importate negli acquisti: prima di rispondere l’app le scarica e Claude ne controlla le righe. Per ognuna: fornitore, numero, data, totali, da dove è arrivata, a che punto è, se si può importare subito (con quello che entrerebbe in magazzino) o perché va aperta.',
+    input_schema: {type: 'object', properties: {testo: {type: 'string', description: 'Fornitore o numero; vuoto per tutte'}}}},
   {name: 'documento', description: 'Un documento d’acquisto per intero: intestazione e righe con articolo, quantità, importo, lotto, scadenza e quanto è già stato usato. Si riconosce da numero, fornitore e data.',
     input_schema: {type: 'object', properties: {documento: {type: 'string', description: 'Numero del documento'}, fornitore: {type: 'string'}, data: AS_DATA}}},
   {name: 'registro_haccp', description: 'Il registro HACCP di un mese (questo, se non c’è): voci, persone e, giorno per giorno, temperature e pulizie confermate (da chi e a che ora), non conformità, giorni chiusi e quelli che mancano.',
@@ -97,7 +102,7 @@ const qNum = x => r6(+x || 0);
 function assRec(k, x) {
   if (k === 'prod') return {lotto: x.p.lotto, prodotto: lotName(x), data: x.data, quantita: qNum(x.qta), giacenza: qNum(x.res), unita: lotUnit(x), scadenza: x.scad || null, stato: st(x).t, operatore: x.p.operatore || undefined};
   if (k === 'acq') return {articolo: lotName(x), lotto_fornitore: x.lottoF || null, documento: docName(x.doc), fornitore: fornName(x.doc.fornitoreId) || null, data: x.data, quantita: qNum(x.qta), giacenza: qNum(x.res), unita: lotUnit(x), scadenza: x.scad || null, stato: st(x).t};
-  if (k === 'doc') return {documento: docName(x), tipo: TIPI[x.tipo] || x.tipo, data: x.data || null, fornitore: fornName(x.fornitoreId) || null, righe: (x.righe || []).length, totale_senza_iva: r6(docTot(x)),
+  if (k === 'doc') return {documento: docName(x), tipo: TIPI[x.tipo] || x.tipo, data: x.data || null, registrato_il: +x.creato ? isoOf(new Date(+x.creato)) : undefined, fornitore: fornName(x.fornitoreId) || null, righe: (x.righe || []).length, totale_senza_iva: r6(docTot(x)),
     articoli: [...new Set((x.righe || []).map(r => S.data.articoli.get(r.articoloId)?.nome).filter(Boolean))].slice(0, 8), solo_storico_prezzi: x.soloPrezzi || undefined};
   if (k === 'art') { const s = artStock(x.id); return {nome: x.nome, tipo: CAT[x.categoria] || CAT.materia, giacenza: s.usable, unita: unitOk(x.unita), scaduto: s.expired || undefined, prossima_scadenza: s.next || undefined, confezione: confTesto(x.confezione) || undefined, fornitore_abituale: fornName(x.fornitoreId) || undefined,
     scorta_minima: +x.scortaMin || undefined, allergeni: (x.allergeni || []).length ? x.allergeni.map(k => ALGN[k]) : undefined, conservazione: CONS[x.conservazione] || undefined, prezzo_vendita: +x.prezzoVendita || undefined, archiviato: x.archiviato || undefined}; }
@@ -114,7 +119,8 @@ const ASS_FARE = {
     const k = AS_K[i.cosa]; if (!k) return {dati: {errore: 'Cosa cercare: lotti_prodotti, lotti_acquistati, documenti, articoli, schede o fornitori.'}};
     const da = isoOk(i.dal), a = isoOk(i.al);
     const f = {q: String(i.testo || '').slice(0, 120), doc: TIPI[i.tipo_documento] ? i.tipo_documento : '', stato: i.stato === 'con_giacenza' ? 'giac' : i.stato === 'finiti' ? 'fin' : '', cat: CAT[i.categoria] ? i.categoria : '', per: da || a ? {da, a} : null};
-    const xs = cercaTipo(k, f), dati = {totale: xs.length, elementi: xs.slice(0, 40).map(x => assRec(k, x))};
+    const reg = k === 'doc' ? isoOk(i.registrati_dal) : '';
+    const xs = cercaTipo(k, f).filter(x => !reg || (+x.creato && isoOf(new Date(+x.creato)) >= reg)), dati = {totale: xs.length, elementi: xs.slice(0, 40).map(x => assRec(k, x))};
     if (xs.length > 40) dati.nota = `Ne mostro 40 su ${xs.length}: per gli altri restringi il periodo o le parole.`;
     if (k === 'doc') dati.totale_senza_iva = r6(xs.reduce((t, d) => t + docTot(d), 0));
     return {dati, righe: {k, ids: xs.map(x => AS_ID(k, x)), f}};
@@ -164,6 +170,17 @@ const ASS_FARE = {
       righe: (d.righe || []).map(r => { const a = S.data.articoli.get(r.articoloId), l = Dd.acq.get(`${d.id}:${r.id}`), usato = l ? r6(l.usedQ - l.movQ) : 0; return {articolo: a?.nome || 'articolo eliminato', quantita: qNum(r.qta), unita: unitOk(a?.unita) || 'kg', importo: r.importo ?? null, lotto: r.lotto || null, scadenza: r.scadenza || null, gia_usato: usato > EPS ? usato : undefined}; }),
       totale_senza_iva: r6(docTot(d))}, righe: {lista: [['doc', d.id]]}};
   },
+  fatture_da_importare: i => {
+    const pw = feParole(i.testo || '');
+    const xs = feDaImportare().filter(e => pw.every(w => norm(`${e.f.forn.nome || ''} ${e.f.numero || ''}`).includes(w)));
+    const dati = {totale: xs.length, fatture: xs.slice(0, 15).map(feAssRec)};
+    if (xs.length > 15) dati.nota = `Ne mostro 15 su ${xs.length}: le altre sono in Acquisti → Importa fatture.`;
+    const ferme = postaCoda().filter(x => !FE.posta.has(x.id)).length;
+    if (ferme) dati.non_scaricate = `${ferme === 1 ? 'Un allegato' : ferme + ' allegati'} della posta non si ${ferme === 1 ? 'è' : 'sono'} ancora scaricat${ferme === 1 ? 'o' : 'i'}${postaCfg()?.errore ? ': ' + postaCfg().errore : ': riprova tra poco'}.`;
+    if (!postaOn()) dati.posta = 'La posta non è collegata: le fatture si caricano da Acquisti → Importa fatture, o si collega lo script del bar.';
+    if (xs.length && !feAiOn()) dati.claude = 'Claude non controlla le fatture di questo bar: le righe nuove si abbinano a mano, aprendo la fattura.';
+    return {dati, righe: xs.length ? {fatture: xs.map(e => e.key)} : null};
+  },
   registro_haccp: i => {
     const c = hcfg(); if (!c) return {dati: {errore: 'Il registro HACCP non è impostato: si imposta in Impostazioni → Registro HACCP.'}};
     const t = today(), mese = /^\d{4}-\d{2}$/.test(i.mese || '') ? i.mese : t.slice(0, 7);
@@ -171,6 +188,13 @@ const ASS_FARE = {
     const giorni = hcGiorni(mese).filter(d => d <= t && (!c.dal || d >= c.dal)).map(d => { const x = hcRec(d); return x?.chiuso ? {data: d, chiuso: true} : {data: d, temperature: giro(x?.temp, c.temperature.length), pulizie: giro(x?.pul, c.pulizie.length)}; });
     return {dati: {mese, attivo: hcOn(), temperature: c.temperature.map(x => `${hcNome(x)} (${hcLimTxt(x)}, di solito ${hcDeg(x.solito)}${x.spento ? ', spento' : ''})`), pulizie: c.pulizie.map(hcNome), persone: c.persone, giorni}};
   },
+};
+
+/* --- prima di certi strumenti, quello che va aspettato: le fatture della posta scaricate e controllate da Claude --- */
+const ASS_PRIMA = {
+  fatture_da_importare: () => feAttendi(),
+  importa_fattura: async i => { await feAttendi(); const t = feTrova(i); if (t.e) await feAttendi(45000, feAiAspetta(t.e)); },
+  apri: i => ['fattura_da_importare', 'fatture_da_importare'].includes(i.cosa) ? feAttendi(20000) : null,
 };
 
 /* --- la conversazione mandata al ponte: dall'ultima domanda che ci sta (non si taglia fra uno strumento e il suo risultato) --- */
@@ -234,13 +258,14 @@ async function assChiedi(testo) {
       if (t) voce.ai = voce.ai ? `${voce.ai}\n\n${t}` : t;
       if ((t || usi.length) && !AS.vista.includes(voce)) AS.vista.push(voce);
       if (!usi.length) break;
+      await Promise.all(usi.map(u => { try { return Promise.resolve(ASS_PRIMA[u.name]?.(u.input || {})).catch(() => {}); } catch { return null; } }));
       const ris = usi.map(u => {
         let r = null;
         // le azioni si preparano sui dati come se le proposte precedenti di questa risposta fossero già scritte
         try { r = ASS_FARE[u.name] ? ASS_FARE[u.name](u.input || {}) : aziSimula(aziInSospeso(voce), () => aziFai(u.name, u.input)); } catch { r = null; }
         r ||= {dati: {errore: AZI_FARE[u.name] || ASS_FARE[u.name] ? 'Non è riuscito: riprova o chiedi in un altro modo.' : 'Questo strumento non c’è.'}};
         if (r.righe) {   // le stesse righe chieste due volte si mostrano una volta
-          const k = JSON.stringify(r.righe.k ? [r.righe.k, r.righe.ids] : r.righe.lista || r.righe.lotti || r.righe.prezzi);
+          const k = JSON.stringify(r.righe.k ? [r.righe.k, r.righe.ids] : r.righe.lista || r.righe.lotti || r.righe.prezzi || ['fatture', r.righe.fatture]);
           if (!voce.righe.some(x => x.chiave === k)) voce.righe.push({...r.righe, chiave: k});
         }
         if (r.proposta) voce.prop.push(AS.prop.push({...r.proposta, strumento: u.name, input: clone(u.input || {}), stato: 'attesa'}) - 1);
@@ -293,7 +318,9 @@ function assApriModulo(m) {
 }
 
 /* --- la chat --- */
-function sheetAssistente() {
+async function sheetAssistente() {
+  // cosa sa fare il ponte (il piano del bar, un aggiornamento appena fatto): se non si sa da poco, si richiede
+  if (!assOn() && !aiutoOn()) await servFresco(15e3); else servFresco();
   const ass = assOn();
   if (!ass && !aiutoOn()) { toast('La chat si usa con il servizio attivo: Impostazioni → Servizio e collegamenti.', true); return; }
   if (top()?.isAss) return;
@@ -313,7 +340,7 @@ function assCorpo() {
   const ass = assOn(), cosa = ass ? ['richiesta', 'richieste'] : ['domanda', 'domande'];
   const pochi = AS.rimaste != null && AS.rimaste <= 10 ? `<p class="hint">${AS.rimaste ? `Ti ${AS.rimaste === 1 ? `resta una ${cosa[0]}` : `restano ${AS.rimaste} ${cosa[1]}`} questo mese.` : `Le ${cosa[1]} di questo mese sono finite.`}</p>` : '';
   if (!AS.vista.length) return ass ? `<div class="ass-intro"><p>Chiedimi dei dati del bar, o dimmi cosa registrare, cambiare o eliminare: preparo il riepilogo e confermi tu. Tocca il microfono per parlarmi a mani libere.</p>
-    <div class="ass-sugg">${AS_SUGG.map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+    <div class="ass-sugg">${(postaCoda().length ? ['Importa le fatture arrivate dalla posta', ...AS_SUGG.slice(0, 4)] : AS_SUGG).map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare. Ogni modifica la confermi tu, e si può annullare. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`
     : `<div class="ass-intro"><p>Chiedimi come si usa Barista Flow: dove si trova una funzione, come si fa una cosa, passo per passo.</p>
     <div class="ass-sugg">${AIUTO_SUGG.map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
@@ -331,6 +358,10 @@ function assRighe(r, dove) {
   const Dd = drv();
   const di = (k, id) => k === 'prod' ? Dd.prod.get(id) : k === 'acq' ? Dd.acq.get(id) : k === 'doc' ? S.data.documenti.get(id) : k === 'art' ? S.data.articoli.get(id) : k === 'ric' ? S.data.ricette.get(id) : S.data.fornitori.get(id);
   const riga = (k, id) => { const x = di(k, id); return x ? cercaRiga(k, x) : ''; };
+  if (r.fatture) {   // le fatture da importare: si toccano e si aprono
+    const tutte = feTutte(), xs = r.fatture.map(k => tutte.find(e => e.key === k)).filter(e => e?.f);
+    return xs.length ? `<div class="list">${xs.slice(0, 6).map(e => feRiga(e, `data-act="fe-open-k" data-k="${esc(e.key)}"`)).join('')}</div>${xs.length > 6 ? `<button type="button" class="lnk ass-tutti" data-act="fe-import">Vedi tutte le ${xs.length} in «Importa fatture»</button>` : ''}` : '';
+  }
   if (r.prezzi) { const a = S.data.articoli.get(r.prezzi); return a ? `<div class="list"><button type="button" class="row" data-act="open-prezzi" data-id="${esc(a.id)}">${av(IC.trend, 'tint')}<span class="m"><b>Prezzi di ${esc(a.nome)}</b><span>Storico, grafico e fornitori</span></span></button></div>` : ''; }
   const coppie = r.k ? r.ids.map(id => [r.k, id]) : r.lista || r.lotti || [];
   const vis = coppie.map(([k, id]) => riga(k, id)).filter(Boolean);

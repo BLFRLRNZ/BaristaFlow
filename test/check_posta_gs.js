@@ -9,6 +9,20 @@ const KEY = 'Ab3dEf6hIj9kLm2nOp5qRs8t';
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FAIL ') + msg); if (!ok) fails++; };
 
+/* ---------- l'editor di script.google.com lo accetta ----------
+   Prima di salvare e pubblicare, l'editor controlla il codice con un parser che segue Esprima: niente sintassi che non
+   conosce (i letterali BigInt come 0n davano «Unexpected token ILLEGAL»). Esprima non è nel progetto: si usa se c'è. */
+{
+  let esprima = null;
+  for (const p of ['esprima', '/opt/npm-tools/node_modules/esprima', '/opt/node-tools/node_modules/esprima']) { try { esprima = require(p); break; } catch { /* il prossimo */ } }
+  if (!esprima) console.log('SALTO il controllo con Esprima: non è installato (npm i -g esprima)');
+  else {
+    let err = '';
+    try { esprima.parseScript(SRC.replace('__CHIAVE__', KEY)); } catch (e) { err = e.message; }
+    check(!err, `l'editor di Google accetta lo script (Esprima ${esprima.version})${err ? ': ' + err : ''}`);
+  }
+}
+
 const day = 864e5;
 let NOW = Date.UTC(2026, 10, 24, 9, 0);   // 10:00 in Italia
 let MAILS = [

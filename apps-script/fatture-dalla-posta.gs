@@ -493,8 +493,10 @@ function deb64u(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while 
 function sha256(b) { return u8(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s8(b))); }
 function hmac(key, data) { return u8(Utilities.computeHmacSha256Signature(s8(data), s8(key))); }
 function hkdf(sale, ikm, info, len) { return hmac(hmac(sale, ikm), cat(info, [1])).slice(0, len); }
-function bi(b) { var x = 0n; for (var i = 0; i < b.length; i++) x = (x << 8n) | BigInt(b[i]); return x; }
-function by(x, len) { var o = zeri(len); for (var i = len - 1; i >= 0; i--) { o[i] = Number(x & 255n); x >>= 8n; } return o; }
+// i numeri grandi (BigInt) senza i letterali 0n, 1n…: l'editor di Google non li accetta (Unexpected token ILLEGAL)
+var B0 = BigInt(0), B1 = BigInt(1), B2 = BigInt(2), B3 = BigInt(3), B8 = BigInt(8), B255 = BigInt(255);
+function bi(b) { var x = B0; for (var i = 0; i < b.length; i++) x = (x << B8) | BigInt(b[i]); return x; }
+function by(x, len) { var o = zeri(len); for (var i = len - 1; i >= 0; i--) { o[i] = Number(x & B255); x >>= B8; } return o; }
 function casuali(n) {   // UUID casuali di Google passati per SHA-256
   var o = [];
   while (o.length < n) o = o.concat(sha256(utf8(Utilities.getUuid() + Utilities.getUuid() + Date.now() + Math.random())));
@@ -503,14 +505,14 @@ function casuali(n) {   // UUID casuali di Google passati per SHA-256
 
 /* ---------- curva P-256 ed ECDSA ---------- */
 var EC = {
-  p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,
-  n: 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n,
-  b: 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn,
-  G: [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n, 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n]
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  b: BigInt('0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b'),
+  G: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')]
 };
-function mod(a, m) { var r = a % m; return r < 0n ? r + m : r; }
+function mod(a, m) { var r = a % m; return r < B0 ? r + m : r; }
 function inv(a, m) {   // inverso modulare, Euclide esteso
-  var r0 = mod(a, m), r1 = m, s0 = 1n, s1 = 0n, q, t;
+  var r0 = mod(a, m), r1 = m, s0 = B1, s1 = B0, q, t;
   while (r1) { q = r0 / r1; t = r0 - q * r1; r0 = r1; r1 = t; t = s0 - q * s1; s0 = s1; s1 = t; }
   return mod(s0, m);
 }
@@ -518,21 +520,21 @@ function ecAdd(P, Q) {   // punti in coordinate affini; null è il punto all'inf
   if (!P) return Q; if (!Q) return P;
   var p = EC.p, l;
   if (P[0] === Q[0]) {
-    if (mod(P[1] + Q[1], p) === 0n) return null;
-    l = mod(3n * P[0] * P[0] - 3n, p) * inv(2n * P[1], p) % p;
+    if (mod(P[1] + Q[1], p) === B0) return null;
+    l = mod(B3 * P[0] * P[0] - B3, p) * inv(B2 * P[1], p) % p;
   } else l = mod(Q[1] - P[1], p) * inv(Q[0] - P[0], p) % p;
   var x = mod(l * l - P[0] - Q[0], p);
   return [x, mod(l * (P[0] - x) - P[1], p)];
 }
-function ecMul(k, P) { var R = null, A = P; while (k > 0n) { if (k & 1n) R = ecAdd(R, A); A = ecAdd(A, A); k >>= 1n; } return R; }
+function ecMul(k, P) { var R = null, A = P; while (k > B0) { if (k & B1) R = ecAdd(R, A); A = ecAdd(A, A); k >>= B1; } return R; }
 function puntoBytes(Q) { return cat([4], by(Q[0], 32), by(Q[1], 32)); }
 function puntoDa(b) {
   if (b.length !== 65 || b[0] !== 4) throw new Error('chiave del dispositivo non valida');
   var x = bi(b.slice(1, 33)), y = bi(b.slice(33)), p = EC.p;
-  if (mod(y * y - (x * x * x - 3n * x + EC.b), p) !== 0n) throw new Error('chiave del dispositivo non valida');
+  if (mod(y * y - (x * x * x - B3 * x + EC.b), p) !== B0) throw new Error('chiave del dispositivo non valida');
   return [x, y];
 }
-function scalareCasuale() { return mod(bi(casuali(32)), EC.n - 1n) + 1n; }
+function scalareCasuale() { return mod(bi(casuali(32)), EC.n - B1) + B1; }
 // RFC 6979: il numero segreto di ogni firma si ricava dalla chiave e dal messaggio, senza bisogno di caso
 function kFirma(d, h1) {
   var x = by(d, 32), h = by(mod(bi(h1), EC.n), 32), V = zeri(32, 1), K = zeri(32, 0);
@@ -541,7 +543,7 @@ function kFirma(d, h1) {
   for (var i = 0; i < 100; i++) {
     V = hmac(K, V);
     var k = bi(V);
-    if (k > 0n && k < EC.n) return k;
+    if (k > B0 && k < EC.n) return k;
     K = hmac(K, cat(V, [0])); V = hmac(K, V);
   }
   throw new Error('firma non riuscita');
@@ -591,13 +593,13 @@ function aesBlocco(w, input) {
   return s;
 }
 function gcm(key, iv, testo) {   // senza dati aggiuntivi: testo cifrato seguito dall'etichetta di 16 byte
-  var w = aesChiavi(key), H = bi(aesBlocco(w, zeri(16))), R = 0xe1n << 120n, out = [], ctr = 2;
-  var mul = function (X, Y) { var Z = 0n, V = Y; for (var i = 127; i >= 0; i--) { if ((X >> BigInt(i)) & 1n) Z ^= V; V = (V & 1n) ? (V >> 1n) ^ R : V >> 1n; } return Z; };
+  var w = aesChiavi(key), H = bi(aesBlocco(w, zeri(16))), R = BigInt('0xe1') << BigInt(120), out = [], ctr = 2;
+  var mul = function (X, Y) { var Z = B0, V = Y; for (var i = 127; i >= 0; i--) { if ((X >> BigInt(i)) & B1) Z ^= V; V = (V & B1) ? (V >> B1) ^ R : V >> B1; } return Z; };
   for (var o = 0; o < testo.length; o += 16) {
     var ks = aesBlocco(w, cat(iv, by(BigInt(ctr++), 4))), blk = testo.slice(o, o + 16);
     for (var i = 0; i < blk.length; i++) out.push(blk[i] ^ ks[i]);
   }
-  var Y = 0n;
+  var Y = B0;
   for (var j = 0; j < out.length; j += 16) { var b = out.slice(j, j + 16); while (b.length < 16) b.push(0); Y = mul(Y ^ bi(b), H); }
   Y = mul(Y ^ BigInt(out.length * 8), H);
   return out.concat(by(bi(aesBlocco(w, cat(iv, [0, 0, 0, 1]))) ^ Y, 16));

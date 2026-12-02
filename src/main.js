@@ -216,12 +216,24 @@ const ACT = {
   'ass-nuova': () => { if (AS.busy || AZI.lavora) return; Object.assign(AS, {msg: [], vista: [], prop: [], note: []}); assDipingi(); $('#ass-q')?.focus(); },
   'ass-riprova': b => { const v = b.dataset.v; if (AS.vista.at(-1)?.err) AS.vista.pop(); if (AS.vista.at(-1)?.tu === v) AS.vista.pop(); assChiedi(v); },
   // i riepiloghi dell'assistente: Conferma, Lascia stare, Annulla, Elimina per sempre, oppure il modulo da completare a mano
-  'ass-conferma': async b => { if ((await aziConferma(+b.dataset.v)) === 'cambiata') toast('Nel frattempo i dati sono cambiati: controlla il riepilogo e conferma di nuovo.', true); },
-  'ass-lascia': b => aziLascia(+b.dataset.v, b.dataset.p != null ? +b.dataset.p : undefined),
-  'ass-annulla': b => aziAnnulla(+b.dataset.v, b.dataset.p != null ? +b.dataset.p : undefined),
-  'ass-elimina': async b => { if ((await aziElimina(+b.dataset.p)) === 'cambiata') toast('Nel frattempo i dati sono cambiati: controlla prima di eliminare.', true); },
+  // i riepiloghi con un tocco (mentre Claude scrive la risposta i pulsanti sono spenti); a mani libere la domanda
+  // «Confermi?» è superata: l'app dice com'è andata e riascolta (vcEsito)
+  'ass-conferma': async b => {
+    if (AS.busy) return;
+    const vi = +b.dataset.v, r = await aziConferma(vi);
+    if (r === 'cambiata') toast(AS_ESITO.cambiata, true);
+    if (r || aziIds(AS.vista[vi]).some(i => AS.prop[i].stato === 'errore')) vcEsito(AS_ESITO[r] || AS_ESITO.errore);
+  },
+  'ass-lascia': b => { if (!AS.busy && aziLascia(+b.dataset.v, b.dataset.p != null ? +b.dataset.p : undefined)) vcEsito(AS_ESITO.lascia); },
+  'ass-annulla': async b => { if (await aziAnnulla(+b.dataset.v, b.dataset.p != null ? +b.dataset.p : undefined)) vcEsito(AS_ESITO.annullato); },
+  'ass-elimina': async b => {
+    if (AS.busy) return;
+    const r = await aziElimina(+b.dataset.p);
+    if (r === 'cambiata') toast('Nel frattempo i dati sono cambiati: controlla prima di eliminare.', true);
+    if (r) vcEsito(r === 'fatto' ? AS_ESITO.eliminato : 'Nel frattempo i dati sono cambiati: controlla prima di eliminare.');
+  },
   'ass-prop-modulo': b => {
-    const p = AS.prop[+b.dataset.p]; if (!p?.modulo || p.stato !== 'attesa' || !guard()) return;
+    const p = AS.prop[+b.dataset.p]; if (AS.busy || !p?.modulo || p.stato !== 'attesa' || !guard()) return;
     p.stato = 'modulo'; AS.note.push(`aperto nel modulo, da completare a mano: ${p.titolo}`); assDipingi(); assApriModulo(p.modulo);
   },
   'ass-riapri': b => { const a = (AS.vista[+b.dataset.v]?.azioni || []).find(x => x.apri); if (a) aziApriEsegui(a.apri); },

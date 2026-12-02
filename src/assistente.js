@@ -34,7 +34,7 @@ Come lavori dentro l'app:
 - Le fatture arrivate dalla posta (o caricate in «Importa fatture») non sono negli acquisti finché non si importano: cerca non le trova. Se la persona parla di fatture appena arrivate, mandate per mail o da importare, guarda fatture_da_importare; per importarle importa_fattura, una chiamata per fattura (si confermano insieme). Quelle che non si importano da qui (righe da abbinare, importi da controllare) aprile con apri, cosa fattura_da_importare. Dei documenti, data è la data della fattura; registrato_il è il giorno in cui è entrato nell'app.
 - Eliminare per sempre solo se la persona lo chiede, con lo strumento elimina: si conferma soltanto con il tasto rosso «Elimina per sempre», non a voce, e va detto. Se si può archiviare, proponi prima l'archivio.
 - Non puoi attivare il servizio, collegare dispositivi, impostare lo script della posta, la sincronizzazione, i backup e il codice dei lotti: spiega dove si fa (Impostazioni).
-- Le righe che cominciano con [App] sono note dell'app (cosa è stato confermato, annullato o lasciato stare), non parole della persona.
+- Le righe che cominciano con [App] sono note dell'app (cosa è stato confermato, annullato o lasciato stare), non parole della persona. Quello che le note danno per confermato è già scritto nei dati: non chiederne di nuovo la conferma e non riproporlo.
 - Le risposte a volte si ascoltano: frasi brevi, niente tabelle né simboli, niente titoli; elenchi solo se servono.
 - Unità: kg, g, l, ml, pz. Importi e prezzi sono in euro senza IVA.
 
@@ -205,7 +205,10 @@ function assStoria() {
   while (da < m.length - 1 && JSON.stringify(m.slice(da)).length > 150000) { da++; while (da < m.length - 1 && !domanda(m[da])) da++; }
   return m.slice(da);
 }
-/* sì, no, annulla: con un riepilogo in attesa (o appena fatto) li fa l'app, senza chiedere a Claude */
+/* sì, no, annulla: con un riepilogo in attesa (o appena fatto) li fa l'app, senza chiedere a Claude. Le stesse frasi si
+   dicono a mani libere quando il riepilogo si conferma, si lascia o si annulla con un tocco (vcEsito) */
+const AS_ESITO = {fatto: 'Fatto.', cambiata: 'Nel frattempo i dati sono cambiati: controlla il riepilogo e conferma di nuovo.', errore: 'Non è riuscito: guarda il riepilogo.',
+  lascia: 'Va bene, lascio stare.', annullato: 'Annullato: i dati sono tornati com’erano.', eliminato: 'Eliminato.'};
 const AS_SI = /^(si|conferma|confermo|confermato|ok|okay|va bene|vai|procedi|fallo|fai pure|d'accordo|esatto|certo|perfetto)$/;
 const AS_NO = /^(no|no grazie|lascia stare|lascia perdere|annulla|niente|non confermare|aspetta)$/;
 const AS_ANNULLA = /^(annulla|annullalo|annullala|annulla tutto|annulla l'ultima( cosa)?|torna indietro)$/;
@@ -214,11 +217,11 @@ function assComando(testo) {
   if (p && AS_SI.test(t)) return async () => {
     if (!p.norm.length) return 'Per eliminarlo per sempre tocca il tasto rosso.';
     const r = await aziConferma(p.vi);
-    return r === 'fatto' ? 'Fatto.' : r === 'cambiata' ? 'Nel frattempo i dati sono cambiati: controlla il riepilogo e conferma di nuovo.' : 'Non è riuscito: guarda il riepilogo.';
+    return AS_ESITO[r] || AS_ESITO.errore;
   };
-  if (p && AS_NO.test(t)) return async () => { aziLascia(p.vi); return 'Va bene, lascio stare.'; };
+  if (p && AS_NO.test(t)) return async () => { aziLascia(p.vi); return AS_ESITO.lascia; };
   const vi = !p && AS_ANNULLA.test(t) ? aziUltimaFatta() : -1;
-  if (vi >= 0) return async () => (await aziAnnulla(vi)) ? 'Annullato: i dati sono tornati com’erano.' : 'Non si può annullare: correggi a mano.';
+  if (vi >= 0) return async () => (await aziAnnulla(vi)) ? AS_ESITO.annullato : 'Non si può annullare: correggi a mano.';
   return null;
 }
 async function assChiedi(testo) {

@@ -5,10 +5,11 @@ scrive e «Annulla» che riporta com'era; «sì», «no» e «annulla» scritti 
 frattempo (il codice del lotto preso da un'altra produzione) che chiedono di confermare di nuovo; eliminare per
 sempre solo con il tasto rosso, anche a voce no, e l'archivio quando non si può; modifiche di articolo e scheda con le
 differenze; registro HACCP (pulizie, temperature fuori limite con la nota, chi firma); apri e scarica; un errore di
-uno strumento detto a Claude. A mani libere: ascolta, manda da solo, legge la risposta, «sì» conferma, interrompere
-leggendo, il telefono che non lascia riascoltare da solo, «basta». La chat Aiuto dei bar senza l'assistente nel
+uno strumento detto a Claude; i pulsanti del riepilogo spenti finché la risposta non è finita. A mani libere: ascolta,
+manda da solo, legge la risposta, «sì» conferma, un tocco su Conferma o Lascia stare mentre legge o ascolta (lo dice e
+riascolta), interrompere leggendo, il telefono che non lascia riascoltare da solo, «basta». La chat Aiuto dei bar senza l'assistente nel
 piano: niente strumenti, dettatura nel campo, i suoi errori. Il ponte è finto, come in test_assistente.py."""
-import functools, http.server, json, pathlib, re, socket, sys, threading, uuid
+import functools, http.server, json, pathlib, re, socket, sys, threading, time, uuid
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -93,7 +94,7 @@ Object.defineProperty(window, 'speechSynthesis', {configurable: true, value: {
   speaking: false,
   speak(u) { const v = window.__voce; v.dette.push(u.text); this.speaking = true; v.corrente = u;
     if (v.auto) setTimeout(() => { if (v.corrente !== u) return; this.speaking = false; v.corrente = null; u.onend && u.onend(); }, 40); },
-  cancel() { this.speaking = false; window.__voce.corrente = null; },
+  cancel() { const u = window.__voce.corrente; this.speaking = false; window.__voce.corrente = null; if (u) setTimeout(() => u.onend && u.onend(), 0); },
   getVoices() { return [{lang: 'it-IT', name: 'Alice', localService: true}]; },
 }});
 window.__voce.finisci = () => { const v = window.__voce, u = v.corrente; window.speechSynthesis.speaking = false; v.corrente = null; u && u.onend && u.onend(); };"""
@@ -142,6 +143,7 @@ with sync_playwright() as p:
           and not any(n.startswith("prepara_") for n in nomi), f"gli strumenti: lettura e azioni, niente moduli da aprire ({len(nomi)})")
     sis = b0["sistema"]
     check("riepilogo" in sis and "Confermi?" in sis and "tasto rosso" in sis and "[App]" in sis and "Il registro HACCP è attivo (persone: Sandro, Giulia)" in sis, "le istruzioni: riepilogo da confermare, tasto rosso, note [App], il registro HACCP")
+    check("non chiederne di nuovo la conferma" in sis, "e quello che le note danno per confermato non si chiede di nuovo")
     r = risultati(c[1])[0]
     check(r.get("pronto") is True and "94 pz" in r["riepilogo"] and "Lotto BIS-241126-1" in r["riepilogo"], f"a Claude: pronto, con il riepilogo ({r})")
     check(carta(pg).count() == 1 and "Da confermare" in ct(pg) and "Nuova produzione: Biscotti al burro" in ct(pg) and "94 pz, prodotti oggi" in ct(pg)
@@ -361,6 +363,18 @@ with sync_playwright() as p:
     check(r[0].get("pronto") is True and "ce n’è solo 4 pz" in r[1].get("errore", ""), f"la seconda vendita tiene conto della prima: ce ne sono solo 4 ({r[1]})")
     carta(pg).locator("[data-act=ass-lascia]").click(); pg.wait_for_timeout(300)
 
+    # 9b. il riepilogo si vede prima che Claude finisca di scrivere: fino ad allora Conferma e Lascia stare sono spenti
+    #     (confermando lì, la risposta che arriva dopo chiederebbe di confermare una cosa già fatta)
+    def lenta(body): time.sleep(1.5); return risposta(testo("Scarto mezzo chilo di burro. Confermi?"))
+    STATE["copione"] = [risposta(usa("registra_scarico", cosa="burro", quantita=0.5, unita="kg", motivo="scarto")), lenta]
+    q = pg.locator("#ass-q"); q.fill("butta mezzo chilo di burro"); q.press("Enter")
+    pg.wait_for_selector(".ass-prop.s-attesa [data-act=ass-conferma]", timeout=8000); pg.wait_for_timeout(100)
+    check(pg.locator(".ass-busy").count() == 1 and carta(pg).locator("[data-act=ass-conferma]").is_disabled() and carta(pg).locator("[data-act=ass-lascia]").is_disabled(),
+          "mentre Claude scrive ancora la risposta il riepilogo si vede, ma Conferma e Lascia stare sono spenti")
+    attendi(pg)
+    check(carta(pg).locator("[data-act=ass-conferma]").is_enabled() and "Confermi?" in ultima(pg), "a risposta finita si accendono")
+    carta(pg).locator("[data-act=ass-lascia]").click(); pg.wait_for_timeout(200)
+
     # 10. a mani libere: ascolta, manda da solo, legge la risposta, «sì» conferma, «basta» chiude
     chat(pg).locator("[data-act=ass-nuova]").click(); pg.wait_for_timeout(200)
     m = pg.locator("[data-act=ass-mic]")
@@ -381,6 +395,27 @@ with sync_playwright() as p:
     check(pg.evaluate("window.__mic.istanze.length") == ist + 1 and pg.evaluate("window.__mic.istanze.at(-1).avviato") is True and "Ti ascolto" in T(pg.locator("#ass-voce").inner_text()), "dopo aver letto, riascolta")
     pg.evaluate("window.__mic.di('sì')"); pg.wait_for_timeout(500)
     check(len(posts()) == n + 2 and len(dati(pg)["movimenti"]) == movs + 1 and pg.evaluate("window.__voce.dette.at(-1)") == "Fatto." and "Fatto" in ct(pg), "«sì» a voce: confermato, e lo dice")
+    # un tocco su Conferma mentre legge la domanda: la domanda è superata, smette, dice «Fatto.» e riascolta, una volta sola
+    pg.wait_for_timeout(200); pg.evaluate("window.__voce.auto = false")
+    STATE["copione"] = [risposta(usa("registra_scarico", cosa="burro", quantita=0.2, unita="kg", motivo="scarto")), risposta(testo("Scarto due etti di burro. Confermi?"))]
+    n, movs = len(posts()), len(dati(pg)["movimenti"])
+    pg.evaluate("window.__mic.di('butta anche due etti di burro')"); attendi(pg); pg.wait_for_timeout(150)
+    ist = pg.evaluate("window.__mic.istanze.length")
+    check("Ti rispondo" in T(pg.locator("#ass-voce").inner_text()) and (pg.evaluate("window.__voce.corrente && window.__voce.corrente.text") or "").endswith("Confermi?"), "legge la risposta, con la domanda")
+    carta(pg).locator("[data-act=ass-conferma]").click(); pg.wait_for_timeout(300)
+    check(len(dati(pg)["movimenti"]) == movs + 1 and "Fatto" in ct(pg) and pg.evaluate("window.__voce.corrente && window.__voce.corrente.text") == "Fatto." and len(posts()) == n + 2,
+          "un tocco su Conferma mentre legge: smette di chiedere e dice «Fatto.», senza chiedere niente a Claude")
+    pg.evaluate("window.__voce.finisci()"); pg.wait_for_timeout(200)
+    check(pg.evaluate("window.__mic.istanze.length") == ist + 1 and pg.evaluate("window.__mic.istanze.at(-1).avviato") is True and "Ti ascolto" in T(pg.locator("#ass-voce").inner_text()), "poi riascolta, una volta sola")
+    # un tocco su Lascia stare mentre aspetta il «sì»: smette di ascoltare, lo dice e riascolta
+    pg.evaluate("window.__voce.auto = true")
+    STATE["copione"] = [risposta(usa("registra_scarico", cosa="burro", quantita=0.1, unita="kg", motivo="scarto")), risposta(testo("Scarto un etto di burro. Confermi?"))]
+    pg.evaluate("window.__mic.di('e un etto')"); attendi(pg); pg.wait_for_timeout(300)
+    ist = pg.evaluate("window.__mic.istanze.length")
+    check("Ti ascolto" in T(pg.locator("#ass-voce").inner_text()), "letta la domanda, aspetta il «sì»")
+    carta(pg).locator("[data-act=ass-lascia]").click(); pg.wait_for_timeout(300)
+    check(pg.evaluate(f"window.__mic.istanze[{ist - 1}].abortito") is True and pg.evaluate("window.__voce.dette.at(-1)") == "Va bene, lascio stare." and pg.evaluate("window.__mic.istanze.length") == ist + 1 and "Non confermato" in ct(pg),
+          "un tocco su Lascia stare mentre aspetta il «sì»: smette di ascoltare, lo dice e riascolta")
     pg.evaluate("window.__voce.auto = false")
     STATE["copione"] = [risposta(testo("Hai 4 chili e mezzo di burro, e due lotti in magazzino che scadono a dicembre."))]
     pg.evaluate("window.__mic.di('quanto burro ho')"); attendi(pg); pg.wait_for_timeout(150)

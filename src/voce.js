@@ -1,12 +1,13 @@
 /* ---------- a mani libere: si parla con l'assistente e lui risponde a voce ----------
    Un tocco sul microfono accende la conversazione: l'app ascolta (il riconoscimento vocale del telefono, in italiano), a
    fine frase manda la richiesta, legge la risposta ad alta voce e si rimette ad ascoltare. «Sì» conferma il riepilogo,
-   «no» lo lascia stare, «annulla» torna indietro, «basta» chiude. Eliminare per sempre resta un tocco sul tasto rosso.
+   «no» lo lascia stare, «annulla» torna indietro, «basta» chiude; anche un tocco su Conferma o Lascia stare risponde alla
+   domanda: l'app lo dice e riascolta. Eliminare per sempre resta un tocco sul tasto rosso.
    Toccando il microfono mentre ascolta si manda subito; mentre parla, la si interrompe. Se il telefono non lascia
    riascoltare da solo, si tocca il microfono a ogni turno. Dove il riconoscimento vocale non c'è, il microfono resta
    la dettatura della tastiera. La voce che legge è quella scelta in Impostazioni → Voce dell'assistente: una voce
    neurale scaricata sul dispositivo (neurale.js) o, se non c'è o non parte, quella del telefono. */
-const VC = {on: false, rec: null, stato: '', zitti: 0, manuale: false, timer: 0, voce: undefined};
+const VC = {on: false, rec: null, stato: '', zitti: 0, manuale: false, timer: 0, voce: undefined, dice: 0};
 const VC_TESTI = {ascolto: 'Ti ascolto…', penso: 'Ci penso…', parlo: 'Ti rispondo: tocca il microfono per interrompere', tocca: 'Tocca il microfono e parla'};
 const vcPuo = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition) && typeof window.speechSynthesis?.speak === 'function';
 
@@ -34,7 +35,16 @@ function vcSpegni(msg) {
   VC.stato = ''; vcCampo(''); vcMostra();
   if (msg) toast(msg);
 }
-function vcZitto() { clearInterval(VC.timer); try { speechSynthesis.cancel(); } catch { /* senza voce */ } nvZitto(); if (VC.stato === 'parlo') VC.stato = ''; }
+// smette di leggere: la frase interrotta non fa più niente quando finisce (VC.dice), cosa viene dopo si decide qui
+function vcZitto() { VC.dice++; clearInterval(VC.timer); try { speechSynthesis.cancel(); } catch { /* senza voce */ } nvZitto(); if (VC.stato === 'parlo') VC.stato = ''; }
+/* un riepilogo confermato, lasciato o annullato con un tocco mentre si parla a mani libere: la domanda «Confermi?» è
+   superata. Si smette di leggere (o di aspettare la risposta), si dice com'è andata e si torna ad ascoltare */
+function vcEsito(testo) {
+  if (!VC.on || AS.busy || !testo) return;
+  vcZitto();
+  const r = VC.rec; VC.rec = null; vcCampo(''); try { r?.abort(); } catch { /* già fermo */ }
+  vcDi(vcParlato(testo), vcDopo);
+}
 
 function vcAscolta(daTocco) {
   if (!VC.on || AS.busy) return;
@@ -73,7 +83,8 @@ function vcRisposta(testo) {
 function vcDopo() { if (!VC.on) return; if (VC.manuale) vcTocca(); else vcAscolta(false); }
 function vcDi(t, poi) {
   let finito = false;
-  const fine = () => { if (finito) return; finito = true; if (VC.stato === 'parlo') VC.stato = ''; vcMostra(); poi?.(); };
+  const g = ++VC.dice;   // una lettura nuova: quella di prima, se finisce adesso, non fa più niente
+  const fine = () => { if (finito || g !== VC.dice) return; finito = true; if (VC.stato === 'parlo') VC.stato = ''; vcMostra(); poi?.(); };
   VC.stato = 'parlo'; vcMostra();
   const nv = voceNeurale();
   if (nv) { nvDi(nv, t, {vel: voceCfg().vel, fine, errore: resto => vcDiTelefono(resto, fine)}); return; }   // se non parte, il resto con la voce del telefono

@@ -944,20 +944,22 @@ function aziCarta(p) {
   return `<div class="ass-prop-x"><b>${esc(p.titolo)}</b>${p.righe.length ? `<ul>${p.righe.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}${p.avvisi.map(a => `<p class="note">${esc(a)}</p>`).join('')}</div>`;
 }
 function aziCarte(v, vi) {
+  // finché Claude scrive ancora la risposta i pulsanti sono spenti: confermando prima, la risposta che arriva dopo
+  // chiederebbe di confermare una cosa già fatta (e le proposte di una risposta si confermano tutte insieme)
   let h = '';
-  const ns = aziIds(v);
+  const ns = aziIds(v), spento = AS.busy ? ' disabled' : '';
   if (ns.length) {
     const ps = ns.map(i => AS.prop[i]), st = ps[0].stato, cambiata = ps.some(p => p.cambiata), err = ps.find(p => p.errore)?.errore;
     const testa = st === 'attesa' && cambiata ? 'I dati sono cambiati nel frattempo: controlla e conferma' : AZI_TESTA[st];
     const az = st === 'attesa' || st === 'errore'
-      ? `<button type="button" class="btn pri" data-act="ass-conferma" data-v="${vi}">${IC.check}Conferma</button><button type="button" class="btn" data-act="ass-lascia" data-v="${vi}">Lascia stare</button>${ns.length === 1 && ps[0].modulo ? `<button type="button" class="lnk" data-act="ass-prop-modulo" data-p="${ns[0]}">Apri il modulo</button>` : ''}`
+      ? `<button type="button" class="btn pri" data-act="ass-conferma" data-v="${vi}"${spento}>${IC.check}Conferma</button><button type="button" class="btn" data-act="ass-lascia" data-v="${vi}"${spento}>Lascia stare</button>${ns.length === 1 && ps[0].modulo ? `<button type="button" class="lnk" data-act="ass-prop-modulo" data-p="${ns[0]}"${spento}>Apri il modulo</button>` : ''}`
       : st === 'fatta' && ps.every(p => p.undo && !p.senzaAnnulla) ? `<button type="button" class="btn" data-act="ass-annulla" data-v="${vi}">Annulla</button>` : '';
     h += `<div class="ass-prop s-${st}" role="group" aria-label="${esc(testa)}"><p class="ass-prop-h">${st === 'fatta' ? IC.check : ''}<span>${esc(testa)}</span></p>${ps.map(aziCarta).join('')}${err ? `<p class="err">${esc(err)}</p>` : ''}${az ? `<div class="ass-prop-az">${az}</div>` : ''}</div>`;
   }
   for (const i of aziIds(v, true)) {
     const p = AS.prop[i], st = p.stato;
     const testa = st === 'attesa' ? (p.cambiata ? 'I dati sono cambiati: controlla prima di eliminare' : 'Eliminare per sempre?') : st === 'fatta' ? 'Eliminato' : st === 'annullata' ? 'Ripristinato: non è più eliminato' : AZI_TESTA[st];
-    const az = st === 'attesa' || st === 'errore' ? `<button type="button" class="btn dan" data-act="ass-elimina" data-p="${i}">${IC.trash}Elimina per sempre</button><button type="button" class="btn" data-act="ass-lascia" data-v="${vi}" data-p="${i}">Lascia stare</button>`
+    const az = st === 'attesa' || st === 'errore' ? `<button type="button" class="btn dan" data-act="ass-elimina" data-p="${i}"${spento}>${IC.trash}Elimina per sempre</button><button type="button" class="btn" data-act="ass-lascia" data-v="${vi}" data-p="${i}"${spento}>Lascia stare</button>`
       : st === 'fatta' && p.undo && !p.senzaAnnulla ? `<button type="button" class="btn" data-act="ass-annulla" data-v="${vi}" data-p="${i}">Annulla</button>` : '';
     h += `<div class="ass-prop del s-${st}" role="group" aria-label="${esc(testa)}"><p class="ass-prop-h">${st === 'attesa' || st === 'errore' ? IC.trash : st === 'fatta' ? IC.check : ''}<span>${esc(testa)}</span></p>${aziCarta(p)}${p.errore ? `<p class="err">${esc(p.errore)}</p>` : ''}${az ? `<div class="ass-prop-az">${az}</div>` : ''}</div>`;
   }

@@ -125,7 +125,7 @@ with sync_playwright() as p:
     check(len(s) == 4, f"quattro documenti letti, metadati saltati: {list(s)}")
     check(s.get("Fattura n. 1188 del 20/11/2026", "").startswith("Da controllare"), f"1188 da controllare: {s.get('Fattura n. 1188 del 20/11/2026')}")
     check(s.get("Fattura n. 77 del 22/11/2026") == "Fornitore nuovo", "il .p7m firmato si legge: fornitore nuovo")
-    check(s.get("Fattura n. NC12 del 22/11/2026") == "Nota di credito: non si carica", "nota di credito non caricata")
+    check(s.get("Nota di credito n. NC12 del 22/11/2026") == "Nota di credito: non si carica", "nota di credito non caricata, con il suo nome")
     check("saltato" in pg.locator(".sheet .sh-body").inner_text(), "avviso del file di metadati saltato")
     shot(pg, "f_elenco")
 

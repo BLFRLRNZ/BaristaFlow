@@ -12,7 +12,8 @@ Web app per gestire banco e laboratorio di un bar: schede tecniche dei prodotti,
 - **Prezzi d'acquisto**: storico del prezzo al kg, al litro o al pezzo per ogni prodotto, con grafico e confronto fra fornitori. Mostra quanto si è speso in più nel periodo, quali prodotti sono rincarati o calati e quanto è cambiato il costo delle schede. In «Oggi» compare un avviso per i rincari recenti.
 - **Prima nota, incassi e spese**: l'incasso di ogni giorno (il totale della chiusura di cassa, scritto o letto con Claude dalla foto, con contanti, elettronico e reparti), la merce dagli acquisti e le spese generali (bollette, affitto, stipendi, servizi; le fatture elettroniche che non sono merce si registrano come spesa con un tocco). Il mese in quattro numeri senza IVA (incassi, merce, spese, quanto resta), gli incassi giorno per giorno, i giorni che mancano, e il file Excel per il commercialista (dettagli più sotto).
 - **Pagina «Oggi»**: le cose da fare divise per urgenza (da smaltire, scade oggi, fatture da importare, prossimi giorni, da ordinare, prezzi in aumento). I riquadri in alto filtrano l'elenco.
-- **Esportazioni**: scheda tecnica stampabile, scheda di produzione di un lotto in PDF (quando la chiedi), libro ingredienti, giacenze e storico prezzi in CSV, backup completo in JSON.
+- **Documenti HACCP**: attestati del personale, analisi, disinfestazione e manutenzioni con la foto o il PDF e la scadenza; in «Oggi» quelli da rinnovare, e l'elenco in PDF per i controlli (dettagli più sotto).
+- **Esportazioni**: scheda tecnica stampabile, scheda di produzione di un lotto in PDF (quando la chiedi), libro ingredienti, giacenze e storico prezzi in CSV, elenco dei documenti HACCP in PDF, backup completo in JSON (con le foto e i PDF dei documenti HACCP).
 
 ## Primo avvio: dati di esempio e registrazione del bar
 
@@ -58,11 +59,13 @@ In Acquisti, o dal pulsante **+**, «Importa fatture» legge le fatture dei forn
 
 L'XML contiene i dati esatti della fattura; il PDF è un'impaginazione da cui i dati vanno ricostruiti. Il testo si estrae con [pdf.js](https://mozilla.github.io/pdf.js/) di Mozilla (in `vendor/pdfjs/`, licenza Apache 2.0), che si carica solo quando serve. Poi `src/fatture.js` ricompone righe e colonne dalla posizione delle parole:
 
-- fornitore e partita IVA dalla carta intestata, numero e data, imponibile e totale, i DDT citati;
+- che documento è (fattura, nota di credito, ordine, DDT, preventivo, proforma), fornitore e partita IVA dalla carta intestata, numero e data, imponibile e totale, i DDT citati;
 - le righe dalle intestazioni di colonna (Descrizione, Quantità, Prezzo, Importo, anche scritte attaccate) oppure, se non ci sono, dalle righe in cui quantità × prezzo = importo;
 - fatture su più pagine, con o senza intestazioni ripetute e righe di riporto, lotto e scadenza scritti sotto la riga, sconti, righe che non sono merce come il trasporto.
 
-Ogni riga si verifica con quantità × prezzo, e la somma delle righe con l'imponibile. Quando i conti tornano e fornitore e articoli sono già abbinati, anche il PDF risulta «Pronto» e si importa con un tocco; altrimenti resta «Da controllare», con numero, data, quantità e importi modificabili e il testo letto dal PDF consultabile. Le scansioni e le foto non contengono testo e non si leggono; i PDF protetti da password, le note di credito e i DDT vengono riconosciuti e non si caricano.
+Ogni riga si verifica con quantità × prezzo, e la somma delle righe con l'imponibile. Quando i conti tornano e fornitore e articoli sono già abbinati, anche il PDF risulta «Pronto» e si importa con un tocco; altrimenti resta «Da controllare», con numero, data, quantità e importi modificabili e il testo letto dal PDF consultabile. Le scansioni e le foto non contengono testo e non si leggono; i PDF protetti da password e le note di credito vengono riconosciuti e non si caricano.
+
+**Fattura, ordine o altro.** Per mail arrivano anche PDF che non sono fatture: ordini, conferme d'ordine, DDT, preventivi, proforma. Non si caricano in magazzino, e il loro numero non diventa quello di una fattura: nell'elenco compaiono con il loro nome («Ordine n. 4512 del 01/12/2026») e «non si carica». L'app li riconosce da come si presentano (il titolo con il numero), non dai riferimenti: una fattura che cita «Vs. ordine n. 4512» resta una fattura. Con il servizio attivo e il ponte dalla versione 14 lo dice anche Claude, che legge il testo di ogni PDF: riconosce un ordine senza titolo chiaro e una fattura che l'app aveva preso per un ordine (con il suo numero e la sua data), e quello che dice vale più dell'app («È un ordine» invece di «Sembra un ordine»). Per un PDF che l'app riconosce già la domanda è breve (solo il testo, senza righe né articoli); per gli altri il testo va insieme alle righe, in una domanda sola. Un PDF che non è una fattura si apre lo stesso: dice cos'è, chi lo dice e di cosa è il numero, e con «È una fattura» (se l'app o Claude si sono sbagliati) diventa una fattura da controllare, con il suo numero da scrivere. Dalla posta esce dalle fatture arrivate dopo che si è visto nell'elenco e, se c'è Claude, dopo la sua risposta.
 
 Il lettore di PDF è un modulo JavaScript: funziona se l'app è servita da un indirizzo web (GitHub Pages, o `python3 -m http.server` in locale), non aprendo `index.html` come file.
 
@@ -93,7 +96,14 @@ L'app controlla la casella quando si apre, quando si torna su di essa e ogni 15 
 
 Il collegamento funziona dall'app pubblicata su un sito, come GitHub Pages; la versione su claude.ai non può chiamare siti esterni.
 
-Per aggiornare uno script già pubblicato: si sostituisce il testo con quello copiato dall'app, poi Esegui il deployment → Gestisci deployment → modifica → Versione: Nuova versione. L'URL resta lo stesso; se Google chiede nuovi permessi si esegue di nuovo `prova`. La versione 4 chiede anche Google Drive, per i dispositivi del bar.
+Per aggiornare uno script già pubblicato: si sostituisce il testo con quello copiato dall'app, poi Esegui il deployment → Gestisci deployment → modifica → Versione: Nuova versione. L'URL resta lo stesso; se Google chiede nuovi permessi si esegue di nuovo `prova`. La versione 4 chiede anche Google Drive, per i dispositivi del bar; la versione 5 passa fra i dispositivi le foto e i PDF dei documenti HACCP e tiene d'occhio lo spazio di Google (vedi «Dispositivi del bar»).
+
+**Dalla versione 5 lo script si aggiorna da solo.** Quando un dispositivo collegato trova lo script più vecchio della versione che conosce l'app, gli chiede «aggiorna» (al massimo una volta l'ora; c'è anche «Aggiorna adesso» nella scheda dello script). Lo script scarica la versione nuova sempre dagli stessi due indirizzi, il file `apps-script/fatture-dalla-posta.gs` di questo repository su GitHub e, se non risponde, lo stesso file sul sito: l'app fa solo partire l'aggiornamento, non manda codice. La controlla (è lo script del bar, più nuova, con la stessa `BASE`, si compila e parte), ci rimette la chiave del bar e la tiene nel Drive, nella cartella «Barista Flow», come «Script del bar, versione N (non cancellare)», con la sua impronta SHA-256. Da lì ogni richiesta e il controllo ogni 15 minuti la eseguono al posto della versione copiata, dentro una funzione sua (le sue variabili restano sue), con la stessa chiave, gli stessi permessi e lo stesso indirizzo: niente da copiare, niente da ripubblicare. In Impostazioni → Servizio e collegamenti la scheda dello script dice la versione che risponde.
+
+- Se il file nel Drive sparisce o cambia (non torna con l'impronta) risponde di nuovo la versione copiata, e l'app la fa riscaricare. Cancellare quel file è anche il modo per tornare a mano alla versione copiata.
+- Una versione che non parte non si installa; una che si rompe rispondendo tre volte in dieci minuti si mette da parte e non si reinstalla: risponde la versione copiata.
+- `BASE` (oggi 1) va alzata in una versione che chiede a Google permessi nuovi o che aggiunge funzioni chiamate dagli attivatori: quella non si installa da sola, e la scheda dello script chiede di copiarla a mano, una volta, come la prima.
+- Chi controlla questo repository su GitHub controlla anche il codice che gira negli account Google dei bar: va protetto con la verifica in due passaggi.
 
 ### Notifiche sul telefono
 
@@ -122,6 +132,8 @@ Lo stesso script del bar tiene insieme i suoi dispositivi: quello che si registr
 - **Un dispositivo fermo da più di 30 giorni** riprende tutti i dati da `archivio.json`. Dei cancellati resta il segno per più di un anno, perché un dispositivo fermo a lungo non li faccia ricomparire.
 - **Se i file nel Drive spariscono** (per esempio la cartella cancellata), lo script se ne accorge alla prima modifica e riparte da capo: i dispositivi, che hanno tutti i dati, glieli rimandano.
 - «Smetti su questo dispositivo» ferma la sincronizzazione lì; riattivandola, partono le modifiche fatte nel frattempo e arrivano quelle degli altri.
+- **Foto e PDF dei documenti HACCP** (script dalla versione 5). Non passano con i dati ma dal Drive del bar, in «Barista Flow → File»: il dispositivo dove si aggiungono li carica appena salvato il documento (e ritenta a ogni giro, se non c'era rete), gli altri li scaricano quando si apre il documento e da lì li tengono. Ogni dispositivo sceglie in Impostazioni → Dispositivi del bar, «Foto e PDF dei documenti»: «Tieni qui tutti i file» li scarica tutti (si vedono anche senza rete), «Libera spazio su questo dispositivo» toglie quelli che sono già nel Drive. I file che nessun documento usa più vanno nel cestino del Drive la notte dopo. Un file al massimo 10 MB, e in tutto al massimo 2 GB. Ogni dispositivo segna quali file sa nel Drive (`bf-dh-drive` nel browser) e all'apertura e ogni sei ore lo richiede allo script: se un file non c'è più (la cartella cancellata, un file tolto a mano) lo ricarica chi ce l'ha. «Libera spazio» toglie solo quelli che lo script ha appena ritrovato nel Drive, uno per uno; se il Drive non risponde non toglie niente.
+- **Lo spazio di Google.** Gmail, Drive e Foto dell'account dividono 15 GB gratuiti, e quando sono pieni le mail non arrivano più, comprese quelle con le fatture. Lo script legge lo spazio di tutto l'account (o, se Google non lo dice, solo quello del Drive) e lo manda all'app con la posta e la sincronizzazione: è nella scheda «Foto e PDF dei documenti»; dall'85% Oggi avvisa «Lo spazio di Google è quasi pieno» (in rosso dal 95%). Oltre il 90% lo script non accetta più foto e PDF, che restano sul dispositivo dove si aggiungono e partono da soli quando lo spazio torna. Per fare un'idea: le mail con le fatture e le foto dei documenti di un bar occupano poche centinaia di MB l'anno, e le copie di ogni notte restano poche e piccole.
 
 ## Lettura con Claude: articoli, lotti e scadenze dall'etichetta
 
@@ -256,6 +268,18 @@ Le schede del registro di autocontrollo che il consulente HACCP lascia al bar, c
 
 Con l'abbonamento sospeso il registro resta visibile e il PDF si scarica, ma non si registra.
 
+### Documenti HACCP
+
+Nella sezione HACCP, accanto al registro («Registro | Documenti»); senza registro si aprono da Impostazioni → Registro HACCP.
+
+- **Cosa si tiene**: attestati del personale (con il nome di chi), analisi e tamponi, disinfestazione, manutenzioni, autorizzazioni e manuale, con ente o ditta, data e note. I titoli più comuni sono proposti mentre si scrive; i nomi delle persone vengono dal registro HACCP e dagli attestati già inseriti.
+- **La scadenza**: nessuna, un giorno preciso (il «valido fino al» dell'attestato) oppure ogni quanto si rifà (ogni mese, due, tre, quattro o sei mesi, ogni anno, due, tre o cinque anni): la prossima volta si conta dalla data. Il tipo propone la sua (la disinfestazione ogni mese, l'analisi e la manutenzione ogni anno), che si può cambiare.
+- **Foto e PDF**: le foto si rimpiccioliscono (lato lungo 2000 punti, JPEG) e stanno, con i PDF fino a 10 MB, nella tabella `file` dell'archivio del dispositivo (IndexedDB), fuori dalla memoria e dalla sincronizzazione dei dati, e vanno nel backup completo, che li rimette al ripristino. Con i dispositivi del bar e lo script dalla versione 5 passano dal Drive del bar: gli altri dispositivi li scaricano quando si apre il documento (vedi «Dispositivi del bar»); senza, si vedono sul dispositivo dove si aggiungono e sugli altri la miniatura dice che non c'è. I file che nessun documento usa più si tolgono il giorno dopo. Su claude.ai sono allegati della pagina.
+- **Avvisi**: in Oggi, «Documenti HACCP da rinnovare» con quelli scaduti e in scadenza (30 giorni prima per attestati, analisi, autorizzazioni e manuale, 14 per le manutenzioni, 7 per la disinfestazione), ognuno con «Rinnova».
+- **Rinnovo**: il modulo nuovo parte dal documento vecchio (tipo, titolo, persona, ente, ogni quanto) con la data di oggi; salvato, il vecchio resta nello storico (in fondo alla pagina) e non avvisa più. Eliminando il nuovo, il vecchio torna a contare.
+- **Per i controlli**: «Elenco in PDF» con i documenti in uso divisi per tipo, data, scadenza e stato; la scheda di ogni documento mostra le foto grandi e apre i PDF.
+- **L'assistente** legge i documenti e le scadenze (`documenti_haccp`) e apre la pagina.
+
 ## Codice dei lotti
 
 In Impostazioni → Codice dei lotti si sceglie come si chiamano i lotti di produzione. Di partenza è il codice di sempre: sigla del prodotto, giorno-mese-anno e numero del giorno (`BIS-241126-1`). Si può scegliere:
@@ -342,6 +366,7 @@ src/
   claude.js           attivazione del servizio e lettura con Claude: foto rimpicciolite, lotto e scadenza nelle righe d'acquisto, articolo nuovo dalla foto
   servizio.js         attivazione obbligatoria dopo la prova e abbonamento: stato chiesto al ponte, promemoria e avvisi, limiti e sola lettura
   haccp.js            registro HACCP: temperature e pulizie di ogni giorno, registro del mese, PDF come le schede di carta
+  dochaccp.js         documenti HACCP: attestati, analisi, disinfestazione, manutenzioni con le scadenze, foto e PDF sul dispositivo e nel Drive del bar, elenco in PDF
   primanota.js        Prima nota: incassi del giorno (a mano o dalla foto della chiusura), spese, il mese senza IVA, l'Excel per il commercialista
   excel.js            file Excel (.xlsx) senza librerie: fogli con date, euro, filtri, formule e intestazione ferma
   registri-pronti.json  i registri HACCP preparati per i bar, cifrati (li scrive registro_pronto.py)
@@ -371,6 +396,10 @@ test/                 prove automatiche nel browser
   check_posta_gs.js   prova lo script di Google: casella Gmail finta, crittografia contro Node e le RFC
   test_servizio.py    prova attivazione e abbonamento nell'app del bar: da attivare, promemoria, avvisi, limitato, sola lettura, senza rete
   test_haccp.py       prova il registro HACCP: registro preparato, import e sostituzione, a mano, sezione nella barra, conferme, NC, correzioni, PDF con copertina
+  test_dochaccp.py    prova i documenti HACCP: Oggi, rinnovo, foto e PDF sul dispositivo, storico, elenco in PDF, backup con i file, assistente
+  test_dochaccp_drive.py  prova le foto dei documenti fra due dispositivi, dal Drive del bar, e lo spazio di Google
+  test_ordini_pdf.py  prova i PDF che non sono fatture: ordini, conferme d'ordine e preventivi riconosciuti dall'app e da Claude, «È una fattura», dalla posta
+  test_script_agg.py  prova lo script del bar che si aggiorna da solo: l'app che lo chiede, lo script che scarica la nuova, i permessi nuovi (a mano)
   test_primanota.py   prova la Prima nota: incasso di ieri, foto della chiusura, a mano, chiusura, conti del mese, spese, fattura come spesa, Excel, assistente
   registro-haccp-prova.json  un registro di prova con la struttura di quello vero di un bar (5 schede pulizie, 10 temperature)
   gs_sandbox.js       ambiente Google finto in cui gira lo script
@@ -390,6 +419,7 @@ test/                 prove automatiche nel browser
 | `haccp` | un giorno del registro di autocontrollo, con la data come codice: `temp` (chi, quando, valori, attrezzature spente, non conformità con cosa si è fatto), `pul` (chi, quando, non conformità), `chiuso`; dopo una correzione `prima` tiene la prima conferma |
 | `incassi` | l'incasso di un giorno, con la data come codice: `totale` IVA compresa, `contanti`, `elettronico`, `nonRiscosso`, `reparti` (nome e importo), `aliquote` (aliquota, imponibile, imposta: dalla foto della chiusura), `documenti` (scontrini), `fonte` (`foto`, `mano`, `assistente`), `note`; oppure `chiuso: true` per un giorno di chiusura |
 | `spese` | spese generali e altre entrate della Prima nota: `data`, `verso` (`uscita` o `entrata`), `descrizione`, `categoria` (utenze, telefono, affitto, personale, servizi, manutenzione, attrezzature, banca, tasse, altro), `importo` pagato IVA compresa, `aliquota` oppure, da una fattura elettronica, `imponibile` e `iva`; `pagamento`, `fornitore`, `numero`, `fe` (la chiave della fattura, per non registrarla due volte) |
+| `dochaccp` | i documenti HACCP: `categoria` (attestato, analisi, disinfestazione, manutenzione, autorizzazione, manuale, altro), `titolo`, `persona` (per gli attestati), `ente`, `data`, `scadenza` oppure `mesi` (ogni quanto si rifà), `file` (id, nome, tipo, byte dei file nella tabella `file` del dispositivo; `pagina` per gli allegati di claude.ai), `note`, `sostituito` (il documento che lo ha rinnovato) |
 | `impostazioni` | nome, indirizzo e partita IVA del bar, data di registrazione, giorni di preavviso, IVA, soglia dei rincari, scarico delle vendite (`scaricoVendite`: falso con «Solo scadenze»), codice dei lotti (`lotti`: lettere, sigla, numerazione, cifre, separatore, «Parti da» e il suo anno); nel documento `posta` il collegamento alla casella (URL dello script, chiave, mail già viste, fatture arrivate da importare) e le notifiche di questo dispositivo (ora, temi, ultimo riepilogo mandato); nel documento `claude` il collegamento al ponte (indirizzo, codice del bar, foto rimaste nel mese); nel documento `haccp` il registro di autocontrollo (intestazione, voci delle pulizie e delle temperature, persone, giorno da cui parte) |
 
 Gli elementi dei dati di esempio, e quelli inseriti durante la prova, hanno `esempio: true`.
@@ -441,11 +471,17 @@ python3 test/test_claude.py
 python3 test/test_servizio.py
 python3 test/test_haccp.py
 python3 test/test_primanota.py
+python3 test/test_dochaccp.py
+python3 test/test_dochaccp_drive.py
+python3 test/test_ordini_pdf.py
+python3 test/test_script_agg.py
 ```
 
 Fuori da claude.ai un bar registrato senza attivazione va in sola lettura: le prove che non parlano del servizio lo seminano già attivo (`ATTIVO` in `test/archivio.py`) e rispondono al posto del ponte con `ponte_attivo()`, che dice «attivo» (o quello che la prova sceglie, come la sospensione in `test_haccp.py`).
 
-`check_sincro_gs.js` prova la sincronizzazione nello script, con un Drive in memoria: il registro delle modifiche a pezzi contigui, le proprie modifiche che non tornano indietro, le risposte a blocchi, l'ultima modifica che vince anche se arriva prima, archivio.json rifatto alle 3 con la copia del giorno nel formato del backup, il registro vecchio e le copie vecchie nel cestino, un dispositivo fermo da troppo, i cancellati tenuti più di un anno, i file spariti dal Drive (epoca nuova) e il Drive pieno.
+`check_sincro_gs.js` prova la sincronizzazione nello script, con un Drive in memoria: il registro delle modifiche a pezzi contigui, le proprie modifiche che non tornano indietro, le risposte a blocchi, l'ultima modifica che vince anche se arriva prima, archivio.json rifatto alle 3 con la copia del giorno nel formato del backup, il registro vecchio e le copie vecchie nel cestino, un dispositivo fermo da troppo, i cancellati tenuti più di un anno, i file spariti dal Drive (epoca nuova) e il Drive pieno; poi le foto e i PDF dei documenti (caricati e scaricati, i doppioni, i tipi e le misure sbagliate, il tetto dei 2 GB, lo spazio di tutto l'account oltre il 90% e, se Google non lo dice, quello del solo Drive, quelli non più usati nel cestino la notte dopo).
+
+`check_aggiorna_gs.js` prova l'aggiornamento a distanza nello script, con GitHub e il Drive finti: la versione nuova scaricata, controllata, tenuta nel Drive con la chiave del bar e da lì eseguita (richieste e controllo ogni 15 minuti) in una funzione a parte; la cache che scade, il file cambiato o nel cestino (risponde la copiata), le versioni non più nuove, con permessi nuovi, che non si compilano o non partono, la pagina che non è lo script, GitHub che non risponde (si scarica dal sito), quella che si rompe rispondendo (tre volte in dieci minuti, poi non si reinstalla) e una copiata a mano più nuova.
 
 `test_sincro.py` prova i dispositivi del bar con lo script vero nel Google finto: il telefono che manda i suoi dati, il computer che si collega con il link e li riceve, le modifiche nei due versi, la stessa cosa cambiata su due dispositivi (vince la più recente, anche fatta senza rete), le cancellazioni, due lotti con lo stesso codice e il codice nuovo all'ultimo, la copia di oggi e quella della notte (che si importa come un backup), i file spariti dal Drive, un dispositivo fermato e ripreso, un tablet con dati suoi che si unisce, lo script di prima.
 

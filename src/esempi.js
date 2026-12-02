@@ -382,6 +382,19 @@ function buildSample(T = today()) {
       ...(s.fattura ? {imponibile: s.imponibile, iva} : {aliquota: s.al}), pagamento: s.pagamento, note: s.note || '',
       ...(s.fornitore ? {fornitore: {nome: s.fornitore, piva: ''}, numero: `${1 + Math.floor(doy(d) * 1.7 + h('nsp', i) * 9)}/${d.slice(0, 4)}`} : {}), creato: ts(d, 18, 30), ...E};
   });
+  // i documenti HACCP: attestati del personale (uno da rinnovare fra poco), analisi dell'acqua, disinfestazione ogni mese (la
+  // ditta della spesa) e manutenzione della macchina del caffè (quella della riparazione); manuale e SCIA senza scadenza
+  out.dochaccp = {};
+  const FORMA = 'Centro Formazione Alimenti Sud';
+  [['attestato', 'Attestato HACCP', {persona: 'Marco', ente: FORMA, data: addDays(T, -680), scadenza: addDays(T, 415)}],
+    ['attestato', 'Attestato HACCP', {persona: 'Sara', ente: FORMA, data: addDays(T, -1078), scadenza: addDays(T, 18)}],
+    ['attestato', 'Attestato HACCP', {persona: 'Giulia', ente: FORMA, data: addDays(T, -240), scadenza: addDays(T, 855)}],
+    ['analisi', 'Analisi dell’acqua', {ente: 'Laboratorio Analisi del Borgo', data: addDays(T, -205), mesi: 12}],
+    ['disinfestazione', 'Disinfestazione e derattizzazione', {ente: 'Igiene Ambiente Sud', data: addDays(W, 4), mesi: 1}],
+    ['manutenzione', 'Manutenzione della macchina del caffè', {ente: 'Espresso Service Assistenza', data: addDays(W, 15), mesi: 12}],
+    ['manuale', 'Manuale HACCP', {ente: 'Studio Qualità Alimenti', data: addDays(T, -410)}],
+    ['autorizzazione', 'SCIA', {data: addDays(T, -1500)}]
+  ].forEach(([categoria, titolo, x], i) => { out.dochaccp['es-dh-' + (i + 1)] = {categoria, titolo, ente: '', ...x, file: [], note: '', t: ts(x.data, 12), creato: ts(x.data, 12), ...E}; });
   return out;
 }
 

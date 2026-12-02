@@ -883,6 +883,30 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 .pn-fe-link{margin:-4px 0 16px;font-size:14px}
 .pn-fe-link .hint{display:inline}
 
+/* Documenti HACCP: miniature delle foto, la foto grande, lo storico */
+.dh-files{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin:0 0 16px}
+.dh-th{appearance:none;display:flex;flex-direction:column;gap:6px;padding:6px;border:0;border-radius:14px;background:var(--surf);box-shadow:var(--ring);color:var(--ink);font:500 12.5px var(--f);text-align:left;cursor:pointer;min-width:0}
+.dh-th img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:9px;background:var(--surf2)}
+.dh-th span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px 2px}
+.dh-th.pdf{justify-content:center;align-items:center;aspect-ratio:3/4;color:var(--ink2)}
+.dh-th.pdf svg.i{width:34px;height:34px}
+.dh-th.pdf span{max-width:100%}
+.dh-th.manca img{visibility:hidden}
+.dh-th.manca::after{content:"Non è su questo dispositivo";font-size:12px;color:var(--ink3);padding:0 2px 4px}
+.dh-th.carica img{animation:dhpulse 1.2s ease-in-out infinite}
+@keyframes dhpulse{50%{opacity:.45}}
+.dh-th.nonscaricato img{visibility:hidden}
+.dh-th.nonscaricato::after{content:"Non scaricato: tocca per riprovare";font-size:12px;color:var(--ink3);padding:0 2px 4px}
+.dh-conto{margin:10px 0}
+.dh-foto img{display:block;max-width:100%;margin:0 auto;border-radius:12px;box-shadow:var(--ring)}
+.dh-storico{margin:6px 4px 14px}
+.dh-nota{margin:18px 4px 0;max-width:70ch}
+.dh-note{white-space:pre-wrap}
+.dh-set{margin-top:12px}
+.dh-kv b{font-size:16.5px;letter-spacing:-.01em}
+.btn.dis{opacity:.6;pointer-events:none}
+.chip svg.i{width:14px;height:14px;margin:0 3px -2px 0}
+
 /* la voce dell'assistente: le voci da scaricare, provare e scegliere */
 .nv-list{display:grid;gap:8px;margin-top:12px}
 .nv-gr{margin:10px 0 0;font-size:13px;font-weight:650;color:var(--ink2)}

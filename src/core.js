@@ -1,5 +1,5 @@
 /* ---------- costanti ---------- */
-const COLS = ['fornitori', 'articoli', 'documenti', 'ricette', 'produzioni', 'movimenti', 'impostazioni', 'haccp', 'incassi', 'spese'];   // haccp: un giorno del registro di autocontrollo; incassi e spese: la Prima nota
+const COLS = ['fornitori', 'articoli', 'documenti', 'ricette', 'produzioni', 'movimenti', 'impostazioni', 'haccp', 'incassi', 'spese', 'dochaccp'];   // haccp: un giorno del registro di autocontrollo; incassi e spese: la Prima nota; dochaccp: attestati, analisi e gli altri documenti HACCP
 const ALG = [['glutine', 'Glutine'], ['crostacei', 'Crostacei'], ['uova', 'Uova'], ['pesce', 'Pesce'], ['arachidi', 'Arachidi'], ['soia', 'Soia'], ['latte', 'Latte'], ['frutta_guscio', 'Frutta a guscio'], ['sedano', 'Sedano'], ['senape', 'Senape'], ['sesamo', 'Sesamo'], ['solfiti', 'Solfiti'], ['lupini', 'Lupini'], ['molluschi', 'Molluschi']];
 const ALGN = Object.fromEntries(ALG);
 const CAT = {materia: 'Materia prima', rivendita: 'Rivendita', imballaggio: 'Imballaggio'};
@@ -59,7 +59,11 @@ const IC = {
   bolt: svg('<path d="M13 3.5 5.5 13.2h5.6L10 20.5l8.5-10.2h-5.7z"/>'),
   user: svg('<circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 20c.9-3.7 3.7-5.6 7.2-5.6s6.3 1.9 7.2 5.6"/>'),
   wrench: svg('<path d="M14.6 4.2a4.6 4.6 0 0 0-5.3 6.1l-5.6 5.6a1.9 1.9 0 0 0 2.7 2.7l5.6-5.6a4.6 4.6 0 0 0 6.1-5.3l-2.8 2.8-2.6-.7-.7-2.6z"/>'),
-  card: svg('<rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 9.5h18M6.5 15h4"/>')
+  card: svg('<rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 9.5h18M6.5 15h4"/>'),
+  bug: svg('<path d="M9 7.5a3 3 0 0 1 6 0M8 10.5c0-1.7 1.8-3 4-3s4 1.3 4 3v3.5a4 4 0 0 1-8 0zM12 9v9M8 12H4.5M19.5 12H16M8.5 16.5 5.5 19M15.5 16.5l3 2.5M8.6 9 6 6.5M15.4 9 18 6.5"/>'),
+  medal: svg('<circle cx="12" cy="9" r="5"/><path d="m9 13.2-1.5 7.3L12 18l4.5 2.5-1.5-7.3"/>'),
+  flask: svg('<path d="M9.5 3.5h5M10.5 3.5v5.2L5.4 17.6a1.9 1.9 0 0 0 1.6 2.9h10a1.9 1.9 0 0 0 1.6-2.9l-5.1-8.9V3.5M7.6 14h8.8"/>'),
+  clip: svg('<path d="m20 11.5-7.6 7.6a4.8 4.8 0 0 1-6.8-6.8l7.9-7.9a3.2 3.2 0 0 1 4.5 4.5l-7.8 7.8a1.6 1.6 0 0 1-2.3-2.3l7.1-7.1"/>')
 };
 const LOGO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0"/><path d="M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="#d4b47c"/></svg>`;
 
@@ -197,7 +201,7 @@ function localDB(key) {
 /* --- IndexedDB: l'archivio «barista-flow». Nella tabella «dati» gli elementi, con chiave [raccolta, id] (in «_meta» i
    segni dell'archivio stesso); nella tabella «sinc», per la sincronizzazione, di ogni elemento quando è cambiato
    (t, ora dello script), su quale dispositivo (d) e se è ancora da mandare (inv: 0) --- */
-const IDB_NOME = 'barista-flow', IDB_TAB = 'dati', IDB_SINC = 'sinc', IDB_META = '_meta';
+const IDB_NOME = 'barista-flow', IDB_TAB = 'dati', IDB_SINC = 'sinc', IDB_META = '_meta', IDB_FILE = 'file';   // file: foto e PDF dei documenti HACCP, letti solo quando servono
 function idbApri(versione) {
   return new Promise((ok, ko) => {
     let r;
@@ -206,11 +210,12 @@ function idbApri(versione) {
       const d = r.result;
       if (!d.objectStoreNames.contains(IDB_TAB)) d.createObjectStore(IDB_TAB);
       if (!d.objectStoreNames.contains(IDB_SINC)) d.createObjectStore(IDB_SINC).createIndex('inv', 'inv');
+      if (!d.objectStoreNames.contains(IDB_FILE)) d.createObjectStore(IDB_FILE);
     };
     r.onsuccess = () => {
       const db = r.result;
       // manca una tabella (archivio di una versione precedente, o con quel nome ma creato a metà): si aggiunge con la versione dopo
-      if (![IDB_TAB, IDB_SINC].every(n => db.objectStoreNames.contains(n))) { const v = db.version + 1; db.close(); idbApri(v).then(ok, ko); return; }
+      if (![IDB_TAB, IDB_SINC, IDB_FILE].every(n => db.objectStoreNames.contains(n))) { const v = db.version + 1; db.close(); idbApri(v).then(ok, ko); return; }
       ok(db);
     };
     r.onerror = () => ko(r.error || new Error('indexedDB'));
@@ -410,6 +415,14 @@ async function apriArchivio(key) {
       return ARCHIVIO.sincro;
     },
     async rileggi() { const t = await idbTx(await conn(), IDB_TAB, 'readonly', s => { const g = s.get([IDB_META, 'sincro']); return () => g.result; }); if (t) ARCHIVIO.sincro = t; return ARCHIVIO.sincro; }
+  };
+  // i file dei documenti (foto e PDF): una tabella a parte, fuori dalla memoria e dalla sincronizzazione
+  const conFile = async fn => { try { return await fn(await conn()); } catch (e) { if (e?.code === 'quota_exceeded') throw e; cx.perdi(); return fn(await conn()); } };
+  m.file = {
+    put: (id, rec) => conFile(d => idbTx(d, IDB_FILE, 'readwrite', s => { s.put(rec, id); })),
+    get: id => conFile(d => idbTx(d, IDB_FILE, 'readonly', s => { const g = s.get(id); return () => g.result || null; })),
+    del: ids => conFile(d => idbTx(d, IDB_FILE, 'readwrite', s => { for (const id of [].concat(ids)) s.delete(id); })),
+    chiavi: () => conFile(d => idbTx(d, IDB_FILE, 'readonly', s => { const g = s.getAllKeys(); return () => g.result || []; })),
   };
   return m;
 }

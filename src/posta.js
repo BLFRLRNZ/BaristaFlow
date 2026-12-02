@@ -10,6 +10,43 @@ const postaOn = () => { const p = postaCfg(); return postaOk() && !!(p && p.url 
 const postaCoda = () => (postaOn() && !servLimitato() && Array.isArray(postaCfg().coda) ? postaCfg().coda : []);   // con il servizio limitato la coda aspetta
 const postaMail = coda => new Set(coda.map(x => String(x.id).split(':')[0])).size;   // una mail = una fattura, anche con XML e PDF allegati
 const postaScript = k => POSTA_GS.replace('__CHIAVE__', k);
+/* --- lo script del bar si aggiorna da solo (dalla versione 5): quando risponde con una versione più vecchia di quella che
+   l'app conosce, l'app gli chiede «aggiorna» e lui scarica la nuova da GitHub. Si riprova al massimo ogni ora (ogni giorno
+   se la nuova va copiata a mano o non è partita). SCRIPT_AGG: l'ultimo tentativo su questo dispositivo --- */
+const POSTA_VERSIONE = +(POSTA_GS.match(/^var VERSIONE = (\d+);/m) || [])[1] || 0;
+const SCRIPT_DA_SOLO = 5;   // la prima versione che sa aggiornarsi
+const SCRIPT_AGG = 'bf-script-agg', SCRIPT_V = 'bf-script-v';
+const scriptAgg = () => { try { return JSON.parse(localStorage.getItem(SCRIPT_AGG) || 'null') || {}; } catch { return {}; } };
+const scriptV = () => { try { return +localStorage.getItem(SCRIPT_V) || 0; } catch { return 0; } };
+function scriptVisto(p, v) {   // ogni risposta dello script collegato dice la sua versione
+  const c = postaCfg(); if (!c || p?.url !== c.url || !(v > 0)) return;
+  if (v !== scriptV()) { try { localStorage.setItem(SCRIPT_V, String(v)); } catch { /* niente */ } }
+  if (v < SCRIPT_DA_SOLO || v >= POSTA_VERSIONE || POSTA.agg || !navigator.onLine) return;
+  const a = scriptAgg(), aspetta = ['a mano', 'rotta'].includes(a.esito) ? 864e5 : 36e5;
+  if (a.per === POSTA_VERSIONE && Date.now() - (+a.t || 0) < aspetta) return;
+  setTimeout(() => scriptAggiorna(false), 1500);   // dopo la risposta che l'ha detto
+}
+async function scriptAggiorna(aMano) {
+  if (POSTA.agg || !postaOn()) return;
+  POSTA.agg = true; if (aMano) bump();
+  const prima = scriptV();
+  let j, esito = {t: Date.now(), per: POSTA_VERSIONE};
+  try { j = await postaReq(postaCfg(), null, {op: 'aggiorna'}, 120000); esito.esito = j.nuova ? 'ok' : 'gia'; esito.v = j.nuova || +j.versione || prima; }
+  catch (e) { const x = e?.j || {}; esito.esito = x.motivo || (e?.code === 'risposta' || e?.name === 'AbortError' ? 'rete' : String(e?.code || 'errore')); esito.v = x.nuova || 0; esito.dettagli = String(x.dettagli || '').slice(0, 160); }
+  finally { POSTA.agg = false; }
+  try { localStorage.setItem(SCRIPT_AGG, JSON.stringify(esito)); } catch { /* niente */ }
+  if (esito.esito === 'ok') { try { localStorage.setItem(SCRIPT_V, String(esito.v)); } catch { /* niente */ } toast(`Script del bar aggiornato alla versione ${esito.v}: non devi fare niente.`); }
+  else if (aMano) toast(scriptAggTxt(esito) || 'Lo script è già aggiornato.', esito.esito !== 'gia');
+  bump();
+}
+// cosa dire dell'ultimo tentativo, nella scheda dello script
+function scriptAggTxt(a) {
+  if (a.esito === 'a mano') return `La versione ${a.v || POSTA_VERSIONE} dello script chiede a Google permessi nuovi: va copiata a mano, una volta, come la prima (qui sotto, «Modifica» → «Lo script c’è già? Come aggiornarlo»).`;
+  if (a.esito === 'rotta' || a.esito === 'non parte') return `La versione ${a.v || POSTA_VERSIONE} dello script non è partita: resta quella di prima, che funziona. Avvisa chi ti ha installato Barista Flow.`;
+  if (a.esito === 'scaricare' || a.esito === 'rete') return 'Non sono riuscito a scaricare la versione nuova dello script: riprovo più tardi.';
+  if (a.esito === 'gia') return '';
+  return a.esito && a.esito !== 'ok' ? 'L’aggiornamento dello script non è riuscito: riprovo più tardi.' : '';
+}
 const POSTA_TRENTA = 30 * 864e5;
 function postaChiave() {
   const b = crypto.getRandomValues(new Uint8Array(18));
@@ -21,13 +58,31 @@ function fmtWhen(ts) {
   return `${iso === today() ? 'oggi' : iso === isoOf(new Date(Date.now() - 864e5)) ? 'ieri' : 'il ' + fmtD(iso)} alle ${hm}`;
 }
 
+/* --- lo spazio di Google dell'account dello script: posta, Drive e Foto insieme (15 GB gratuiti). Quando è pieno Gmail non
+   riceve più le mail, cioè le fatture: l'app lo tiene d'occhio e avvisa in Oggi dall'85%. Lo script lo rilegge ogni ora. */
+const SPAZIO_KEY = 'bf-spazio';
+function spazioSalva(s) {
+  if (!(+s?.limite > 0) || !(+s.usato >= 0)) return;
+  try { localStorage.setItem(SPAZIO_KEY, JSON.stringify({usato: +s.usato, limite: +s.limite, tutto: s.tutto !== false, t: +s.t || Date.now()})); } catch { /* niente */ }
+}
+function spazioGoogle() {
+  if (!postaOn()) return null;
+  try { const s = JSON.parse(localStorage.getItem(SPAZIO_KEY) || 'null'); return s && s.limite > 0 && Date.now() - s.t < 7 * 864e5 ? {...s, quota: s.usato / s.limite} : null; } catch { return null; }
+}
+const fmtGB = b => (b >= 1024 ** 3 ? `${num(Math.round(b / 1024 ** 3 * 10) / 10)} GB` : b >= 1024 ** 2 ? `${num(Math.round(b / 1024 ** 2 * 10) / 10)} MB` : `${NF.format(Math.max(1, Math.round(b / 1024)))} kB`);   // come Google: i 15 GB sono 15 × 1024³ byte
+function spazioRiga() {   // in Oggi, dall'85%
+  const s = spazioGoogle(); if (!s || s.quota < .85) return '';
+  return `<div class="row"><span class="row-main">${av(IC.alert, s.quota >= .95 ? 'red' : 'amb')}<span class="m"><b>Lo spazio di Google è quasi pieno</b><span>Usati ${esc(fmtGB(s.usato))} su ${esc(fmtGB(s.limite))}${s.tutto ? '' : ' nel Drive'}: quando è pieno, le mail con le fatture non arrivano più. Libera spazio in Gmail, Drive o Google Foto e svuota i cestini; la cartella Barista Flow lasciala: tiene le copie e le foto dei documenti.</span></span></span></div>`;
+}
+
 /* --- chiamate allo script --- */
 const postaFetch = (p, params) => postaReq(p, params, null);
 // GET con i parametri nell'indirizzo, o POST con un testo JSON: in entrambi i casi richieste «semplici», che lo script accetta da un altro sito
-async function postaReq(p, params, body) {
+async function postaReq(p, params, body, ms = 45000) {   // ms: quanto aspettare (di più per i file grandi)
+  if (!navigator.onLine) throw Object.assign(new Error('senza rete'), {code: 'risposta'});   // senza rete non si prova nemmeno (lo dice postaErr)
   const u = new URL(p.url);
   if (!body) { u.searchParams.set('k', p.chiave); for (const [k, v] of Object.entries(params || {})) u.searchParams.set(k, String(v)); }
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   let txt;
   try {
     const r = await fetch(u.href, body ? {method: 'POST', body: JSON.stringify({...body, k: p.chiave}), signal: ctl.signal, cache: 'no-store'} : {signal: ctl.signal, cache: 'no-store'});
@@ -35,7 +90,9 @@ async function postaReq(p, params, body) {
     txt = await r.text();
   } finally { clearTimeout(t); }
   let j; try { j = JSON.parse(txt); } catch { throw Object.assign(new Error('json'), {code: 'risposta'}); }
-  if (!j || j.ok !== true) throw Object.assign(new Error('script'), {code: String(j?.errore || 'risposta')});
+  if (j?.spazio) spazioSalva(j.spazio);   // lo spazio di Google, che lo script dice quasi sempre
+  if (+j?.versione) scriptVisto(p, +j.versione);
+  if (!j || j.ok !== true) throw Object.assign(new Error('script'), {code: String(j?.errore || 'risposta'), j});
   return j;
 }
 function postaErr(e) {
@@ -77,7 +134,7 @@ async function postaSync(manual) {
     const msg = postaErr(e), cur = postaCfg();
     if (cur) await put('impostazioni', 'posta', {...strip(cur), errore: msg, controllata: Date.now()}, true);
     if (manual) toast(msg, true);
-  } finally { POSTA.busy = false; refreshSheets(); }
+  } finally { POSTA.busy = false; refreshSheets(); bump(); }   // anche la pagina: «Controlla adesso» torna attivo
   return n;
 }
 function postaStart() {
@@ -153,7 +210,9 @@ async function fePostaClose(extra = []) {
   const by = new Map();
   for (const e of feVoci()) if (e.posta) { if (!by.has(e.posta)) by.set(e.posta, []); by.get(e.posta).push(e); }
   // importate o scartate; quelle già presenti, che non si caricano o non si leggono escono solo dopo che si sono viste nell'elenco
-  const viste = new Set(FE.list), fine = e => !e.retry && (e.done || e.scartata || (viste.has(e) && (!e.f || ['dup', 'skip', 'err'].includes(feStatus(e).k))));
+  // un PDF che sembra un ordine (o un DDT…) esce solo dopo che Claude ha detto che documento è, se il ponte lo sa fare
+  const certo = e => !e.f.pdf || e.f.tipoDa || e.f.tipo === 'TD04' || !feAiTipoOn() || e.ai?.stato === 'errore';
+  const viste = new Set(FE.list), fine = e => !e.retry && (e.done || e.scartata || (viste.has(e) && (!e.f || ['dup', 'err'].includes(feStatus(e).k) || (feStatus(e).k === 'skip' && certo(e)))));
   const coda = p.coda.filter(x => !extra.includes(x.id) && !(by.has(x.id) && by.get(x.id).every(fine)));
   if (coda.length !== p.coda.length) await put('impostazioni', 'posta', {...strip(p), coda}, true);
 }
@@ -179,9 +238,13 @@ function scriptCard() {
   if (!postaOn()) return S.ro ? '' : `${head}<p>Un piccolo script di Google, gratuito, che prepari una volta sola nell’account Gmail del bar. Collegato, fa quattro cose: ${SCRIPT_FA}.</p>
     <button type="button" class="btn pri w" data-act="posta-setup">${IC.mail}Collega lo script</button>
     <p class="hint" style="margin-top:10px">Il bar c’è già su un altro dispositivo con lo script collegato? Non va rifatto: collega questo dispositivo da <a class="lnk" href="#impostazioni/dispositivi">Dispositivi del bar</a>.</p>${end}`;
-  const p = postaCfg();
+  const p = postaCfg(), v = scriptV(), a = scriptAgg(), vecchia = v && v < POSTA_VERSIONE, txt = vecchia && a.per === POSTA_VERSIONE ? scriptAggTxt(a) : '';
+  const ver = !v ? '' : POSTA.agg ? `<p class="hint" id="script-v">Aggiorno lo script alla versione ${POSTA_VERSIONE}…</p>`
+    : v < SCRIPT_DA_SOLO ? `<p class="note warn" id="script-v">${IC.alert}<span>Lo script è della versione ${v}: copialo a mano un’ultima volta («Modifica» → «Lo script c’è già? Come aggiornarlo»). Dalla versione ${SCRIPT_DA_SOLO} si aggiorna da solo.</span></p>`
+    : vecchia ? `<p class="${txt ? 'note warn' : 'hint'}" id="script-v">${txt ? IC.alert : ''}<span>Script versione ${v}, c’è la ${POSTA_VERSIONE}. ${esc(txt || 'Si aggiorna da solo.')} ${a.esito !== 'a mano' ? '<button type="button" class="lnk" data-act="script-agg">Aggiorna adesso</button>' : ''}</span></p>`
+    : `<p class="hint" id="script-v">Script versione ${v}: si aggiorna da solo.</p>`;
   return `${head}<p><b>Collegato</b> alla casella ${esc(p.casella || 'Gmail')}. Fa da solo le quattro cose qui sotto: fatture dalla posta, notifiche, dispositivi del bar e copia di ogni notte nel Drive.</p>
-    ${p.errore && !servLimitato() ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}
+    ${p.errore && !servLimitato() ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}${ver}
     <div class="acts"><a class="btn" href="#impostazioni/dispositivi">${IC.disp}Dispositivi del bar</a><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
     <p class="hint" style="margin-top:10px">Per avere il bar anche su un altro telefono, un tablet o un computer: Dispositivi del bar → «Mostra il QR».</p>${end}`;
 }
@@ -206,7 +269,7 @@ function formPosta(poi) {   // poi: cosa fare quando lo script è collegato (per
         <li><b>I permessi.</b> Premi Esegui con la funzione «prova». Google avvisa che l’app non è verificata: è il tuo script, quindi scegli Avanzate, poi Vai al progetto, e consenti tutto: lettura di Gmail, Google Drive (per i dispositivi del bar e la copia di ogni notte), invio delle notifiche ed esecuzione ogni 15 minuti.</li>
         <li><b>La pubblicazione.</b> In alto a destra: Esegui il deployment, Nuovo deployment. Accanto a «Seleziona tipo» tocca l’ingranaggio e scegli App web. Esegui come: Io; Chi ha accesso: Chiunque (non «Chiunque abbia un Account Google»). Poi Esegui il deployment, copia l’URL dell’app web e incollalo qui sotto.</li>
       </ol>
-      <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar), premi Esegui con «prova» e consenti.</p></details>
+      <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar e le foto dei documenti), premi Esegui con «prova» e consenti. Dalla versione 5 lo script si aggiorna da solo: va copiato a mano solo quando una versione chiede permessi nuovi.</p></details>
       <label class="fld"><span>URL dell’app web, o il link di un altro dispositivo</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
       <p class="hint" style="margin-top:-6px">Se lo script è già collegato su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Dispositivi del bar → «Mostra il QR» → «Con il link»): lo script non va rifatto.</p>
       <details class="fe-raw posta-gs"><summary>Vedi lo script</summary><pre>${esc(postaScript(key))}</pre></details>

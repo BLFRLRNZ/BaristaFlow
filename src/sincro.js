@@ -5,6 +5,7 @@
    Restano solo su questo dispositivo il collegamento allo script con la sua posta (impostazioni/posta) e i dati di esempio. */
 const SINC = {busy: false, ancora: false, presto: 0, timer: 0, ultimo: 0, attesa: 0, cartella: '', statoChiesto: false};
 const SINC_VERSIONE = 4;       // la versione dello script che sa sincronizzare
+const FILE_VERSIONE = 5;       // e quella che passa le foto e i PDF dei documenti HACCP fra i dispositivi
 const SINC_BLOCCO = 300000;    // byte di modifiche al massimo in una richiesta: il resto alla successiva
 const sincroOk = () => S.mode === 'local' && ARCHIVIO.tipo === 'idb' && !!S.db?.sinc;
 const sincCfg = () => ARCHIVIO.sincro || {};
@@ -62,6 +63,7 @@ async function sincroGiro(manuale) {
     bump();
   }
   if (SINC.ancora) { SINC.ancora = false; setTimeout(() => sincroGiro(), 300); }
+  if (ok) dhDopoGiro();   // le foto e i PDF dei documenti: si caricano quelli nuovi (e si scaricano tutti, se lo si vuole)
   return ok;
 }
 async function sincroCorpo() {
@@ -74,7 +76,7 @@ async function sincroCorpo() {
     for (const x of pend) { const n = JSON.stringify(x[2]).length + 80; if (invio.length && byte + n > SINC_BLOCCO) break; invio.push(x); byte += n; }
     const j = await sincReq({op: 'sincro', disp: c.disp, nome: c.nome, da: c.da ?? 0, epoca: c.epoca || '', cambi: invio.map(([cc, id, v, t]) => [cc, id, v, t])});
     await db.inviati(invio);
-    const patch = {ultima: Date.now(), errore: '', scarto: (+j.ora || Date.now()) - Date.now(), epoca: j.epoca, base: j.base, dispositivi: j.dispositivi || c.dispositivi || {}, copia: j.copia ?? c.copia, copiaT: j.copiaT ?? c.copiaT};
+    const patch = {ultima: Date.now(), errore: '', scarto: (+j.ora || Date.now()) - Date.now(), epoca: j.epoca, base: j.base, dispositivi: j.dispositivi || c.dispositivi || {}, copia: j.copia ?? c.copia, copiaT: j.copiaT ?? c.copiaT, versione: +j.versione || 0};
     let daCapo = false;
     if (j.nuovaEpoca || (c.epoca && j.epoca !== c.epoca)) {
       // lo script è ripartito da capo (i suoi file nel Drive non ci sono più, o è uno script nuovo): si rimanda tutto quello che c'è qui
@@ -194,7 +196,7 @@ async function sincroCopia() {
 async function sincroStato() {
   if (!sincroOn() || SINC.statoChiesto) return;
   SINC.statoChiesto = true;
-  try { const st = await sincReq({op: 'sincro-stato'}); await S.db.sinc.salva({cartella: st.cartella || '', copia: st.copia, copiaT: st.copiaT}); bump(); } catch { /* alla prossima */ }
+  try { const st = await sincReq({op: 'sincro-stato'}); await S.db.sinc.salva({cartella: st.cartella || '', copia: st.copia, copiaT: st.copiaT, versione: +st.versione || 0, ...(st.file ? {fileDrive: st.file} : {})}); bump(); } catch { /* alla prossima */ }
 }
 
 /* --- quando: all'avvio, a ogni modifica (a riposo), tornando sull'app, con la rete che torna, ogni minuto mentre è aperta --- */

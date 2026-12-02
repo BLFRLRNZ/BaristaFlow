@@ -29,7 +29,7 @@ const json = f => JSON.parse(f.testo);
 
 /* ---------- il primo dispositivo ---------- */
 let st = post({op: 'sincro-stato'});
-check(st.ok && st.seq === 0 && st.epoca === '' && st.versione === 4, 'all’inizio lo script non ha dati, e dice la versione 4');
+check(st.ok && st.seq === 0 && st.epoca === '' && st.versione === 5, 'all’inizio lo script non ha dati, e dice la versione 5');
 let r = giro(A, 0, '', [['fornitori', 'f1', {nome: 'Molino del Borgo'}, T(10)], ['articoli', 'a1', {nome: 'Farina'}, T(10)], ['articoli', 'a2', {nome: 'Burro'}, T(10)]]);
 const E = r.epoca;
 check(r.ok && r.seq === 3 && r.presi === 3 && r.voci.length === 0 && r.fino === 3 && !r.altro && /^[0-9a-f]{12}$/.test(E) && !r.nuovaEpoca, 'il primo dispositivo manda tre modifiche: numerate 1-3, nessuna da ricevere');
@@ -148,6 +148,79 @@ check(r.ok === false && /Spazio/.test(r.errore) && indice().seq === 1, 'Drive pi
 drive.limite = Infinity;
 r = giro(A, 1, E2, [['movimenti', 'p0', {q: 0}, NOW]]);
 check(r.ok && r.seq >= 2, 'liberato lo spazio, riparte');
+
+/* ---------- foto e PDF dei documenti HACCP: nel Drive, con i tetti per lasciare spazio alle fatture ---------- */
+const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(3000, 7)]), pdf = Buffer.from('%PDF-1.4 prova');
+const su = (id, b, tipo = 'image/jpeg', nome = 'attestato.jpg') => post({op: 'file-su', id, nome, tipo, b64: b.toString('base64')});
+r = su('funo', jpeg);
+const fileDrive = () => drive.trova(/./, 'File');
+check(r.ok && r.byte === jpeg.length && fileDrive().length === 1 && fileDrive()[0].nome === 'attestato.jpg' && fileDrive()[0].descrizione === 'funo' && Buffer.compare(fileDrive()[0].bytes, jpeg) === 0,
+  'file-su: la foto va nella cartella «Barista Flow/File», con il suo nome e il codice nella descrizione');
+check(s.leggi('file').funo[1] === jpeg.length && post({op: 'sincro-stato'}).file.n === 1, 'nella mappa dello script e nello stato: un file');
+r = su('funo', jpeg);
+check(r.ok && r.gia === true && fileDrive().length === 1, 'ricaricato: niente doppioni');
+r = post({op: 'file-giu', id: 'funo'});
+check(r.ok && r.nome === 'attestato.jpg' && r.tipo === 'image/jpeg' && Buffer.compare(Buffer.from(r.b64, 'base64'), jpeg) === 0, 'file-giu: torna uguale, con nome e tipo');
+check(post({op: 'file-giu', id: 'nessuno'}).errore === 'file non trovato', 'un file che non c’è: «file non trovato»');
+check(su('../x', jpeg).errore === 'file non valido' && su('fexe', jpeg, 'application/x-msdownload').errore === 'tipo di file non ammesso' && su('fvuoto', Buffer.alloc(0)).errore === 'file vuoto', 'codice, tipo e file vuoto controllati');
+check(su('fgrosso', Buffer.alloc(10 * 1024 * 1024 + 1)).errore === 'file troppo grande', 'oltre 10 MB no');
+r = su('fdue', pdf, 'application/pdf', 'verbale.pdf');
+check(r.ok && post({op: 'file-quali', ids: ['funo', 'fdue', 'ftre']}).ci.join() === 'funo,fdue', 'file-quali: quali sono nel Drive');
+// lo spazio di Google: tutto l'account dall'API del Drive, riletto al massimo ogni ora (ogni dieci minuti prima di caricare)
+let sp = post({op: 'sincro-stato'}).spazio;
+check(sp && sp.tutto === true && sp.usato >= 1200000000 && sp.limite === 15 * 1024 ** 3, `lo spazio di tutto l’account (posta, Drive e Foto) nello stato: ${JSON.stringify(sp)}`);
+const chiesto = s.aboutChiesto;
+post({op: 'sincro-stato'}); giro(A, 0, E2);
+check(s.aboutChiesto === chiesto && giro(A, 0, E2).spazio.usato === sp.usato, 'non si richiede a ogni giro: lo spazio va anche nelle risposte della sincronizzazione');
+s.quota = {limit: String(15 * 1024 ** 3), usage: String(Math.round(15 * 1024 ** 3 * 0.9) - 1000), usageInDrive: '1'};
+NOW += 11 * 60e3;
+r = su('ftre', jpeg);
+check(r.ok === false && r.errore === 'spazio' && r.motivo === 'google' && fileDrive().length === 2, 'Google quasi pieno (90%): niente file nuovi, le fatture devono poter arrivare');
+const posta = JSON.parse(s.doGet({parameter: {k: KEY, dal: '0'}}).t);
+check(posta.ok && posta.spazio && posta.spazio.usato > 15 * 1024 ** 3 * 0.89, 'lo spazio anche nell’elenco delle fatture: l’app lo sa anche senza dispositivi sincronizzati');
+s.quota = null; NOW += 61 * 60e3;
+sp = post({op: 'sincro-stato'}).spazio;
+check(sp.tutto === false && sp.usato === drive.usato(), 'l’API del Drive non risponde: almeno lo spazio del Drive (la posta non è contata)');
+s.quota = {limit: String(15 * 1024 ** 3), usage: '2000000000', usageInDrive: '1'}; NOW += 61 * 60e3;
+s.FILE.max = drive.trova(/./, 'File').reduce((t, f) => t + f.bytes.length, 0) + 100;
+r = su('ftre', jpeg);
+check(r.ok === false && r.errore === 'spazio' && r.motivo === 'file', 'oltre il tetto dei documenti (2 GB): niente file nuovi');
+s.FILE.max = 2 * 1024 ** 3;
+check(su('ftre', jpeg).ok, 'sotto il tetto si carica');
+// di notte: nel cestino i file che nessun documento usa più, caricati da più di un giorno
+r = giro(A, 0, E2, [['dochaccp', 'd1', {titolo: 'Attestato HACCP', file: [{id: 'funo', nome: 'attestato.jpg'}]}, NOW], ['dochaccp', 'd2', {titolo: 'Analisi', file: [{id: 'fdue'}]}, NOW]]);
+s.props.set('file', JSON.stringify(Object.assign(s.leggi('file'), {fquattro: ['manca', 3, NOW - 2 * day]})));   // uno sparito dal Drive
+r = giro(A, 0, E2, [['dochaccp', 'd2', null, NOW + 1]]);   // l'analisi si elimina
+const dom = new Date(NOW + day);
+notte(dom.getUTCFullYear(), dom.getUTCMonth(), dom.getUTCDate());
+let m = s.leggi('file');
+check(m.funo && m.fdue && m.ftre && !m.fquattro, `di notte: resta quello usato, quelli caricati da meno di un giorno aspettano, il vecchio senza documento va via (${Object.keys(m)})`);
+check(fileDrive().map(f => f.descrizione).sort().join() === 'fdue,ftre,funo', 'nel Drive sono ancora tutti e tre');
+const dopo2 = new Date(NOW + 2 * day);
+notte(dopo2.getUTCFullYear(), dopo2.getUTCMonth(), dopo2.getUTCDate());
+check(Object.keys(s.leggi('file')).join() === 'funo' && fileDrive().map(f => f.descrizione).join() === 'funo', 'la notte dopo nel cestino anche il PDF dell’analisi eliminata e la foto che nessuno ha usato');
+r = post({op: 'file-giu', id: 'fdue'});
+check(r.errore === 'file non trovato', 'un file tolto non si scarica più');
+// un file tolto a mano dal Drive: lo script lo toglie dalla mappa solo quando è sicuro che non c'è più
+check(su('fcinque', jpeg).ok && su('fsei', pdf, 'application/pdf', 'verbale.pdf').ok, 'altri due file');
+fileDrive().find(f => f.descrizione === 'fcinque').trashed = true;   // nel cestino a mano
+drive.rotto = true;
+r = post({op: 'file-giu', id: 'fsei'});
+check(r.ok === false && r.errore === 'drive' && s.leggi('file').fsei, 'il Drive non risponde: «drive», si riprova, e la mappa non si tocca');
+r = post({op: 'file-quali', ids: ['funo', 'fcinque', 'fsei'], controlla: true});
+check(r.ok && r.incerto === true && r.ci.join() === 'funo,fcinque,fsei' && s.leggi('file').fcinque, 'file-quali che controlla, con il Drive che non risponde: «incerto», non si toglie niente');
+drive.rotto = false;
+r = post({op: 'file-quali', ids: ['funo', 'fcinque', 'fsei']});
+check(r.ci.join() === 'funo,fcinque,fsei', 'file-quali di ogni giro guarda solo la mappa (svelto)');
+r = post({op: 'file-quali', ids: ['funo', 'fcinque', 'fsei'], controlla: true});
+check(r.ok && !r.incerto && r.ci.join() === 'funo,fsei' && !s.leggi('file').fcinque, 'file-quali che controlla: quello nel cestino non c’è più (e lascia la mappa), così chi ce l’ha lo ricarica');
+check(su('fcinque', jpeg).ok && fileDrive().filter(f => f.descrizione === 'fcinque').length === 1, 'ricaricato, torna nel Drive');
+const cf = indice().cartFile;
+drive.cartelle.get(indice().cartella).trashed = true;   // la cartella Barista Flow nel cestino: i dati ripartono con un'epoca nuova
+for (const f of drive.file.values()) if (f.padre !== cf) f.trashed = true;
+r = giro(A, 0, E2, [['movimenti', 'q1', {q: 1}, NOW]]);
+const E3 = r.epoca;
+check(r.ok && E3 && E3 !== E2 && indice().cartFile === cf, `epoca nuova: lo script tiene la cartella dei file (${indice().cartFile})`);
 
 console.log(`\n${fails} controlli falliti`);
 process.exit(fails ? 1 : 0);

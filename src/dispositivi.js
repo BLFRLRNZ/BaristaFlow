@@ -18,7 +18,7 @@ function impDispositivi() {
     <p>Il bar c’è già su un altro dispositivo? Lì apri Impostazioni → Dispositivi del bar → «Mostra il QR», poi qui inquadralo.</p>
     ${reg ? '<p class="hint">Con i dati di un altro bar, prima di collegarti ti chiedo se unirli o tenere solo quelli del bar.</p>' : ''}
     ${S.ro ? '' : `<div class="acts"><button type="button" class="btn${reg ? '' : ' pri'}" data-act="qr-inquadra">${IC.cam}Inquadra il QR</button><button type="button" class="btn" data-act="collega-incolla">Incolla il link</button></div>`}</div></div>`;
-  return reg ? `${aggiungi}${sincroCard(true)}${collega}` : `${collega}${aggiungi}`;
+  return reg ? `${aggiungi}${sincroCard(true)}${dhFileCard()}${collega}` : `${collega}${aggiungi}`;
 }
 
 /* «Mostra il QR»: prima quello che manca (lo script, la sincronizzazione), poi il QR */

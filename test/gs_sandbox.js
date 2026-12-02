@@ -9,15 +9,18 @@ const unb64u = s => Buffer.from(String(s), 'base64url');
 const att = (name, data) => { const b = Buffer.isBuffer(data) ? data : Buffer.from(String(data)); return {getName: () => name, getSize: () => b.length, getBytes: () => signed(b)}; };
 const msg = (id, t, atts, subj, from) => ({getId: () => id, getDate: () => new Date(t), getFrom: () => from || 'Fatture <noreply@servizio.example>', getSubject: () => subj || 'Copia fattura ' + id, getAttachments: () => atts});
 
-// un Google Drive in memoria: cartelle e file di testo, cestino, e se serve un limite di spazio (o.limite, in byte)
+// un Google Drive in memoria: cartelle, file di testo o binari (foto e PDF), cestino, e se serve un limite di spazio (o.limite, in byte);
+// con d.rotto il Drive non risponde
 function driveFinto(o = {}) {
   const d = {cartelle: new Map(), file: new Map(), n: 0, scritture: 0, letture: 0, limite: o.limite || Infinity};
-  const usato = () => [...d.file.values()].reduce((t, f) => t + (f.trashed ? 0 : Buffer.byteLength(f.testo)), 0);
+  const peso = f => f.bytes ? f.bytes.length : Buffer.byteLength(f.testo);
+  const usato = () => [...d.file.values()].reduce((t, f) => t + peso(f), 0);   // anche il cestino occupa spazio, come su Google
   const spazio = extra => { if (usato() + extra > d.limite) throw new Error('Spazio di archiviazione esaurito.'); };
   const iter = xs => { let i = 0; return {hasNext: () => i < xs.length, next: () => xs[i++]}; };
   const file = f => ({
-    getId: () => f.id, getName: () => f.nome, getSize: () => Buffer.byteLength(f.testo), isTrashed: () => f.trashed, setTrashed: b => { f.trashed = !!b; return file(f); },
-    getBlob: () => ({getDataAsString: () => { d.letture++; return f.testo; }}),
+    getId: () => f.id, getName: () => f.nome, getSize: () => peso(f), isTrashed: () => f.trashed, setTrashed: b => { f.trashed = !!b; return file(f); },
+    getDescription: () => f.descrizione || '', setDescription: x => { f.descrizione = String(x); return file(f); },
+    getBlob: () => ({getDataAsString: () => { d.letture++; return f.bytes ? f.bytes.toString('utf8') : f.testo; }, getBytes: () => { d.letture++; return signed(f.bytes || Buffer.from(f.testo)); }, getContentType: () => f.mime || 'application/octet-stream', getName: () => f.nome}),
     setContent: t => { spazio(Buffer.byteLength(String(t)) - Buffer.byteLength(f.testo)); f.testo = String(t); d.scritture++; return file(f); },
     getUrl: () => 'https://drive.google.com/file/d/' + f.id
   });
@@ -25,17 +28,20 @@ function driveFinto(o = {}) {
     getId: () => c.id, getName: () => c.nome, isTrashed: () => c.trashed, setTrashed: b => { c.trashed = !!b; return cartella(c); },
     getUrl: () => 'https://drive.google.com/drive/folders/' + c.id,
     createFolder: nome => nuovaCartella(nome, c.id),
-    createFile: (nome, testo, mime) => { spazio(Buffer.byteLength(String(testo))); const f = {id: 'f' + (++d.n), nome, testo: String(testo), mime, padre: c.id, trashed: false}; d.file.set(f.id, f); d.scritture++; return file(f); },
+    createFile: (nome, testo, mime) => {
+      if (nome && typeof nome === 'object' && nome._bytes) { const bl = nome; spazio(bl._bytes.length); const f = {id: 'f' + (++d.n), nome: bl._nome || 'file', testo: '', bytes: Buffer.from(bl._bytes), mime: bl._tipo, padre: c.id, trashed: false}; d.file.set(f.id, f); d.scritture++; return file(f); }
+      spazio(Buffer.byteLength(String(testo))); const f = {id: 'f' + (++d.n), nome, testo: String(testo), mime, padre: c.id, trashed: false}; d.file.set(f.id, f); d.scritture++; return file(f); },
     getFiles: () => iter([...d.file.values()].filter(f => f.padre === c.id).map(file)),
     getFilesByName: nome => iter([...d.file.values()].filter(f => f.padre === c.id && f.nome === nome).map(file))
   });
   const nuovaCartella = (nome, padre) => { const c = {id: 'c' + (++d.n), nome, padre, trashed: false}; d.cartelle.set(c.id, c); return cartella(c); };
   const radice = {id: 'radice', nome: 'Il mio Drive', padre: null, trashed: false}; d.cartelle.set('radice', radice);
   d.app = {
-    getRootFolder: () => cartella(radice),
+    getStorageUsed: () => usato(), getStorageLimit: () => (isFinite(d.limite) ? d.limite : 15 * 1024 ** 3),   // solo il Drive, come Google
+    getRootFolder: () => { if (d.rotto) throw new Error('Service error: Drive'); return cartella(radice); },
     createFolder: nome => nuovaCartella(nome, 'radice'),
     getFolderById: id => { const c = d.cartelle.get(id); if (!c) throw new Error('No item with the given ID could be found.'); return cartella(c); },
-    getFileById: id => { const f = d.file.get(id); if (!f) throw new Error('No item with the given ID could be found.'); return file(f); }
+    getFileById: id => { if (d.rotto) throw new Error('Service error: Drive'); const f = d.file.get(id); if (!f) throw new Error('No item with the given ID could be found.'); return file(f); }
   };
   // per le prove: il contenuto dei file, cercati per nome (e cartella)
   d.trova = (nome, nomeCartella) => [...d.file.values()].filter(f => !f.trashed && (nome instanceof RegExp ? nome.test(f.nome) : f.nome === nome) && (!nomeCartella || d.cartelle.get(f.padre)?.nome === nomeCartella));
@@ -64,6 +70,7 @@ function crea(src, o = {}) {
       base64EncodeWebSafe: b => buf(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
       base64Decode: str => { if (/[^A-Za-z0-9+/=]/.test(str)) throw new Error('base64'); return signed(Buffer.from(str, 'base64')); },
       getUuid: () => crypto.randomUUID(),
+      newBlob: (bytes, tipo, nome) => ({_bytes: buf(bytes), _tipo: tipo, _nome: nome, getBytes: () => signed(buf(bytes)), getContentType: () => tipo, getName: () => nome}),
       formatDate: (d, tz, f) => {
         const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).formatToParts(d).map(x => [x.type, x.value]));
         return f === 'yyyy-MM-dd' ? `${p.year}-${p.month}-${p.day}` : `${p.hour}:${p.minute}`;
@@ -76,6 +83,7 @@ function crea(src, o = {}) {
     })},
     LockService: {getScriptLock: () => ({waitLock() {}, releaseLock() {}})},
     ScriptApp: {
+      getOAuthToken: () => 'token-finto',
       getProjectTriggers: () => triggers.map(f => ({getHandlerFunction: () => f.fn, _t: f})),
       deleteTrigger: t => { const i = triggers.indexOf(t && t._t); if (i >= 0) triggers.splice(i, 1); },
       newTrigger: fn => ({timeBased: () => ({
@@ -86,13 +94,32 @@ function crea(src, o = {}) {
     MailApp: {sendEmail: m => { s.inviate.push(m); }},
     DriveApp: drive.app, drive,
     inviate: [],
-    UrlFetchApp: {fetch: (url, opt) => { fetches.push({url, o: opt}); return {getResponseCode: () => codes[url] || 201}; }},
+    // l'API del Drive per lo spazio di tutto l'account (s.quota: null = non risponde); il resto sono le notifiche push
+    UrlFetchApp: {fetch: (url, opt) => {
+      if (/^https:\/\/www\.googleapis\.com\/drive\/v3\/about/.test(url)) { s.aboutChiesto = (s.aboutChiesto || 0) + 1; const q = s.quota; return {getResponseCode: () => (q ? 200 : 403), getContentText: () => JSON.stringify(q ? {storageQuota: q} : {error: {message: 'Drive API non attiva'}})}; }
+      // le pagine che la prova serve (s.servi: indirizzo senza ?… → {testo, code}, oppure un Error: la rete non va)
+      const base = String(url).split('?')[0];
+      if (s.servi && Object.prototype.hasOwnProperty.call(s.servi, base)) {
+        const x = s.servi[base]; s.serviti = (s.serviti || 0) + 1;
+        if (x instanceof Error || (x && x.errore)) throw new Error(x.message || x.errore);
+        return {getResponseCode: () => x.code || 200, getContentText: () => String(x.testo == null ? '' : x.testo)};
+      }
+      fetches.push({url, o: opt}); return {getResponseCode: () => codes[url] || 201};
+    }},
+    // la cache di Google: al massimo 100 KB per valore, come quella vera
+    CacheService: {getScriptCache: () => ({
+      get: k => (s.cache.has(k) ? s.cache.get(k) : null),
+      getAll: ks => Object.fromEntries(ks.filter(k => s.cache.has(k)).map(k => [k, s.cache.get(k)])),
+      put: (k, v) => { if (Buffer.byteLength(String(v)) > 102400) throw new Error('Argument too large: value'); s.cache.set(k, String(v)); },
+      putAll: o => { for (const k of Object.keys(o)) if (Buffer.byteLength(String(o[k])) > 102400) throw new Error('Argument too large: value'); for (const k of Object.keys(o)) s.cache.set(k, String(o[k])); },
+      remove: k => { s.cache.delete(k); }})},
+    cache: new Map(),
     ContentService: {MimeType: {JSON: 'json'}, createTextOutput: t => ({t, mime: '', setMimeType(m) { this.mime = m; return this; }})},
     HtmlService: {createHtmlOutput: html => ({html: String(html), title: '', metas: {}, w: 0, h: 0,
       setTitle(x) { this.title = x; return this; }, addMetaTag(n, c) { this.metas[n] = c; return this; },
       setWidth(x) { this.w = x; return this; }, setHeight(x) { this.h = x; return this; }, getContent() { return this.html; }})},
     Logger: {lines: [], log(x) { this.lines.push(String(x)); }},
-    props, triggers, fetches, codes
+    props, triggers, fetches, codes, quota: o.quota === undefined ? {limit: String(15 * 1024 ** 3), usage: '1200000000', usageInDrive: '300000000'} : o.quota
   };
   if (o.SpreadsheetApp) s.SpreadsheetApp = o.SpreadsheetApp;   // il foglio del ponte di Claude
   if (o.UrlFetchApp) s.UrlFetchApp = o.UrlFetchApp;            // risposte su misura (per esempio l'API di Claude)

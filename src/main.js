@@ -64,11 +64,13 @@ function csvPrezzi() {
   rows.splice(1, rows.length - 1, ...rows.slice(1).sort((a, b) => a[0].localeCompare(b[0], 'it') || a[1].split('/').reverse().join('').localeCompare(b[1].split('/').reverse().join(''))));
   return '\ufeff' + rows.map(r => r.map(csvCell).join(';')).join('\r\n');
 }
-function backupJSON() {
+function backupJSON(file) {
   const out = {app: 'barista-flow', versione: 1, esportato: new Date().toISOString(), dati: {}};
   for (const c of COLS) out.dati[c] = [...S.data[c].values()].map(v => clone(v));
+  if (file?.length) out.file = file;   // le foto e i PDF dei documenti HACCP di questo dispositivo
   return JSON.stringify(out, null, 1);
 }
+const backupCompleto = async () => backupJSON(await dhFileBackup().catch(() => []));
 async function importBackup(file) {
   let obj;
   try { obj = JSON.parse(await file.text()); } catch { toast('Il file non è un backup valido.', true); return; }
@@ -85,8 +87,8 @@ async function importBackup(file) {
     const keep = new Set(ops.map(([c, id]) => c + '/' + id)), del0 = demo.filter(([c, id]) => !keep.has(c + '/' + id));
     if (del0.length && (await runOps('Cancello i dati di prova', del0)) < del0.length) { toast('Non sono riuscito a cancellare tutti i dati di esempio: riprova.', true); return; }
   }
-  const ok = await runOps('Importo il backup', ops);
-  toast(ok === ops.length ? `Importati ${ok} elementi.` : `Importati ${ok} elementi su ${ops.length}: riprova per i mancanti.`, ok < ops.length);
+  const ok = await runOps('Importo il backup', ops), nf = await dhFileRipristina(obj.file);
+  toast(ok === ops.length ? `Importati ${ok} elementi${nf ? ` e ${nf === 1 ? '1 file' : nf + ' file'}` : ''}.` : `Importati ${ok} elementi su ${ops.length}: riprova per i mancanti.`, ok < ops.length);
 }
 
 /* ---------- azioni ---------- */
@@ -144,6 +146,18 @@ const ACT = {
   'pn-rep-via': b => { const o = sheetOf(b); if (!o?.st?.reparti) return; o.st.reparti.splice(+b.dataset.i, 1); o.dirty = true; paintSheet(o); },
   'pn-aliquote-via': b => { const o = sheetOf(b); if (!o?.st) return; o.st.aliquote = []; o.dirty = true; paintSheet(o); },
   'pn-spesa-fe': b => { const o = sheetOf(b); if (o?.entry) pnSpesaDaFattura(o.entry, o); },
+  // documenti HACCP: attestati, analisi, disinfestazione, manutenzioni
+  'new-dh': () => { if (guard()) formDh(); },
+  'open-dh': b => sheetDh(b.dataset.id),
+  'dh-modifica': b => { if (guard()) formDh(b.dataset.id); },
+  'dh-rinnova': b => { if (guard()) formDh(null, b.dataset.id); },
+  'del-dh': b => dhElimina(b.dataset.id),
+  'dh-file': b => { const f = (S.data.dochaccp.get(b.dataset.id)?.file || []).find(x => x.id === b.dataset.f); if (f) dhApriFile(f); },
+  'dh-file-via': b => { const o = sheetOf(b); if (!o?.st?.file) return; o.st.file.splice(+b.dataset.i, 1); o.dirty = true; paintSheet(o); },
+  'dh-pdf': () => saveFile(`Documenti HACCP${cfg().nome ? ' ' + cfg().nome : ''} ${today()}.pdf`, dhPdf()),
+  'dh-storico': () => { DH.storico = !DH.storico; renderMain(); },
+  'script-agg': () => scriptAggiorna(true),
+  'dh-libera': () => dhLiberaSpazio(),
   'open-lotto': b => sheetLotto(b.dataset.id),
   'open-acq': b => sheetLottoAcq(b.dataset.id),
   'open-ric': b => sheetScheda(b.dataset.id),
@@ -311,10 +325,11 @@ const ACT = {
   'pdf-lotto': b => { const p = S.data.produzioni.get(b.dataset.id), pdf = p && schedaProduzionePdf(p.id); if (pdf) saveFile(`Scheda di produzione ${p.lotto}.pdf`, pdf); },
   'dl-libro': () => saveFile(`Libro ingredienti ${today()}.html`, libroDoc()),
   'dl-csv': () => saveFile(`Giacenze ${today()}.csv`, csvGiacenze()),
-  'dl-backup': () => saveFile(`Backup Barista Flow ${today()}.json`, backupJSON()),
+  'dl-backup': async () => saveFile(`Backup Barista Flow ${today()}.json`, await backupCompleto()),
   'del-sample': () => { if (guard()) clearSample(); },
   'fe-import': () => sheetFatture(),
   'fe-open': b => { const e = FE.list[+b.dataset.i]; if (e?.f) sheetFattura(e); },
+  'fe-fattura': () => { const o = top(); if (o?.entry?.f) feFatturaComunque(o.entry, o); },
   'fe-all': () => feAll(),
   'fe-proposte': () => sheetProposte(),
   'fe-proposte-ok': () => feImportaProposte(),
@@ -406,6 +421,7 @@ const AZ = {   // per ogni tipo: il nome e le voci [azione, etichetta, icona, cl
   forn: id => { const f = S.data.fornitori.get(id); return f && {nome: f.nome, voci: [['open-forn', 'Modifica', IC.pen], ['del-forn', 'Elimina', IC.trash, 'dan']]}; },
   inc: id => { const x = S.data.incassi.get(id); return x && {nome: x.chiuso ? `Giorno di chiusura ${pnDiGiorno(id)}` : `Incasso ${pnDiGiorno(id)}`, voci: [['open-incasso', 'Modifica', IC.pen], ['del-incasso', 'Elimina', IC.trash, 'dan']]}; },
   sp: id => { const s = S.data.spese.get(id); return s && {nome: pnSpTitolo(s), voci: [['open-spesa', 'Modifica', IC.pen], ['del-spesa', 'Elimina', IC.trash, 'dan']]}; },
+  dh: id => { const x = S.data.dochaccp.get(id); return x && {nome: dhNome(x), voci: [['dh-modifica', 'Modifica', IC.pen], ...(x.sostituito ? [] : [['dh-rinnova', 'Rinnova', IC.cal]]), ['del-dh', 'Elimina', IC.trash, 'dan']]}; },
 };
 function apriAzioni(k, id) {
   const v = AZ[k]?.(id); if (!v) return;
@@ -512,6 +528,7 @@ function onClick(e) {
 function onFieldEvent(e, kind) {
   const t = e.target;
   if (t.dataset && t.dataset.notif !== undefined) { if (kind === 'change') notifImposta(t.dataset.notif, t.type === 'checkbox' ? t.checked : t.value); return; }
+  if (t.dataset && t.dataset.dhqui !== undefined) { if (kind === 'change') dhQuiImposta(t.checked); return; }
   if (t.dataset && t.dataset.q !== undefined) { if (kind === 'input') { UI.q[t.dataset.q] = t.value; renderMain(); } return; }
   if (/^lot[A-Z]/.test(t.name || '') && t.closest?.('#cfgForm')) { lotAnteprima(); return; }
   if (t.name === 'vendite' && t.closest?.('#cfgForm')) { const n = $('#cfg-ven-nota'); if (n) n.hidden = (t.value !== 'scadenze') === cfg().vendite; return; }
@@ -544,6 +561,7 @@ function onFile(t) {
   else if (t.dataset.file === 'etichetta') { const o = sheetOf(t); if (o) claudeLeggi(o, {...t.dataset}, files); }
   else if (t.dataset.file === 'etichetta-art') { const o = sheetOf(t); if (o) claudeLeggiArt(o, files); }
   else if (t.dataset.file === 'chiusura') { const o = sheetOf(t); if (o) pnLeggiChiusura(o, files); }
+  else if (t.dataset.file === 'dh') { const o = sheetOf(t); if (o) dhAggiungiFile(o, files); }
   else if (t.dataset.file === 'haccp') hcImporta(files[0]);
 }
 async function saveCfg(f) {
@@ -675,7 +693,7 @@ async function init() {
   setupPWA();
   subscribe();
   paint();
-  if (S.mode === 'local' && ARCHIVIO.tipo !== 'errore') { postaBoot(); servBoot(); sincroBoot(); setTimeout(archivioProtetto, 1500); }
+  if (S.mode === 'local' && ARCHIVIO.tipo !== 'errore') { postaBoot(); servBoot(); sincroBoot(); setTimeout(archivioProtetto, 1500); setTimeout(dhPulisciFile, 20000); }
   if (voceCfg().voce) nvControlla().then(() => bump()).catch(() => {});   // la voce neurale scelta è ancora sul dispositivo?
   if (collega) { let n = 0; const t = setInterval(() => { if (allLoaded() || ++n > 40) { clearInterval(t); collegaArrivo(collega); } }, 150); }
   // tocco su una notifica con l'app già aperta: il service worker dice quale pagina mostrare

@@ -207,7 +207,7 @@ const AZI_STRUMENTI = [
     input_schema: {type: 'object', properties: {fattura: {type: 'string', description: 'Numero della fattura'}, fornitore: {type: 'string'}, data: AZI_D}}},
   {name: 'apri', description: 'Apre una sezione dell’app o la scheda di qualcosa: articolo, scheda tecnica, lotto, documento, fornitore, prezzi di un articolo, l’elenco delle fatture da importare o una di loro (per abbinare le righe a mano). Non cambia niente.',
     input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['sezione', 'articolo', 'scheda', 'lotto', 'documento', 'fornitore', 'prezzi', 'fatture_da_importare', 'fattura_da_importare']},
-      sezione: {type: 'string', enum: ['oggi', 'banco', 'produzione', 'schede', 'magazzino', 'acquisti', 'prezzi', 'fornitori', 'primanota', 'haccp', 'impostazioni']}, nome: {type: 'string', description: 'Il nome, il codice del lotto o il numero del documento'}, fornitore: {type: 'string'}, data: AZI_D}, required: ['cosa']}},
+      sezione: {type: 'string', enum: ['oggi', 'banco', 'produzione', 'schede', 'magazzino', 'acquisti', 'prezzi', 'fornitori', 'primanota', 'haccp', 'dochaccp', 'impostazioni'], description: 'dochaccp: i documenti HACCP'}, nome: {type: 'string', description: 'Il nome, il codice del lotto o il numero del documento'}, fornitore: {type: 'string'}, data: AZI_D}, required: ['cosa']}},
   {name: 'scarica', description: 'Prepara il pulsante per scaricare: la scheda tecnica di un prodotto, la scheda di produzione di un lotto, il registro HACCP di un mese.',
     input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['scheda_tecnica', 'scheda_produzione', 'registro_haccp']}, nome: {type: 'string', description: 'Per la scheda tecnica'}, lotto: {type: 'string', description: 'Codice del lotto prodotto'}, mese: {type: 'string', description: 'AAAA-MM'}}, required: ['cosa']}},
 ];
@@ -825,10 +825,10 @@ const AZI_FARE = {
 AZI_FARE.apri.libero = AZI_FARE.scarica.libero = true;   // non cambiano i dati: si usano anche in sola lettura
 
 /* --- apri: dove andare --- */
-const AZI_SEZ = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: 'Prezzi', fornitori: 'Fornitori', primanota: 'Prima nota', haccp: 'Registro HACCP', impostazioni: 'Impostazioni'};
+const AZI_SEZ = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: 'Prezzi', fornitori: 'Fornitori', primanota: 'Prima nota', haccp: 'Registro HACCP', dochaccp: 'Documenti HACCP', impostazioni: 'Impostazioni'};
 function aziApri(i) {
   if (i.cosa === 'sezione') {
-    const s = AZI_SEZ[i.sezione] ? i.sezione : ''; if (!s) throw aziNo('Quale sezione? oggi, banco, produzione, schede, magazzino, acquisti, prezzi, fornitori, primanota, haccp o impostazioni.');
+    const s = AZI_SEZ[i.sezione] ? i.sezione : ''; if (!s) throw aziNo('Quale sezione? oggi, banco, produzione, schede, magazzino, acquisti, prezzi, fornitori, primanota, haccp, dochaccp o impostazioni.');
     if (s === 'banco' && !vendite()) throw aziNo('Il Banco è spento: le vendite non si scaricano (Impostazioni → Il tuo bar).');
     if (s === 'haccp' && !hcOn()) throw aziNo('Il registro HACCP non è attivo: si imposta in Impostazioni → Registro HACCP.');
     return {k: 'sez', id: s, etichetta: AZI_SEZ[s]};

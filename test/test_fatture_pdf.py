@@ -217,9 +217,9 @@ with sync_playwright() as p:
     check(s.get("Fattura n. 78 del 23/11/2026") == "Fornitore nuovo", "gestionale del fornitore: numero e data dal titolo")
     check(s.get("Fattura n. B-502 del 24/11/2026", "").startswith("Da controllare"), "righe senza colonne: numero con lettere")
     check(s.get("scansione.pdf", "").startswith("È una scansione senza testo"), f"scansione riconosciuta: {s.get('scansione.pdf')}")
-    check(s.get("Fattura n. 12 del 22/11/2026") == "Nota di credito: non si carica", "nota di credito in PDF scartata")
+    check(s.get("Nota di credito n. 12 del 22/11/2026") == "Nota di credito: non si carica", "nota di credito in PDF scartata, con il suo nome")
     check(s.get("protetta.pdf", "").startswith("Il PDF è protetto da password"), "PDF con password")
-    check(s.get("ddt.pdf", s.get("Fattura n. 900 del 24/11/2026", "")).startswith("Sembra un DDT"), f"DDT in PDF: {[k for k in s if '900' in k or 'ddt' in k]}")
+    check(s.get("DDT n. 900 del 24/11/2026", "").startswith("Sembra un DDT, non una fattura"), f"DDT in PDF: «DDT n. 900», non «Fattura n. 900» {[k for k in s if '900' in k or 'ddt' in k]}")
     pg.screenshot(path=str(SHOTS / "p_elenco.png"))
 
     # foglio di stile dell'Agenzia

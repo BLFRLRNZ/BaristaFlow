@@ -6,7 +6,11 @@
  * - manda sul telefono le notifiche di Barista Flow (scadenze, scorte, fatture arrivate),
  *   anche quando l'app è chiusa;
  * - tiene insieme i dispositivi del bar (telefono, computer, tablet): le modifiche fatte su uno passano da qui
- *   agli altri, e ogni notte una copia di tutti i dati va nel tuo Google Drive, nella cartella «Barista Flow».
+ *   agli altri, e ogni notte una copia di tutti i dati va nel tuo Google Drive, nella cartella «Barista Flow»;
+ * - passa da un dispositivo all'altro le foto e i PDF dei documenti HACCP, tenendoli nel Drive (cartella «Barista
+ *   Flow/File»), con un tetto: lo spazio gratuito di Google (15 GB per posta, Drive e Foto insieme) serve alle fatture;
+ * - si aggiorna da solo (dalla versione 5): quando Barista Flow ne ha una versione più nuova, lo script la scarica dal
+ *   repository di Barista Flow su GitHub e la usa al posto di questa, con la stessa chiave e lo stesso indirizzo.
  * Come si installa: in Barista Flow, Impostazioni → Fatture dalla posta.
  */
 
@@ -19,7 +23,9 @@ var RICERCA = 'has:attachment';
 
 var ALLEGATI = /\.(xml|p7m|zip|pdf)$/i;
 var GIORNI = 60;   // non si guarda più indietro di così
-var VERSIONE = 4;
+var VERSIONE = 5;
+// Permessi di Google e funzioni degli attivatori: una versione con BASE più alta non si installa da sola, va copiata a mano
+var BASE = 1;
 
 // La prima volta premi «Esegui» con questa funzione: Google chiede i permessi (Gmail, Drive, notifiche, controllo
 // ogni 15 minuti) e nel registro compaiono gli allegati che lo script passerebbe all'app.
@@ -36,9 +42,16 @@ function prova() {
 /* ---------- richieste dell'app ---------- */
 // GET ?k=chiave&dal=… elenca gli allegati; ?op=file&id=… ne scarica uno; ?op=vapid dà la chiave pubblica delle notifiche.
 // POST (testo JSON con k e op): iscrivi, disiscrivi, stato (riepilogo di scadenze e scorte), prova-notifica;
-// per i dispositivi del bar sincro (manda e riceve modifiche), istantanea (tutti i dati, a pagine), sincro-stato, copia-ora.
-function doGet(e) { return rispondi((e && e.parameter) || {}); }
+// per i dispositivi del bar sincro (manda e riceve modifiche), istantanea (tutti i dati, a pagine), sincro-stato, copia-ora;
+// per le foto e i PDF dei documenti HACCP file-su (ne carica uno), file-giu (ne scarica uno), file-quali (quali ci sono).
+function doGet(e) {
+  var n = nuova();   // c'è una versione più nuova, scaricata con «aggiorna»: risponde lei
+  if (n) { try { return n.doGet(e); } catch (err) { falla(err); throw err; } }
+  return rispondi((e && e.parameter) || {});
+}
 function doPost(e) {
+  var n = nuova();
+  if (n) { try { return n.doPost(e); } catch (err) { falla(err); throw err; } }
   var p = {};
   try { p = JSON.parse((e && e.postData && e.postData.contents) || '{}') || {}; } catch (err) { p = {}; }
   if (!p.k && e && e.parameter && e.parameter.k) p.k = e.parameter.k;
@@ -58,7 +71,11 @@ function rispondi(p) {
     else if (p.op === 'istantanea') out = istantanea(p);
     else if (p.op === 'sincro-stato') out = sincroStato();
     else if (p.op === 'copia-ora') out = copiaOra();
-    else out = elenco(Number(p.dal) || 0);
+    else if (p.op === 'file-su') out = conLock(function () { return fileSu(p); });
+    else if (p.op === 'file-giu') out = fileGiu(p);
+    else if (p.op === 'file-quali') out = fileQuali(p);
+    else if (p.op === 'aggiorna') out = conLock(function () { return aggiornaScript(); });
+    else { out = elenco(Number(p.dal) || 0); out.spazio = spazio(false); }
   } catch (err) {
     out = {ok: false, errore: String((err && err.message) || err)};
   }
@@ -67,6 +84,92 @@ function rispondi(p) {
 }
 function risposta(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------- aggiornamenti a distanza (dalla versione 5) ----------
+   L'app chiede «aggiorna» quando conosce una versione più nuova di questa. Lo script la scarica sempre dagli stessi
+   indirizzi (il repository di Barista Flow su GitHub: chi chiama può solo far partire l'aggiornamento, non mandare
+   codice), controlla che sia lo script del bar, più nuovo, con la stessa BASE, e che parta; poi la tiene nel Drive
+   (cartella «Barista Flow») con la sua impronta. Da lì ogni richiesta e ogni controllo la eseguono al posto di questa:
+   dentro una funzione sua, con le sue variabili, la stessa chiave e lo stesso indirizzo. Se il file sparisce o non torna
+   con l'impronta, risponde di nuovo questa versione (e l'app la fa riscaricare). Se non parte o si rompe, resta questa e
+   quella versione non si reinstalla. Una versione che chiede permessi nuovi (BASE più alta) si copia a mano. */
+var AGGIORNA_DA = ['https://raw.githubusercontent.com/BLFRLRNZ/BaristaFlow/main/apps-script/fatture-dalla-posta.gs',
+  'https://blfrlrnz.github.io/BaristaFlow/apps-script/fatture-dalla-posta.gs'];
+var NUOVA;   // in questa esecuzione: la versione più nuova caricata (null se non c'è, undefined se non ancora guardato)
+// la versione copiata a mano nel progetto (quella che ha dato i permessi): dentro una versione caricata la passa questa
+function installata() { return typeof INSTALLATA === 'object' && INSTALLATA ? INSTALLATA : {versione: VERSIONE, base: BASE}; }
+function nuova() {
+  if (NUOVA !== undefined) return NUOVA;
+  NUOVA = null;
+  var a = leggi('aggiornamento');
+  if (!a || !(a.v > VERSIONE) || a.rotto) return null;
+  var codice = codiceNuovo(a);
+  if (!codice) return null;
+  try { NUOVA = carica(codice); } catch (err) { NUOVA = null; rotta(err); }
+  return NUOVA;
+}
+// il codice gira dentro una funzione: le sue variabili e le sue funzioni restano sue e non toccano queste
+function carica(codice) {
+  var m = new Function('INSTALLATA', codice + '\n;return {doGet: doGet, doPost: doPost, controllo: controllo, VERSIONE: VERSIONE, BASE: BASE};')(installata());
+  if (typeof m.doGet !== 'function' || typeof m.doPost !== 'function' || typeof m.controllo !== 'function') throw new Error('mancano le funzioni dello script');
+  return m;
+}
+// la versione nuova si rompe rispondendo (non dovrebbe mai: le risposte hanno i loro errori). Una volta può essere Google
+// (il lucchetto che non arriva); tre volte in dieci minuti è lei: si torna a questa
+function falla(err) {
+  var n = 0; try { var c = CacheService.getScriptCache(); n = Number(c.get('agg-falle') || 0) + 1; c.put('agg-falle', String(n), 600); } catch (e2) { n = 3; }
+  if (n >= 3) rotta(err);
+}
+function rotta(err) {   // la versione nuova non parte o si rompe: si torna a questa, e quella non si reinstalla
+  NUOVA = null;
+  var a = leggi('aggiornamento'); if (!a || a.rotto) return;
+  a.rotto = String((err && err.message) || err).slice(0, 200); a.rottaT = Date.now(); scrivi('aggiornamento', a);
+}
+function impronta(s) { return sha256(utf8(s)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+var PEZZO = 30000;   // la cache di Google tiene al massimo 100 KB per valore: 30.000 caratteri ci stanno sempre
+function inCache(a, s) {
+  try { var o = {}; for (var i = 0; i * PEZZO < s.length; i++) o['agg|' + a.v + '|' + i] = s.slice(i * PEZZO, (i + 1) * PEZZO); CacheService.getScriptCache().putAll(o, 21600); }
+  catch (err) { /* senza cache si rilegge dal Drive */ }
+}
+function codiceNuovo(a) {   // dalla cache (sei ore) o dal Drive; buono solo se torna con l'impronta
+  var n = Math.ceil((a.lung || 0) / PEZZO), chiavi = [], s = '', i;
+  for (i = 0; i < n; i++) chiavi.push('agg|' + a.v + '|' + i);
+  var c = {}; try { c = n ? CacheService.getScriptCache().getAll(chiavi) || {} : {}; } catch (err) { c = {}; }
+  for (i = 0; i < n && s !== null; i++) s = c[chiavi[i]] == null ? null : s + c[chiavi[i]];
+  if (s === null || !n) {
+    try { var f = DriveApp.getFileById(a.file); s = f.isTrashed() ? '' : f.getBlob().getDataAsString(); } catch (err) { s = ''; }
+    if (!s || impronta(s) !== a.sha) return null;   // sparito o cambiato: risponde questa versione
+    inCache(a, s);
+    return s;
+  }
+  return s.length === a.lung ? s : null;   // la cache la scrive solo lo script, dopo averla controllata
+}
+function aggiornaScript() {
+  var inst = installata(), testo = '', errori = [], segnaposto = "var CHIAVE = '__" + "CHIAVE__';";
+  for (var i = 0; i < AGGIORNA_DA.length && !testo; i++) {
+    try {
+      var r = UrlFetchApp.fetch(AGGIORNA_DA[i] + '?t=' + Date.now(), {muteHttpExceptions: true});
+      if (r.getResponseCode() === 200) testo = r.getContentText(); else errori.push(r.getResponseCode());
+    } catch (err) { errori.push(String((err && err.message) || err).slice(0, 80)); }
+  }
+  if (!testo) return {ok: false, errore: 'aggiornamento', motivo: 'scaricare', dettagli: errori.join(', '), installata: inst.versione};
+  var v = Number((testo.match(/^var VERSIONE = (\d+);/m) || [])[1]), base = Number((testo.match(/^var BASE = (\d+);/m) || [])[1]);
+  if (!(v > 0) || !(base > 0) || testo.indexOf(segnaposto) < 0) return {ok: false, errore: 'aggiornamento', motivo: 'non è lo script', installata: inst.versione};
+  if (v <= VERSIONE) return {ok: true, gia: true, installata: inst.versione};   // VERSIONE: quella che risponde adesso
+  if (base > inst.base) return {ok: false, errore: 'aggiornamento', motivo: 'a mano', nuova: v, installata: inst.versione};
+  var a0 = leggi('aggiornamento');
+  if (a0 && a0.v === v && a0.rotto) return {ok: false, errore: 'aggiornamento', motivo: 'rotta', nuova: v, dettagli: a0.rotto, installata: inst.versione};
+  var codice = testo.replace(segnaposto, 'var CHIAVE = ' + JSON.stringify(CHIAVE) + ';'), m;
+  try { m = carica(codice); } catch (err) { return {ok: false, errore: 'aggiornamento', motivo: 'non parte', nuova: v, dettagli: String((err && err.message) || err).slice(0, 200), installata: inst.versione}; }
+  if (m.VERSIONE !== v) return {ok: false, errore: 'aggiornamento', motivo: 'non parte', nuova: v, installata: inst.versione};
+  var x = leggi('sincro') || {}, cart = cartellaIn(x.cartella || (a0 && a0.cartella), 'Barista Flow');
+  var f = cart.createFile('Script del bar, versione ' + v + ' (non cancellare)', codice, 'text/plain');
+  var a = {v: v, file: f.getId(), sha: impronta(codice), lung: codice.length, t: Date.now(), da: VERSIONE, cartella: cart.getId()};
+  inCache(a, codice);
+  scrivi('aggiornamento', a);
+  if (a0 && a0.file && a0.file !== a.file) { try { DriveApp.getFileById(a0.file).setTrashed(true); } catch (err) { /* già via */ } }
+  return {ok: true, nuova: v, prima: VERSIONE, installata: inst.versione};
 }
 
 /* ---------- fatture dalla posta ---------- */
@@ -145,6 +248,7 @@ function installa() {
   if (!c) ScriptApp.newTrigger('controllo').timeBased().everyMinutes(15).create();
 }
 function controllo() {
+  var v = nuova(); if (v) return v.controllo();   // la versione più nuova, se c'è
   if (leggi('sincro')) notte();   // di notte, la copia di tutti i dati nel Drive
   if (!(leggi('iscrizioni') || []).length) return;
   var n = leggi('notifiche') || {}, temi = n.temi || {}, fuso = n.fuso || 'Europe/Rome', ora = new Date();
@@ -260,7 +364,7 @@ function nuovoIndice(vecchio) {
     try { DriveApp.getFileById(id).setTrashed(true); } catch (err) { /* già via */ }
   });
   return {epoca: Utilities.getUuid().replace(/-/g, '').slice(0, 12), seq: 0, base: 0, archivio: '', n: 0, byte: 0, pezzi: [],
-    dispositivi: v.dispositivi || {}, cartella: v.cartella || '', dati: v.dati || '', copie: v.copie || '', copia: v.copia || '', copiaT: v.copiaT || 0, copiaByte: v.copiaByte || 0};
+    dispositivi: v.dispositivi || {}, cartella: v.cartella || '', dati: v.dati || '', copie: v.copie || '', copia: v.copia || '', copiaT: v.copiaT || 0, copiaByte: v.copiaByte || 0, cartFile: v.cartFile || ''};
 }
 function perso() { return Object.assign(new Error('perso'), {perso: true}); }
 function leggiJson(id) {
@@ -339,7 +443,7 @@ function sincro(p) {
     x.dispositivi[disp] = {nome: String(p.nome || '').slice(0, 40), visto: Date.now()};
     var tutti = Object.keys(x.dispositivi).sort(function (a, b) { return x.dispositivi[b].visto - x.dispositivi[a].visto; });
     tutti.slice(20).forEach(function (k) { delete x.dispositivi[k]; });   // restano i 20 visti più di recente
-    var out = {ok: true, epoca: x.epoca, seq: x.seq, base: x.base, ora: Date.now(), presi: cambi.length, dispositivi: x.dispositivi, copia: x.copia || '', copiaT: x.copiaT || 0};
+    var out = {ok: true, epoca: x.epoca, seq: x.seq, base: x.base, ora: Date.now(), presi: cambi.length, dispositivi: x.dispositivi, copia: x.copia || '', copiaT: x.copiaT || 0, spazio: spazio(false)};
     // un dispositivo rimasto a un'epoca vecchia riparte da capo (e rimanda tutto: lo decide l'app)
     var da = p.epoca === x.epoca ? Number(p.da) : 0;
     if (p.epoca && p.epoca !== x.epoca) out.nuovaEpoca = true;
@@ -372,7 +476,7 @@ function sincroStato() {
   var url = '';
   try { url = DriveApp.getFolderById(x.cartella).getUrl(); } catch (err) { url = ''; }
   return {ok: true, epoca: x.epoca, seq: x.seq, base: x.base, n: x.n, byte: x.byte, pezzi: x.pezzi.length, dispositivi: x.dispositivi,
-    copia: x.copia || '', copiaT: x.copiaT || 0, copiaByte: x.copiaByte || 0, cartella: url};
+    copia: x.copia || '', copiaT: x.copiaT || 0, copiaByte: x.copiaByte || 0, cartella: url, spazio: spazio(false), file: fileConto()};
 }
 function copiaOra() {
   conLock(function () { var x = indiceSinc(); notteFatta(x, true); scrivi('sincro', x); });
@@ -392,6 +496,8 @@ function notteFatta(x, subito) {
   catch (err) { if (!err.perso) throw err; var n = nuovoIndice(x); for (var k in n) x[k] = n[k]; return true; }   // i file non ci sono più: i dispositivi rimandano tutto
   copiaDelGiorno(x, oggi, mappa);
   pulisciCopie(x, fuso);
+  pulisciFile(mappa);
+  spazio(true);
   return true;
 }
 function compatta(x) {
@@ -458,6 +564,110 @@ function pulisciCopie(x, fuso) {
     if (primo[c.d.slice(0, 7)] === c.d && c.d.slice(0, 7) > mesi) return;
     c.f.setTrashed(true);
   });
+}
+
+/* ---------- foto e PDF dei documenti HACCP ----------
+   Un dispositivo carica il file (file-su), gli altri lo scaricano quando lo aprono (file-giu) e lo tengono se vogliono.
+   Nel Drive stanno nella cartella «Barista Flow/File», con il nome che hanno nell'app e il loro codice nella descrizione;
+   nelle proprietà dello script la mappa codice → [file nel Drive, byte, quando]. Tetti: un file al massimo FILE.uno, tutti
+   insieme al massimo FILE.max; e se lo spazio di Google (posta, Drive e Foto insieme) supera FILE.soglia del totale non se
+   ne caricano altri, perché quando è pieno Gmail non riceve più le mail, cioè le fatture. Di notte quelli che nessun
+   documento usa più vanno nel cestino (dopo un giorno). */
+var FILE = {uno: 10 * 1024 * 1024, max: 2 * 1024 * 1024 * 1024, soglia: 0.9};
+
+function cartellaFile() {
+  var x = indiceSinc(), radice = cartellaIn(x.cartella, 'Barista Flow'), prima = x.cartella;
+  x.cartella = radice.getId();
+  var c = cartellaIn(x.cartFile, 'File', radice);
+  if (x.cartFile !== c.getId() || prima !== x.cartella) { x.cartFile = c.getId(); scrivi('sincro', x); }
+  return c;
+}
+function fileConto() {
+  var m = leggi('file') || {}, n = 0, byte = 0;
+  Object.keys(m).forEach(function (k) { n++; byte += Number(m[k][1]) || 0; });
+  return {n: n, byte: byte};
+}
+function fileSu(p) {
+  var id = String(p.id || ''), tipo = String(p.tipo || ''), nome = String(p.nome || '').replace(/[\u0000-\u001f\/\\]/g, ' ').trim().slice(0, 120) || id;
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return {ok: false, errore: 'file non valido'};
+  if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(tipo)) return {ok: false, errore: 'tipo di file non ammesso'};
+  var m = leggi('file') || {};
+  if (m[id]) return {ok: true, id: id, byte: m[id][1], gia: true};   // già caricato (per esempio da una prova di prima)
+  var b;
+  try { b = Utilities.base64Decode(String(p.b64 || '')); } catch (err) { return {ok: false, errore: 'file non valido'}; }
+  if (!b.length) return {ok: false, errore: 'file vuoto'};
+  if (b.length > FILE.uno) return {ok: false, errore: 'file troppo grande', max: FILE.uno};
+  var conto = fileConto();
+  if (conto.byte + b.length > FILE.max) return {ok: false, errore: 'spazio', motivo: 'file', file: conto, spazio: spazio(false)};
+  var sp = spazio(true);
+  if (sp && sp.limite > 0 && sp.usato + b.length > sp.limite * FILE.soglia) return {ok: false, errore: 'spazio', motivo: 'google', file: conto, spazio: sp};
+  var f = cartellaFile().createFile(Utilities.newBlob(b, tipo, nome));
+  f.setDescription(id);
+  m = leggi('file') || {}; m[id] = [f.getId(), b.length, Date.now()]; scrivi('file', m);
+  if (sp) { sp.usato += b.length; scrivi('spazio', sp); }
+  return {ok: true, id: id, byte: b.length};
+}
+// il file nel Drive: il file, null se di sicuro non c'è più (nel cestino, o cancellato mentre il Drive risponde),
+// undefined se il Drive adesso non risponde (allora non si tocca niente)
+function fileNelDrive(idDrive) {
+  try { var f = DriveApp.getFileById(idDrive); return f.isTrashed() ? null : f; }
+  catch (err) { try { DriveApp.getRootFolder().getId(); return null; } catch (e2) { return undefined; } }
+}
+function fileGiu(p) {
+  var id = String(p.id || ''), m = leggi('file') || {}, e = m[id], f = e ? fileNelDrive(e[0]) : null;
+  if (f === undefined) return {ok: false, errore: 'drive'};   // si riprova
+  if (!f) {
+    if (e) conLock(function () { var mm = leggi('file') || {}; delete mm[id]; scrivi('file', mm); });   // sparito dal Drive: chi ce l'ha lo ricarica
+    return {ok: false, errore: 'file non trovato'};
+  }
+  var bl = f.getBlob();
+  return {ok: true, id: id, nome: f.getName(), tipo: bl.getContentType(), b64: Utilities.base64Encode(bl.getBytes())};
+}
+function fileQuali(p) {
+  var ids = (Array.isArray(p.ids) ? p.ids : []).slice(0, 2000).map(String), m = leggi('file') || {}, incerto = false, spariti = [];
+  // «controlla» (prima di togliere i file da un dispositivo): non basta la mappa, si guarda nel Drive file per file
+  if (p.controlla) ids.forEach(function (id) {
+    if (!m[id] || incerto) return;
+    var f = fileNelDrive(m[id][0]);
+    if (f === undefined) incerto = true; else if (!f) spariti.push(id);
+  });
+  if (spariti.length) m = conLock(function () { var mm = leggi('file') || {}; spariti.forEach(function (id) { delete mm[id]; }); scrivi('file', mm); return mm; });
+  return {ok: true, ci: ids.filter(function (id) { return !!m[id]; }), incerto: incerto, file: fileConto(), spazio: spazio(false)};
+}
+// di notte: nel cestino i file che nessun documento usa più (caricati da più di un giorno)
+function pulisciFile(mappa) {
+  var m = leggi('file'); if (!m) return;
+  var usati = {}, cambiato = false, prima = Date.now() - 864e5;
+  Object.keys(mappa).forEach(function (k) {
+    var e = mappa[k];
+    if (e[0] !== 'dochaccp' || !e[2] || !Array.isArray(e[2].file)) return;
+    e[2].file.forEach(function (f) { if (f && f.id) usati[f.id] = true; });
+  });
+  Object.keys(m).forEach(function (id) {
+    if (usati[id] || m[id][2] > prima) return;
+    try { DriveApp.getFileById(m[id][0]).setTrashed(true); } catch (err) { /* già via */ }
+    delete m[id]; cambiato = true;
+  });
+  if (cambiato) scrivi('file', m);
+}
+// lo spazio di Google: dall'API del Drive tutto l'account (posta, Drive e Foto); se non risponde, almeno il Drive.
+// Si rilegge al massimo una volta l'ora (ogni dieci minuti prima di caricare un file).
+function spazio(fresco) {
+  var c = leggi('spazio');
+  if (c && Date.now() - c.t < (fresco ? 6e5 : 36e5)) return c;
+  var s = null;
+  try {
+    var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/about?fields=storageQuota', {headers: {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions: true});
+    if (r.getResponseCode() === 200) {
+      var q = (JSON.parse(r.getContentText()) || {}).storageQuota || {};
+      if (q.usage != null) s = {usato: Number(q.usage) || 0, limite: Number(q.limit) || 0, drive: Number(q.usageInDrive) || 0, tutto: true};
+    }
+  } catch (err) { s = null; }
+  if (!s) { try { s = {usato: Number(DriveApp.getStorageUsed()) || 0, limite: Number(DriveApp.getStorageLimit()) || 0, tutto: false}; } catch (err) { s = null; } }
+  if (!s) return c || null;
+  s.t = Date.now();
+  scrivi('spazio', s);
+  return s;
 }
 
 /* ---------- archivio dello script ---------- */

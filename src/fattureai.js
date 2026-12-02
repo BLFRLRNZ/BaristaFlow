@@ -5,8 +5,12 @@
    una nota se qualcosa non torna. I PDF che l'app non ha letto bene li rilegge Claude dal testo. Il controllo non toglie
    niente alle foto del bar (il ponte lo conta a parte). Parte da solo appena le fatture arrivano dalla posta o si
    scelgono (feSfondo, in fatture.js), così aprendole le proposte ci sono già. Si conferma sempre: gli articoli nuovi
-   nascono con «Importa». */
+   nascono con «Importa». Dal ponte 14 Claude dice anche che documento è ogni PDF (fattura, ordine, DDT, preventivo…):
+   il numero di un ordine non diventa quello di una fattura, e quello che non è una fattura non si carica. */
 const feAiOn = () => claudeOn() && servCache()?.fatture === true;
+const feAiTipoOn = () => feAiOn() && (+servCache()?.versione || 0) >= 14;
+// un PDF che Claude non ha ancora guardato per dire che documento è (le note di credito l'app le riconosce già)
+const feAiTipoServe = f => !!f?.pdf && !f.tipoDa && f.tipo !== 'TD04' && Array.isArray(f.testo) && f.testo.length > 0 && feAiTipoOn();
 // l'elenco degli articoli per Claude: quanto basta per abbinare, niente di più
 function feAiArticoli(fid) {
   const d = drv();
@@ -34,42 +38,74 @@ const feAiPdf = (f, m) => !!f.pdf && Array.isArray(f.testo) && f.testo.length > 
 /* chiede a Claude le proposte per una fattura. fatto() si chiama quando il controllo parte e quando finisce: anche se
    l'ha già fatto partire qualcun altro (il controllo in sottofondo, il foglio della fattura), lo sa chi è in ascolto */
 const feAiAvvisa = e => { for (const fn of [...(e.aiAscolta || [])]) { try { fn(); } catch (err) { console.error(err); } } };
-const feAiServe = e => {   // da controllare in sottofondo: non importata, del bar, con righe nuove o un PDF da rileggere
-  if (!e?.f || e.done || e.scartata || e.err || ['attesa', 'fatto'].includes(e.ai?.stato) || !FE_TIPI.includes(e.f.tipo) || feIntestata(e.f) === false) return false;
-  const fid = feFornOf(e.f), m = feMatch(e.f, fid);
+const feAiServe = e => {   // da controllare in sottofondo: non importata, del bar, con righe nuove, un PDF da rileggere o di cui dire che documento è
+  if (!e?.f || e.done || e.scartata || e.err || ['attesa', 'fatto'].includes(e.ai?.stato) || feIntestata(e.f) === false) return false;
+  const fid = feFornOf(e.f);
+  if (feAiTipoServe(e.f)) return !feDup(e.f, fid);
+  if (!FE_TIPI.includes(e.f.tipo)) return false;
+  const m = feMatch(e.f, fid);
   return !feDup(e.f, fid) && (feAiPdf(e.f, m) || m.some(x => !x.sure));
 };
-async function feAiChiedi(e, fatto) {
+async function feAiChiedi(e, fatto, gia) {   // gia: che documento è, se Claude l'ha già detto in una domanda di prima
   if (fatto) (e.aiAscolta ||= new Set()).add(fatto);
   if (!feAiOn() || !e.f || ['attesa', 'fatto'].includes(e.ai?.stato)) return;
-  const f = e.f, fid = feFornOf(f), m = feMatch(f, fid), pdf = feAiPdf(f, m);
-  const idx = pdf ? [] : f.righe.map((r, i) => i).filter(i => !m[i].sure);
-  if (!pdf && !idx.length) return;   // tutte già abbinate da prima: niente da chiedere
+  const f = e.f, fid = feFornOf(f), m = feMatch(f, fid), tipo = feAiTipoServe(f), fatt = FE_TIPI.includes(f.tipo);
+  // un PDF che l'app crede un ordine (o un DDT…): a Claude si chiede solo che documento è, senza righe né articoli
+  const pdf = fatt && feAiPdf(f, m);
+  const idx = pdf || !fatt ? [] : f.righe.map((r, i) => i).filter(i => !m[i].sure);
+  if (!pdf && !idx.length && !tipo) return;   // tutte già abbinate da prima: niente da chiedere
   e.ai = {stato: 'attesa', pdf};
   feAiAvvisa(e);
-  const f0 = e.f;
-  const base = {cosa: 'fatture', fornitore: {nome: f.forn.nome || '', piva: fePiva(f.forn.piva) || ''}, articoli: feAiArticoli(fid)};
+  const f0 = e.f, testo = () => f.testo.slice(0, 2500).map(t => String(t).slice(0, 400));
+  const base = {cosa: 'fatture', fornitore: {nome: f.forn.nome || '', piva: fePiva(f.forn.piva) || ''}, articoli: pdf || idx.length ? feAiArticoli(fid) : []};
+  let ancora = false;
   try {
-    const j = await claudeReq(claudeCfg(), pdf ? {...base, modo: 'pdf', testo: f.testo.slice(0, 2500).map(t => String(t).slice(0, 400))}
-      : {...base, modo: 'righe', righe: idx.map(i => { const r = f.righe[i]; return {i, descr: String(r.descr || '').slice(0, 300), codice: r.codice || '', qta: r.qta, um: r.um || '', prezzo: r.prezzo, totale: r.totale}; })});
+    const j = await claudeReq(claudeCfg(), pdf ? {...base, modo: 'pdf', testo: testo()}
+      : {...base, modo: 'righe', righe: idx.map(i => { const r = f.righe[i]; return {i, descr: String(r.descr || '').slice(0, 300), codice: r.codice || '', qta: r.qta, um: r.um || '', prezzo: r.prezzo, totale: r.totale}; }), ...(tipo ? {testo: testo()} : {})});
     if (e.f !== f0) { delete e.ai; feAiAvvisa(e); return; }   // nel frattempo è arrivato l'XML dello stesso documento: si ricontrolla quello
-    e.ai = {stato: 'fatto', pdf, documento: j.documento || {merce: true, nota: ''}, righe: Array.isArray(j.righe) ? j.righe : []};
+    const documento = {...(j.documento || {merce: true, nota: ''}), ...(gia?.tipo && !j.documento?.tipo ? {tipo: gia.tipo, numero: gia.numero, data: gia.data} : {})};   // resta salvato anche che documento è
+    e.ai = {stato: 'fatto', pdf, documento, righe: Array.isArray(j.righe) ? j.righe : []};
+    feAiTipo(e);
     if (pdf) feAiRighePdf(e);
-    feAiMemo(e, true);
+    // l'app lo credeva un ordine, per Claude è una fattura: adesso le righe
+    ancora = !pdf && !idx.length && FE_TIPI.includes(f.tipo) && (feAiPdf(f, feMatch(f, fid)) || feMatch(f, fid).some(x => !x.sure));
+    if (ancora) { gia = documento; e.ai = null; } else feAiMemo(e, true);
   } catch (err) { if (e.f !== f0) { delete e.ai; feAiAvvisa(e); return; } e.ai = {stato: 'errore', pdf, errore: feAiErr(err)}; }
+  if (ancora) return feAiChiedi(e, undefined, gia);
   feAiAvvisa(e);
+}
+/* che documento è il PDF, per Claude: un ordine, un DDT, un preventivo… non si carica, e il suo numero va a parte (f.rif);
+   una fattura prende il numero e la data letti da Claude se l'app non li aveva trovati accanto alla parola «Fattura».
+   Se l'hai detto tu («È una fattura») resta come l'hai detto */
+const FE_AI_TIPO = {fattura: 'TD01', nota_credito: 'TD04', ordine: 'ORD', ddt: 'DDT', preventivo: 'PREV', proforma: 'PROF', altro: 'ALTRO'};
+function feAiTipo(e) {
+  const f = e.f, d = e.ai?.documento || {}, t = FE_AI_TIPO[d.tipo];
+  if (!f?.pdf || !t || f.tipoDa === 'utente') return;
+  const num = String(d.numero || '').trim();
+  if (t === 'TD01') {
+    if (!FE_TIPI.includes(f.tipo)) { f.tipo = 'TD01'; f.numero = ''; f.forte = {numero: false, data: false}; }   // l'app lo credeva un ordine
+    if (num && !(f.forte?.numero && f.numero)) f.numero = num;
+    if (validIso(d.data) && !(f.forte?.data && f.data)) f.data = d.data;
+  } else if (t === 'TD04') { f.tipo = 'TD04'; if (num) f.numero = num; }
+  else {
+    if (FE_TIPI.includes(f.tipo)) { f.rif = f.numero || f.rif || ''; f.numero = ''; }
+    f.tipo = t; if (num) f.rif = num;
+    if (validIso(d.data)) f.data = d.data;
+  }
+  f.tipoDa = 'claude';
 }
 /* il PDF riletto da Claude: le sue righe prendono il posto di quelle dell'app se tornano con l'imponibile (o se l'app non
    ne aveva lette); le proposte di Claude valgono per le sue righe, nello stesso ordine */
 function feAiRighePdf(e) {
   const f = e.f, ai = e.ai, d = ai.documento || {}, R = ai.righe.filter(r => r && String(r.descr || '').trim());
+  if (!FE_TIPI.includes(f.tipo)) { ai.prop = new Map(); return; }   // per Claude non è una fattura: le sue righe non servono
   const somma = Math.round(R.reduce((t, r) => t + (+r.totale || 0), 0) * 100) / 100, ref = +d.imponibile > 0 ? +d.imponibile : f.imponibile;
   const torna = R.length > 0 && ref > 0 && Math.abs(somma - ref) < .02;
   if (!R.length || (!torna && f.righe.length)) { ai.prop = new Map(); ai.tenute = true; return; }   // tengo le righe dell'app
   f.righe = R.map((r, i) => ({n: i + 1, codice: r.codice || '', descr: r.descr, qta: +r.qta > 0 ? +r.qta : null, um: r.um || '', prezzo: +r.prezzo || null, totale: Number.isFinite(+r.totale) ? +r.totale : null, tipoCP: '', ok: true,
     lotto: r.lotto || feLotto(r.descr), scadenza: r.scadenza || feScadTxt(r.descr)}));
   f.quadra = torna; if (ref > 0) f.imponibile = ref;
-  if (!f.numero && d.numero) f.numero = d.numero;
+  if (!f.numero && d.numero && FE_TIPI.includes(f.tipo)) f.numero = d.numero;
   if (!f.data && validIso(d.data)) f.data = d.data;
   if (!f.forn.nome && d.fornitore) f.forn.nome = d.fornitore;
   if (!fePiva(f.forn.piva) && d.piva) f.forn.piva = d.piva;

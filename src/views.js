@@ -3,9 +3,9 @@ let raf = 0;
 function bump() { S.ver++; schedule(); notifSoon(); }
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
 function paint() { servApplica(true); renderChrome(); renderMain(); refreshSheets(); cercaAggiorna(); }   // prima, se l'attivazione serve o non serve più
-const VIEWS = {oggi: vOggi, banco: vBanco, produzione: vProduzione, schede: vSchede, magazzino: vMagazzino, acquisti: vAcquisti, prezzi: vPrezzi, fornitori: vFornitori, primanota: vPrimanota, impostazioni: vImpostazioni, haccp: vHaccp};
-const TITOLI = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: "Prezzi d'acquisto", fornitori: 'Fornitori', primanota: 'Prima nota', impostazioni: 'Impostazioni', haccp: 'Registro HACCP'};
-const TAB = {schede: 'produzione', prezzi: 'acquisti', fornitori: 'acquisti'};
+const VIEWS = {oggi: vOggi, banco: vBanco, produzione: vProduzione, schede: vSchede, magazzino: vMagazzino, acquisti: vAcquisti, prezzi: vPrezzi, fornitori: vFornitori, primanota: vPrimanota, impostazioni: vImpostazioni, haccp: vHaccp, dochaccp: vDocHaccp};
+const TITOLI = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: "Prezzi d'acquisto", fornitori: 'Fornitori', primanota: 'Prima nota', impostazioni: 'Impostazioni', haccp: 'Registro HACCP', dochaccp: 'Documenti HACCP'};
+const TAB = {schede: 'produzione', prezzi: 'acquisti', fornitori: 'acquisti', dochaccp: 'haccp'};
 const route = () => { const h = location.hash.slice(1).split('/')[0]; return VIEWS[h] ? h : 'oggi'; };
 /* le sezioni delle Impostazioni: #impostazioni è l'indice, #impostazioni/servizio una sezione */
 const SEZ_SET = {
@@ -15,7 +15,7 @@ const setSez = () => { const m = /^#impostazioni\/([a-z]+)$/.exec(location.hash)
 
 function renderChrome() {
   // il registro HACCP ha la sua sezione quando è attivo; spento, si apre da Impostazioni
-  const r = route(), hc = hcOn(), tab = r === 'haccp' && !hc ? 'impostazioni' : TAB[r] || r;
+  const r = route(), hc = hcOn(), tab = (r === 'haccp' || r === 'dochaccp') && !hc ? 'impostazioni' : TAB[r] || r;   // senza registro, registro e documenti si aprono da Impostazioni
   $$('#tabs a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#tabs a[data-tab=acquisti]').classList.toggle('cur-m', r === 'primanota');   // sul telefono la Prima nota sta dentro Acquisti
   $('#tabs a[data-tab=banco]').hidden = !vendite();
@@ -230,6 +230,8 @@ function vOggi() {
     {id: 'oggi', f: 'scadenza', t: 'Scade oggi', tone: 'amb', rows: dueToday.map(l => lotRow(l))},
     {id: 'posta', f: '', t: 'Fatture da importare', tone: 'amb', rows: posta ? [posta] : []},
     {id: 'incasso', f: '', t: 'Prima nota', tone: 'amb', rows: pnIeri ? [pnIeri] : []},
+    {id: 'spazio', f: '', t: 'Spazio di Google', tone: (spazioGoogle()?.quota || 0) >= .95 ? 'red' : 'amb', rows: spazioRiga() ? [spazioRiga()] : []},
+    {id: 'dochaccp', f: '', t: 'Documenti HACCP da rinnovare', tone: dhDaRinnovare().some(({s}) => s.c === 'red') ? 'red' : 'amb', rows: dhOggiRighe()},
     {id: 'prossimi', f: 'scadenza', t: w === 1 ? 'Scade domani' : `Scade nei prossimi ${w} giorni`, tone: 'amb', rows: laterRows, n: later.length},
     {id: 'scorta', f: 'scorta', t: 'Da ordinare', tone: 'amb', rows: under.map(underRow)},
     {id: 'rincari', f: 'rincari', t: 'Prezzi in aumento', tone: 'red', rows: rincari.map(x => `<button type="button" class="row" data-act="open-prezzi" data-id="${esc(x.a.id)}">${av(IC.trend, 'red')}<span class="m"><b>${esc(x.a.nome)}</b><span>Rincaro: pagato ${EUR(x.l.p)} ${perU(x.a.unita)} il ${fmtD(x.l.date)}, prima ${EUR(x.pv.p)}</span><span class="mc">${delta(x.ch)}</span></span></button>`)}

@@ -227,7 +227,7 @@ async function hcChiuso(on, iso = today()) {
 /* ---------- il registro del mese ---------- */
 function vHaccp() {
   const c = hcfg();
-  const head = `<section id="v-haccp"><div class="ph"><div><h1>Registro HACCP</h1><p>Temperature e pulizie di ogni giorno, con le stesse schede del registro di carta. A fine mese si scarica il PDF, si stampa e lo firma il responsabile.</p></div></div>`;
+  const head = `<section id="v-haccp"><div class="ph"><div><h1>Registro HACCP</h1><p>Temperature e pulizie di ogni giorno, con le stesse schede del registro di carta. A fine mese si scarica il PDF, si stampa e lo firma il responsabile.</p></div></div><div class="subnav">${hcNav('haccp')}</div>`;
   if (!c) return head + empty('Il registro non è ancora impostato: si imposta in Impostazioni → Registro HACCP.', IC.reg) + `<p style="margin-top:16px"><a class="btn" href="#impostazioni/haccp">Vai alle impostazioni</a></p></section>`;
   const t = today(), mese = hcMeseCorrente(), dal = c.dal || '0000';
   const giorni = hcGiorni(mese).filter(d => d <= t && d >= dal).reverse();
@@ -366,6 +366,12 @@ function hcScaricaPdf(mese) {
 
 /* ---------- impostazioni: il registro si importa dal file o si imposta a mano ---------- */
 const HC_NORME = 'Sistema HACCP conforme a Regolamento (CE) n. 178/2002 - artt. 18 e 19 - Regolamento (CE) n. 852/2004 art. 5';
+/* i documenti HACCP in Impostazioni: ci sono anche senza il registro */
+function dhSetCard() {
+  const n = dhAttivi().length, u = dhDaRinnovare().length;
+  return `<div class="card dh-set"><p><b>Documenti HACCP</b><br><span class="muted">${n ? `${n === 1 ? '1 documento' : n + ' documenti'}${u ? `, ${u === 1 ? '1 da rinnovare' : u + ' da rinnovare'}` : ', in regola'}` : 'Attestati del personale, analisi, disinfestazione e manutenzioni, con le scadenze.'}</span></p>
+    <div class="acts"><button type="button" class="btn w" data-act="nav" data-to="dochaccp">${n ? 'Apri i documenti' : 'Aggiungi i documenti'}</button></div></div>`;
+}
 function haccpSetCard() {
   if (S.mode === 'loading') return '';
   const c = hcfg(), dis = S.ro ? 'disabled' : '';
@@ -374,12 +380,12 @@ function haccpSetCard() {
       <p>Le schede del registro di autocontrollo, temperature e pulizie, si compilano dal telefono con un tocco al giorno. A fine mese esce il PDF con le stesse pagine della carta, da stampare e firmare.</p>
       ${p ? `<p class="hc-pronto-set">Pronto per questo bar: <b>${esc(p.ditta || cfg().nome)}</b><br><span class="muted">${hcConta(p)}</span></p>` : ''}
       <div class="acts">${p ? '<button type="button" class="btn pri w" data-act="hc-pronto">Usa questo registro</button>' : ''}<label class="btn ${p ? '' : 'pri '}w">Importa il registro<input type="file" accept="application/json,.json" data-file="haccp" ${dis}></label><button type="button" class="btn w" data-act="hc-nuovo">Ricopia a mano le schede</button></div>
-      <p class="hint" style="margin-top:10px">Il file del registro lo prepara chi ti ha installato Barista Flow, ricopiando le schede di carta del consulente HACCP.</p></div></div>`;
+      <p class="hint" style="margin-top:10px">Il file del registro lo prepara chi ti ha installato Barista Flow, ricopiando le schede di carta del consulente HACCP.</p></div>${dhSetCard()}</div>`;
   const ns = new Set(c.pulizie.map(v => v.scheda)).size;
   return `<div class="setgrp" id="haccp-set"><h2>Registro HACCP</h2><div class="card">
       <p><b>${esc(c.ditta || cfg().nome || 'Registro di autocontrollo')}</b>${c.indirizzo || c.comune ? `<br><span class="muted">${esc([c.indirizzo, c.comune].filter(Boolean).join(', '))}</span>` : ''}<br><span class="muted">${c.pulizie.length} ${c.pulizie.length === 1 ? 'voce' : 'voci'} di pulizia${ns ? ` in ${ns === 1 ? '1 scheda' : ns + ' schede'}` : ''} · ${c.temperature.length === 1 ? '1 temperatura' : c.temperature.length + ' temperature'}${c.persone.length ? ' · ' + esc(c.persone.join(', ')) : ''}</span></p>
       <p class="muted" style="margin-top:6px">${c.attivo ? 'Ha la sua sezione, HACCP, e i controlli di ogni giorno sono anche in Oggi.' : 'Nascosto: niente sezione e niente controlli in Oggi. Le registrazioni restano, e il registro si apre da qui.'}</p>
-      <div class="acts"><button type="button" class="btn" data-act="nav" data-to="haccp">Apri il registro</button><button type="button" class="btn w" data-act="hc-edit">Voci e intestazione</button><button type="button" class="btn w" data-act="hc-attivo">${c.attivo ? 'Nascondi il registro' : 'Mostra il registro'}</button>${p && hcVoci(p) !== hcVoci(c) ? '<button type="button" class="btn w" data-act="hc-pronto">Usa il registro preparato</button>' : ''}<label class="btn w">Sostituisci con un file<input type="file" accept="application/json,.json" data-file="haccp" ${dis}></label></div></div></div>`;
+      <div class="acts"><button type="button" class="btn" data-act="nav" data-to="haccp">Apri il registro</button><button type="button" class="btn w" data-act="hc-edit">Voci e intestazione</button><button type="button" class="btn w" data-act="hc-attivo">${c.attivo ? 'Nascondi il registro' : 'Mostra il registro'}</button>${p && hcVoci(p) !== hcVoci(c) ? '<button type="button" class="btn w" data-act="hc-pronto">Usa il registro preparato</button>' : ''}<label class="btn w">Sostituisci con un file<input type="file" accept="application/json,.json" data-file="haccp" ${dis}></label></div></div>${dhSetCard()}</div>`;
 }
 async function hcNuovo() {
   if (!guard() || hcfg()) return;

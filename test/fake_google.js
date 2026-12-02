@@ -34,7 +34,7 @@ http.createServer((req, res) => {
         case '/__script': s = crea(body, {now: () => NOW, mails: () => mails, props, triggers}); seen = 0; return send(200, {ok: true});
         case '/__now': NOW = +body; return send(200, {ok: true});
         case '/__mail': { const m = JSON.parse(body); mails.push(msg(m.id, m.t, m.atts.map(a => att(a.name, Buffer.from(a.b64, 'base64'))), m.subject)); return send(200, {ok: true}); }
-        case '/__run': s[u.searchParams.get('fn')](); raccogli(); return send(200, {ok: true});
+        case '/__run': s.NUOVA = undefined; s[u.searchParams.get('fn')](); raccogli(); return send(200, {ok: true});
         case '/__state': raccogli(); return send(200, {props: Object.fromEntries(props), triggers, pushes});
         case '/__sub': return send(200, tel.sub);
         // il Drive dello script (le prove guardano le copie e i file della sincronizzazione)
@@ -44,6 +44,7 @@ http.createServer((req, res) => {
         case '/macros/s/PROVA/exec': {
           if (!s) return send(404, {errore: 'script non pubblicato'});
           const e = {parameter: Object.fromEntries(u.searchParams), postData: req.method === 'POST' ? {contents: body, type: req.headers['content-type']} : undefined};
+          s.NUOVA = undefined;   // ogni richiesta è un'esecuzione nuova, come su Google: la versione scaricata si ricarica
           const r = req.method === 'POST' ? s.doPost(e) : s.doGet(e);
           raccogli();
           const id = Math.random().toString(36).slice(2);

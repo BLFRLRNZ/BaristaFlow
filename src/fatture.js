@@ -336,6 +336,30 @@ function fePdfLoose(pages, dec) {
   }
   return rows;
 }
+/* che documento è il PDF. Le fatture citano spesso l'ordine, il DDT o il preventivo («Vs. ordine n. 45 del…»): conta come il
+   documento si presenta, non i riferimenti ad altri documenti. Con il ponte dalla versione 14 lo dice anche Claude, che
+   legge il testo (fattureai.js); senza, quello che l'app riconosce è «Sembra…» e si può correggere («È una fattura») */
+const FE_NUM = String.raw`\s*(?:numero|num\.?|nr\.?|n°|no\.|n\.?)(?=[\s:.°\d])\s*[:.]?\s*([A-Z0-9][A-Z0-9/\-.]{0,20})`;
+const FE_RIF = /\b(rif(?:erimento|\.)?|vs|vostr[oa]|ns|nostr[oa]|come\s+da|relativ[oa]|saldo|acconto|base|fronte|giusta|citat[oa])\b[^\n]{0,18}$/i;
+const FE_RE_FATT = new RegExp(String.raw`\b(?:fattura(?:\s+(?:accompagnatoria|differita|immediata|elettronica|di\s+vendita))?|ft\.?|nota\s+di\s+credito)${FE_NUM}|^\s*fattura\b|\bdocumento\s*[:.]?\s*fattura\b|\bTD(?:0?1|0?2|0?5|24|25|26)\b`, 'gi');
+const FE_RE_ORD = new RegExp(String.raw`\b(?:conferma\s+(?:d['’]\s*|dell['’]\s*|di\s+)?ordine|ordine\s+(?:di\s+acquisto|d['’]\s*acquisto|(?:a\s+)?fornitore|cliente|merce)|purchase\s+order|order\s+confirmation)\b|\bordine${FE_NUM}|\b(?:numero|num\.?|nr\.?|n\.)\s*(?:d['’]\s*)?ordine\b|^\s*ordine\s*$`, 'gi');
+const FE_RE_PREV = new RegExp(String.raw`\b(?:preventivo|offerta)${FE_NUM}|^\s*(?:preventivo|offerta(?:\s+commerciale)?)\s*$`, 'gi');
+const FE_RE_PROF = /\b(?:fattura\s+)?pro[\s-]?forma\b/gi;
+const FE_RE_DDT = new RegExp(String.raw`\b(?:documento\s+di\s+trasporto|d\.?\s?d\.?\s?t\.?|bolla(?:\s+di\s+consegna)?)${FE_NUM}`, 'gi');
+// la prima volta che il documento si presenta così (non come riferimento a un altro): la riga e la corrispondenza
+function fePdfCita(all, re) {
+  for (const L of all) for (const m of L.text.matchAll(re)) {
+    if (m[1] && !/\d/.test(m[1])) continue;   // «Ordine nr. ABC»: senza cifre non è un numero
+    if (!FE_RIF.test(L.text.slice(Math.max(0, m.index - 30), m.index))) return {L, m};
+  }
+  return null;
+}
+// il numero del documento sulla riga del titolo («Conferma d'ordine n. 12 del…»), se c'è
+function feNumDopo(s) {
+  for (const m of s.matchAll(new RegExp(FE_NUM, 'gi'))) if (/\d/.test(m[1])) return m[1].replace(/[.,-]+$/, '');
+  const m = s.slice(0, 40).match(/^\D{0,30}?\b([A-Z]{0,4}[-/]?\d[\w/-]{0,19})/i);   // «N. Ordine 4512»: la prima cosa con una cifra, se non è una data
+  return m && !/^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}$/.test(m[1]) ? m[1] : '';
+}
 /* intestazione: fornitore e partita IVA, numero, data, totali, DDT citati */
 function fePdfHead(pages, dec) {
   const all = pages.flatMap(p => p.lines), first = pages[0]?.lines || [], text = all.map(l => l.text).join('\n'), own = fePiva(cfg().piva);
@@ -350,12 +374,12 @@ function fePdfHead(pages, dec) {
     const top = first.slice(0, 30).filter(L => /[A-Za-z]{3}/.test(L.cells[0].s) && !skip.test(L.cells[0].s));
     nome = (top.find(L => legal.test(L.cells[0].s)) || top[0])?.cells[0].s || '';
   }
-  let numero = '', data = '';
+  let numero = '', data = '', forte = {numero: false, data: false};
   for (const L of all) {
-    const m = L.text.match(/\b(?:fattura(?:\s+(?:accompagnatoria|differita|immediata|elettronica))?|ft\.?|nota\s+di\s+credito|documento)\b[^\n]{0,25}?\b(?:numero|num\.?|nr\.?|n°|no\.|n\.?)(?=[\s:.°\d])\s*[:.]?\s*([A-Z0-9][A-Z0-9/\-.]{0,20})/i);
-    if (m && /\d/.test(m[1]) && !FE_DDTREF.test(L.text)) {
-      numero = m[1].replace(/[.,-]+$/, '');
-      const d = L.text.slice(m.index).match(/\b(?:del|data)\s*[:.]?\s*(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})/i); if (d) data = feData(d[1]);
+    const m = L.text.match(/\b(fattura(?:\s+(?:accompagnatoria|differita|immediata|elettronica))?|ft\.?|nota\s+di\s+credito|documento)\b[^\n]{0,25}?\b(?:numero|num\.?|nr\.?|n°|no\.|n\.?)(?=[\s:.°\d])\s*[:.]?\s*([A-Z0-9][A-Z0-9/\-.]{0,20})/i);
+    if (m && /\d/.test(m[2]) && !FE_DDTREF.test(L.text) && !FE_RIF.test(L.text.slice(Math.max(0, m.index - 30), m.index))) {
+      numero = m[2].replace(/[.,-]+$/, ''); forte.numero = !/^documento$/i.test(m[1]);   // «Fattura n. 78» è sicuro, «Documento n. 78» meno
+      const d = L.text.slice(m.index).match(/\b(?:del|data)\s*[:.]?\s*(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})/i); if (d) { data = feData(d[1]); forte.data = forte.numero; }
       break;
     }
   }
@@ -379,10 +403,26 @@ function fePdfHead(pages, dec) {
   };
   const totale = amount(/totale\s*(documento|fattura|da\s+pagare|a\s+pagare|generale)\s*:?|^totale\s*(€|euro)?\s*:?(?=\s*[-\d€]|\s*$)|netto\s+a\s+pagare\s*:?/i);
   const imponibile = amount(/totale\s+imponibile\s*:?|^imponibile(\s+totale)?\s*:?|^totale\s+merce\s*:?|imponibile\s+complessivo\s*:?/i);
-  const tipo = /nota\s+di\s+credito/i.test(text) ? 'TD04' : /fattura\s+differita|\bTD24\b/i.test(text) ? 'TD24' : /fattura|\bTD0?1\b/i.test(text) ? 'TD01' : /documento\s+di\s+trasporto|\bD\.?D\.?T\.?\b/i.test(text) ? 'DDT' : 'TD01';
+  // che documento è: prima come si presenta (fattura, ordine, preventivo), poi le parole che ci sono
+  const fatt = /fattura\s+differita|\bTD24\b/i.test(text) ? 'TD24' : 'TD01';
+  let tipo = 'TD01', doc = null;
+  if (/nota\s+di\s+credito/i.test(text)) tipo = 'TD04';
+  else if ((doc = fePdfCita(all, FE_RE_PROF))) tipo = 'PROF';
+  else if (fePdfCita(all, FE_RE_FATT)) tipo = fatt;
+  else if ((doc = fePdfCita(all, FE_RE_ORD))) tipo = 'ORD';
+  else if ((doc = fePdfCita(all, FE_RE_PREV))) tipo = 'PREV';
+  else if (fePdfCita(all, /\bfattura\b/gi)) tipo = fatt;
+  else if ((doc = fePdfCita(all, FE_RE_DDT)) || /documento\s+di\s+trasporto|\bD\.?D\.?T\.?\b/i.test(text)) tipo = 'DDT';
+  // un ordine (o un DDT, un preventivo…) ha il suo numero, che non è quello di una fattura: va a parte
+  let rif = '';
+  if (!['TD01', 'TD24', 'TD04'].includes(tipo)) {
+    const dopo = doc ? doc.L.text.slice(doc.m.index) : '', d = dopo.match(/\b(?:del|data)\s*[:.]?\s*(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})/i);
+    rif = feNumDopo(dopo) || numero; numero = ''; forte = {numero: false, data: false};
+    if (d) data = feData(d[1]);
+  }
   const ddt = [];
   for (const L of all) { const m = L.text.match(FE_DDTREF); if (m && !ddt.some(x => x.numero === m[1])) ddt.push({numero: m[1], data: feData(m[2])}); }
-  return {nome, piva, numero, data, totale, imponibile, tipo, ddt};
+  return {nome, piva, numero, data, totale, imponibile, tipo, rif, forte, ddt};
 }
 async function fePdf(name, bytes) {
   let pages;
@@ -400,7 +440,7 @@ async function fePdf(name, bytes) {
   const quadra = head.imponibile != null ? Math.abs(somma - head.imponibile) < .02 : null;
   const ddt = [...head.ddt]; for (const d of tab.ddt) if (!ddt.some(x => x.numero === d.numero)) ddt.push(d);
   return {fatture: [{file: name, part: 0, pdf: true, sempl: false, forn: {nome: head.nome.slice(0, 80), piva: head.piva, cf: '', sede: '', email: '', telefono: ''},
-    tipo: head.tipo, numero: head.numero, data: head.data, totale: head.totale, imponibile: head.imponibile, somma, quadra, ddt,
+    tipo: head.tipo, numero: head.numero, data: head.data, totale: head.totale, imponibile: head.imponibile, somma, quadra, ddt, rif: head.rif, forte: head.forte,
     righe: rows.map((r, i) => ({n: i + 1, codice: r.codice || '', descr: r.descr || '', qta: r.qta, um: r.um || '', prezzo: r.prezzo, totale: r.totale, tipoCP: '', lotto: r.lotto || '', scadenza: r.scadenza || '', ok: !!r.ok})),
     testo: lines.slice(0, 300).map(l => l.text)}]};
 }
@@ -421,7 +461,9 @@ async function feRead(files) {
     if (r.ignore) { ignored++; return; }
     if (r.err) { out.push({key: 'err:' + name, file: name, err: r.err}); return; }
     for (const f of r.fatture) {
-      const key = [fePiva(f.forn.piva) || feNome(f.forn.nome), f.numero, f.data].join('|');
+      // lo stesso documento (anche in XML e in PDF) ha la stessa chiave; un PDF senza numero di fattura (un ordine, o uno
+      // che l'app non sa leggere) si distingue anche dal nome del file: due ordini dello stesso giorno non sono uno solo
+      const key = [fePiva(f.forn.piva) || feNome(f.forn.nome), f.numero, f.data].join('|') + (f.pdf && !f.numero ? `|${f.rif ? f.tipo + ':' + f.rif : ''}|${name}` : '');
       const ex = seen.get(key);
       if (ex) { if (ex.f?.pdf && !f.pdf && !ex.done) Object.assign(ex, {file: name, f}); continue; }
       const e = {key, file: name, f}; seen.set(key, e); out.push(e);
@@ -526,6 +568,16 @@ function feCopri(ddts, items) {
     return {gia, resto: r6(u.q - gia)};
   });
 }
+/* i PDF che non sono fatture: non si caricano in magazzino, il loro numero non è quello di una fattura (f.rif) */
+const FE_NON = {ORD: {nome: 'Ordine', un: 'un ordine'}, PREV: {nome: 'Preventivo', un: 'un preventivo'}, PROF: {nome: 'Proforma', un: 'una proforma'},
+  DDT: {nome: 'DDT', un: 'un DDT'}, ALTRO: {nome: 'Documento', un: ''}};
+// chi ha fatto il documento, per l'elenco: un ordine scritto dal bar ha in cima il nome del bar, che non è il fornitore
+const feNonChi = f => (f.tipo in FE_NON && f.forn.nome && norm(f.forn.nome) === norm(cfg().nome || '') ? '' : f.forn.nome || (f.tipo in FE_NON ? '' : 'Fornitore'));
+function feNonTxt(f) {
+  if (f.tipo === 'ALTRO') return 'Non è una fattura: non si carica';
+  const dopo = f.tipo === 'DDT' ? 'registralo come DDT' : f.tipo === 'PROF' ? 'si importa la fattura, quando arriva' : 'non si carica';
+  return `${f.tipoDa === 'claude' ? 'È' : 'Sembra'} ${FE_NON[f.tipo].un}, non una fattura: ${dopo}`;
+}
 function feStatus(e) {
   if (e.err) return {k: 'err', txt: e.err[0].toUpperCase() + e.err.slice(1)};
   if (e.spesa) return {k: 'done', txt: 'Registrata come spesa'};
@@ -533,7 +585,7 @@ function feStatus(e) {
   if (e.scartata) return {k: 'skip', txt: 'Non importata'};
   const f = e.f;
   if (f.tipo === 'TD04') return {k: 'skip', txt: 'Nota di credito: non si carica'};
-  if (f.tipo === 'DDT') return {k: 'skip', txt: 'Sembra un DDT, non una fattura: registralo come DDT'};
+  if (f.tipo in FE_NON) return {k: 'skip', txt: feNonTxt(f) + (e.ai?.stato === 'attesa' ? ' (Claude lo controlla…)' : '')};
   if (e.ai?.stato === 'attesa') return {k: 'check', txt: e.ai.pdf ? 'Claude rilegge il PDF…' : 'Claude la sta controllando…'};
   if (f.pdf && !f.righe.length) return feAiOn() ? {k: 'check', txt: 'Righe da rileggere con Claude: aprila'} : {k: 'err', txt: 'Righe non riconosciute nel PDF: registrala a mano'};
   if (!FE_TIPI.includes(f.tipo)) return {k: 'skip', txt: `Documento ${f.tipo || 'senza tipo'}: non si carica`};
@@ -653,7 +705,8 @@ function fePianoNuovo(e) {
     if (p?.nota) avvisi.push(`${nome}: Claude dice: ${String(p.nota).trim().slice(0, 200)}`);
   });
   const x = {fid, nuovoForn: !fid, solo, carica, lines, nuovi, righe, aperte, avvisi, daAi}, no = motivo => ({...x, ok: false, motivo});
-  if (!FE_TIPI.includes(f.tipo)) return no('non è una fattura che porta merce');
+  if (!FE_TIPI.includes(f.tipo)) return no(f.tipo in FE_NON ? feNonTxt(f).toLowerCase() : 'non è una fattura che porta merce');
+  if (f.pdf && ai?.stato === 'attesa' && feAiTipoOn()) return no('Claude sta ancora controllando che documento è');
   if (feDup(f, fid)) return no('è già importata');
   if (feIntestata(f) === false) return no('non è intestata al bar');
   if (ai?.documento?.merce === false) return no('per Claude non è una fattura di merce');
@@ -669,7 +722,10 @@ function fePianoNuovo(e) {
 const feVoci = () => { const coda = new Set(postaCoda().map(x => x.id)); return [...new Set([...FE.list, ...[...FE.posta].filter(([id]) => coda.has(id)).flatMap(([, v]) => v.out)])]; };
 const feTutte = () => [...new Set([...FE.list, ...[...FE.posta.values()].flatMap(v => v.out)])];   // anche quelle già importate: per mostrarle
 const feDaImportare = () => feVoci().filter(e => e.f && !e.done && !e.scartata && !['done', 'dup', 'skip'].includes(feStatus(e).k));
-const feTitolo = e => e.f?.numero ? `Fattura n. ${e.f.numero}${e.f.data ? ' del ' + fmtD(e.f.data) : ''}` : e.file || 'Fattura';
+const feTitolo = e => {
+  const f = e.f, nome = f?.tipo === 'TD04' ? 'Nota di credito' : f?.tipo in FE_NON ? FE_NON[f.tipo].nome : 'Fattura', n = f?.tipo in FE_NON ? f.rif : f?.numero;
+  return n ? `${nome} n. ${n}${f.data ? ' del ' + fmtD(f.data) : ''}` : e.file || nome;
+};
 /* la risposta di Claude su una fattura resta sul dispositivo finché non si importa, al massimo un mese (fornitore|numero|
    data): riaprendo l'app non si paga di nuovo, e le proposte sono già lì. salva: true la scrive, 'via' la toglie */
 const FE_AI_LS = 'bf-fe-ai';
@@ -682,12 +738,13 @@ function feAiMemo(e, salva) {
     if (e.ai?.stato !== 'fatto') return;
     const ora = Date.now();
     for (const y of Object.keys(m)) if (!(ora - (+m[y]?.t || 0) < 31 * 864e5)) delete m[y];
-    m[k] = {t: ora, ai: {stato: 'fatto', pdf: !!e.ai.pdf, documento: e.ai.documento || {}, righe: e.ai.righe || []}};
+    m[k] = {t: ora, v: 2, ai: {stato: 'fatto', pdf: !!e.ai.pdf, documento: e.ai.documento || {}, righe: e.ai.righe || []}};
     const ks = Object.keys(m); if (ks.length > 40) for (const x of ks.sort((a, b) => m[a].t - m[b].t).slice(0, ks.length - 40)) delete m[x];
     lsSet(FE_AI_LS, JSON.stringify(m)); return;
   }
   const x = m[k]?.ai; if (!x || e.ai) return;
-  e.ai = clone(x); if (e.ai.pdf) feAiRighePdf(e);
+  if (e.f.pdf && !(m[k].v >= 2)) return;   // salvata prima che Claude dicesse anche che documento è il PDF: si richiede
+  e.ai = clone(x); feAiTipo(e); if (e.ai.pdf) feAiRighePdf(e);
 }
 /* in sottofondo: le mail in coda si scaricano e si leggono, e Claude controlla una dopo l'altra le fatture che lo
    aspettano. Così aprendo «Importa fatture», o chiedendo all'assistente, le proposte ci sono già */
@@ -781,8 +838,9 @@ async function feImportaProposte() {
 function feRiga(e, act) {
   const s = feStatus(e), f = e.f;
   const tone = {ready: 'good', done: 'good', proposta: 'good', check: 'amb', err: 'red'}[s.k] || '';
-  const sub = f ? `${f.pdf ? 'PDF · ' : ''}${f.forn.nome || 'Fornitore'} · ${f.righe.length === 1 ? '1 riga' : f.righe.length + ' righe'}${f.totale != null ? ' · ' + EUR(f.totale) : ''}` : 'File non importato';
-  const open = f && !['done', 'dup', 'skip'].includes(s.k);
+  const chi = f ? feNonChi(f) : '';
+  const sub = f ? `${f.pdf ? 'PDF · ' : ''}${chi ? chi + ' · ' : ''}${f.righe.length === 1 ? '1 riga' : f.righe.length + ' righe'}${f.totale != null ? ' · ' + EUR(f.totale) : ''}` : 'File non importato';
+  const open = f && (!['done', 'dup', 'skip'].includes(s.k) || (f.pdf && f.tipo in FE_NON && !e.done && !e.scartata));
   return `<${open ? 'button type="button"' : 'div'} class="row${open ? '' : ' static'}" ${open ? act : ''}>${av(s.k === 'done' || s.k === 'ready' ? IC.check : s.k === 'proposta' ? IC.chat : s.k === 'err' ? IC.alert : IC.receipt, tone)}<span class="m"><b>${esc(f ? feTitolo(e) : e.file)}</b><span>${esc(sub)}</span><span class="mc"><span class="chip ${tone}">${esc(s.txt)}</span></span></span></${open ? 'button' : 'div'}>`;
 }
 function sheetFatture() {
@@ -830,6 +888,27 @@ async function feAll() {
   }
   refreshSheets();
   toast(ok === ready.length ? (ok === 1 ? 'Fattura importata' : `${ok} fatture importate`) : `Importate ${ok} fatture su ${ready.length}.`, ok < ready.length);
+}
+/* un PDF che non è una fattura (ordine, DDT, preventivo…): cosa è e chi lo dice. Se è una fattura, «È una fattura» */
+function feNonBody(e) {
+  const f = e.f, d = e.ai?.documento || {}, chi = f.tipoDa === 'claude' ? 'Lo dice Claude, che ha letto il PDF.' : 'L’app lo capisce da come il PDF si presenta.';
+  const nota = d.nota && f.tipoDa === 'claude' ? ' ' + String(d.nota).trim().replace(/([^.!?])$/, '$1.') : '', dove = [feNonChi(f), f.righe.length ? (f.righe.length === 1 ? '1 riga' : f.righe.length + ' righe') : '', f.totale != null ? EUR(f.totale) : ''].filter(Boolean).join(' · ');
+  return `<p class="note warn">${IC.info}<span>${esc(feNonTxt(f))}. ${esc(chi)}${esc(nota)}</span></p>
+    ${dove ? `<p class="muted">${esc(dove)}</p>` : ''}
+    <p class="hint">${f.rif ? `Il numero ${esc(f.rif)} è ${f.tipo === 'ALTRO' ? 'di questo documento' : 'dell’' + esc(FE_NON[f.tipo].nome.toLowerCase())}: non è il numero di una fattura. ` : ''}Se invece è una fattura, tocca «È una fattura»: la controlli e la importi come le altre, con il suo numero.</p>
+    ${e.ai?.stato === 'attesa' ? `<p class="note fe-ai">${IC.chat}<span>Claude controlla che documento è…</span></p>` : ''}
+    <details class="fe-raw"><summary>Testo letto dal PDF</summary><pre>${esc((f.testo || []).join('\n'))}</pre></details>`;
+}
+/* «È una fattura»: l'app o Claude l'avevano presa per un ordine (o un DDT…). Torna una fattura da controllare, con il suo
+   numero da scrivere (quello letto era dell'altro documento); se Claude aveva detto solo che documento era, ora le righe */
+function feFatturaComunque(e, o) {
+  const f = e.f; if (!f) return;
+  f.tipo = 'TD01'; f.tipoDa = 'utente'; f.numero = ''; f.forte = {numero: false, data: false};
+  if (o?.st) o.st.numero = '';
+  if (e.ai?.stato === 'fatto' && !(e.ai.righe || []).length) e.ai = null;
+  if (o && stack.includes(o)) paintSheet(o);
+  feRidisegna();
+  feAiChiedi(e);
 }
 function sheetFattura(e) {
   const f = e.f, fid0 = feFornOf(f), pdf = !!f.pdf;
@@ -933,8 +1012,10 @@ function sheetFattura(e) {
     if (feIntestata(f) !== false) return '';
     return `<p class="note warn">${IC.alert}<span>${pdf ? `Nel PDF non trovo la partita IVA del bar (${esc(feBarPiva())}): controlla che la fattura sia intestata al bar.` : `Questa fattura è intestata a ${esc(f.cliente?.nome || 'un altro cliente')}${f.cliente?.piva ? ' (P.IVA ' + esc(fePiva(f.cliente.piva)) + ')' : ''}, non al bar (P.IVA ${esc(feBarPiva())}).`}</span></p>`;
   };
-  const o = {form: true, st, title: () => `Fattura${st.numero ? ' n. ' + st.numero : ''}${pdf ? ' (PDF)' : ''}`,
+  const non = () => pdf && f.tipo in FE_NON;   // l'app o Claude dicono che non è una fattura
+  const o = {form: true, st, title: () => non() ? `${feTitolo(e)} (PDF)` : `Fattura${st.numero ? ' n. ' + st.numero : ''}${pdf ? ' (PDF)' : ''}`,
     body: () => {
+      if (non()) return feNonBody(e);
       const fid = st.forn === '__new' ? null : st.forn, ddts = feDdtDocs(f, fid), man = ddts.length ? feDdtMancanti(f, ddts) : [], cv = copri();
       return `${intestNote()}${aiNote()}${pdf ? `<p class="note">${IC.info}<span>Letta dal PDF: controlla numero, data e importi prima di importare. Dall'XML la lettura è esatta.</span></p>
           <div class="g2"><label class="fld"><span>Numero della fattura</span><input type="text" data-k="numero" value="${esc(st.numero)}" autocomplete="off"></label>
@@ -955,7 +1036,8 @@ function sheetFattura(e) {
         <p class="err" id="ferr" role="alert"></p>`;
     },
     entry: e,
-    foot: () => e.posta ? `<button type="button" class="btn" data-act="fe-scarta">Non importare</button><button type="button" class="btn pri" data-act="save">Importa fattura</button>` : foot('Importa fattura'),
+    foot: () => non() ? `${e.posta ? '<button type="button" class="btn" data-act="fe-scarta">Non importare</button>' : ''}<button type="button" class="btn" data-act="fe-fattura">È una fattura</button>`
+      : e.posta ? `<button type="button" class="btn" data-act="fe-scarta">Non importare</button><button type="button" class="btn pri" data-act="save">Importa fattura</button>` : foot('Importa fattura'),
     onField: (k, oo, kind, el) => {
       if (k === 'forn') { fill(); paintSheet(oo); return; }
       if (k === 'solo' || k === 'carica') { paintSheet(oo); return; }
@@ -984,6 +1066,8 @@ function sheetFattura(e) {
       const sm = document.getElementById('fe-sum'); if (sm) sm.textContent = sumTxt();
     },
     onSave: async oo => {
+      if (non()) return;
+      if (pdf && e.ai?.stato === 'attesa' && feAiTipoOn()) return ferr(oo, 'Aspetta un attimo: Claude sta controllando che documento è.');
       if (pdf) {
         if (!st.numero.trim()) return ferr(oo, 'Scrivi il numero della fattura.');
         if (!validIso(st.data)) return ferr(oo, 'Indica la data della fattura.');

@@ -37,6 +37,7 @@ Come lavori dentro l'app:
 - Le righe che cominciano con [App] sono note dell'app (cosa è stato confermato, annullato o lasciato stare), non parole della persona. Quello che le note danno per confermato è già scritto nei dati: non chiederne di nuovo la conferma e non riproporlo.
 - Le risposte a volte si ascoltano: frasi brevi, niente tabelle né simboli, niente titoli; elenchi solo se servono.
 - Unità: kg, g, l, ml, pz. Importi e prezzi sono in euro senza IVA, tranne l'incasso del giorno e l'importo di una spesa, che sono IVA compresa (come sulla chiusura di cassa e sulla bolletta).
+- I documenti HACCP (attestati del personale, analisi, disinfestazione, manutenzioni, autorizzazioni) con le scadenze si leggono con documenti_haccp; si aggiungono e si rinnovano dall'app, con la foto (apri, sezione dochaccp).
 - La Prima nota (incassi del giorno, merce, spese generali e quanto resta) si legge con prima_nota; l'incasso di un giorno si registra con registra_incasso, bollette, affitto, stipendi e servizi con registra_spesa. La merce per il bar non è una spesa: sono gli acquisti.
 
 Guida dell'app:
@@ -81,6 +82,8 @@ const ASS_STRUMENTI = [
     input_schema: {type: 'object', properties: {mese: {type: 'string', description: 'AAAA-MM'}}}},
   {name: 'prima_nota', description: 'La Prima nota di un periodo (questo mese, se non c’è): incassi con IVA e senza, contanti ed elettronico, reparti, merce comprata (acquisti, senza IVA), spese generali per voce, altre entrate e quanto resta, tutto senza IVA; i giorni senza incasso. Con dettaglio anche i movimenti uno per uno, dal più recente.',
     input_schema: {type: 'object', properties: {dal: AS_DATA, al: AS_DATA, dettaglio: {type: 'boolean', description: 'true per avere anche i movimenti (al massimo 60)'}}}},
+  {name: 'documenti_haccp', description: 'I documenti HACCP del bar: attestati del personale, analisi, disinfestazione, manutenzioni, autorizzazioni e manuale. Per ognuno tipo, titolo, di chi è, ente o ditta, data, scadenza (o quando va rifatto), stato e quanti file ha. Di partenza quelli in uso; con da_rinnovare solo i scaduti e in scadenza.',
+    input_schema: {type: 'object', properties: {da_rinnovare: {type: 'boolean'}, testo: {type: 'string', description: 'Parole del titolo o il nome della persona; vuoto per tutti'}, storico: {type: 'boolean', description: 'true per avere anche quelli già rinnovati'}}}},
 ];
 
 /* --- un nome detto a voce → la cosa giusta: uguale, poi che comincia così, poi con tutte le parole; se sono più
@@ -201,6 +204,15 @@ const ASS_FARE = {
       if (movs.length > 60) dati.nota_movimenti = `Ne mostro 60 su ${movs.length}, dal più recente: per gli altri restringi il periodo.`;
     }
     return {dati};
+  },
+  documenti_haccp: i => {
+    const parole = norm(i.testo || '').split(/\s+/).filter(Boolean), t = today();
+    let xs = [...S.data.dochaccp.values()].filter(x => (i.storico || !x.sostituito) && parole.every(w => norm(`${x.titolo || ''} ${x.persona || ''} ${x.ente || ''} ${dhCat(x).t}`).includes(w)));
+    if (i.da_rinnovare) { const u = new Set(dhDaRinnovare().map(({x}) => x.id)); xs = xs.filter(x => u.has(x.id)); }
+    xs.sort((a, b) => (dhScad(a) || '9999').localeCompare(dhScad(b) || '9999'));
+    const el = xs.slice(0, 60).map(x => { const s = dhStato(x, t), sc = dhScad(x); return {tipo: dhCat(x).uno, titolo: x.titolo, persona: x.persona || undefined, ente: x.ente || undefined, data: x.data || undefined,
+      [dhRipete(x) ? 'da_rifare_entro' : 'scadenza']: sc || undefined, ogni_mesi: dhRipete(x) ? +x.mesi : undefined, stato: s.t, file: (x.file || []).length || undefined, rinnovato: x.sostituito ? true : undefined}; });
+    return {dati: {totale: xs.length, da_rinnovare: dhDaRinnovare().length, documenti: el, ...(S.data.dochaccp.size ? {} : {nota: 'Nessun documento HACCP registrato: si aggiungono da HACCP → Documenti (o da Impostazioni → Registro HACCP).'})}};
   },
   registro_haccp: i => {
     const c = hcfg(); if (!c) return {dati: {errore: 'Il registro HACCP non è impostato: si imposta in Impostazioni → Registro HACCP.'}};

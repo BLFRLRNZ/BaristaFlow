@@ -37,6 +37,7 @@ function servSalva(j) {   // null: il ponte non conosce più questo codice
       // l'assistente: c'è dal ponte versione 8, con il servizio attivo e un tetto di domande al mese
       assistente: j.assistente === true, assistenteTetto: +j.assistenteTetto || 0, assistenteRimaste: Number.isFinite(+j.assistenteRimaste) ? +j.assistenteRimaste : null,
       fatture: j.fatture === true,   // Claude sulle fatture: dal ponte versione 10, con il servizio attivo
+      chiusura: j.chiusura === true,   // la lettura della chiusura di cassa (Prima nota): dal ponte versione 13, con il servizio attivo
       versione: +j.versione || 0,
       // la chat Aiuto, per i bar senza l'assistente nel piano: dal ponte versione 11
       aiuto: j.aiuto === true, aiutoTetto: +j.aiutoTetto || 0, aiutoRimaste: Number.isFinite(+j.aiutoRimaste) ? +j.aiutoRimaste : null}));

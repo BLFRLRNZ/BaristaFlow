@@ -349,6 +349,39 @@ function buildSample(T = today()) {
   for (const d of docList) { const {id, _f, _urg, ...v} = d; out.documenti[id] = {...v, ...E}; }
   for (const [id, p] of Object.entries(prods)) out.produzioni[id] = {...p, ...E};
   for (const [id, m] of Object.entries(movs)) out.movimenti[id] = {...m, ...E};
+
+  // la Prima nota: l'incasso di ogni giorno passato della finestra (quasi sempre letto dalla foto della chiusura) e le spese
+  // generali del periodo, con fornitori di fantasia. Nel fine settimana si incassa di più.
+  const cent = v => Math.round(v * 100) / 100, REP = [['Caffetteria', .37], ['Pasticceria', .33], ['Bevande', .17], ['Salato', 0]];
+  out.incassi = {}; out.spese = {};
+  for (let d = W; d < T; d = addDays(d, 1)) {
+    const we = [0, 6].includes(dow(d)), tot = cent((we ? 660 : 440) * (.86 + h('inc', d) * .28));
+    const el = cent(tot * (.4 + h('el', d) * .18));
+    let resto = tot;
+    const reparti = REP.map(([nome, q], i) => { const v = i === REP.length - 1 ? cent(resto) : cent(tot * q * (.9 + h('rep', d, i) * .2)); resto -= v; return {nome, importo: v}; });
+    out.incassi[d] = {data: d, totale: tot, contanti: cent(tot - el), elettronico: el, reparti, documenti: Math.round(tot / (3.6 + h('doc', d))), note: '',
+      fonte: h('fonte', d) < .8 ? 'foto' : 'mano', t: ts(d, 21, 10), creato: ts(d, 21, 10), ...E};
+  }
+  const SPESE = [
+    [2, {descrizione: 'Consulenza e tenuta della contabilità', categoria: 'servizi', imponibile: 250, al: 22, pagamento: 'bonifico', fornitore: 'Studio Conti e Associati', fattura: true}],
+    [4, {descrizione: 'Disinfestazione periodica', categoria: 'servizi', imponibile: 80, al: 22, pagamento: 'bonifico', fornitore: 'Igiene Ambiente Sud', fattura: true}],
+    [6, {descrizione: 'Affitto del locale', categoria: 'affitto', importo: 1200, al: 0, pagamento: 'bonifico', note: 'Canone del mese'}],
+    [7, {descrizione: 'Stipendi del mese', categoria: 'personale', importo: 2650, al: 0, pagamento: 'bonifico', note: 'Netti in busta paga; i contributi a parte'}],
+    [9, {descrizione: 'Linea fissa e fibra del bar', categoria: 'telefono', imponibile: 40.9, al: 22, pagamento: 'carta', fornitore: 'Rete Mediterranea Telecomunicazioni', fattura: true}],
+    [12, {descrizione: 'Bolletta della luce', categoria: 'utenze', imponibile: 398.6, al: 22, pagamento: 'bonifico', fornitore: 'Energia Chiara', fattura: true}],
+    [15, {descrizione: 'Riparazione della macchina del caffè', categoria: 'manutenzione', imponibile: 110, al: 22, pagamento: 'contanti', fornitore: 'Espresso Service Assistenza', fattura: true}],
+    [18, {descrizione: 'Bolletta del gas', categoria: 'utenze', imponibile: 108.5, al: 22, pagamento: 'bonifico', fornitore: 'Energia Chiara', fattura: true}],
+    [20, {descrizione: 'Commissioni del POS', categoria: 'banca', importo: 38.6, al: 0, pagamento: 'altro'}],
+    [22, {descrizione: 'Rinfresco su ordinazione per una festa', verso: 'entrata', imponibile: 345.45, al: 10, pagamento: 'bonifico'}],
+    [24, {descrizione: 'Bolletta dell’acqua', categoria: 'utenze', imponibile: 58.9, al: 10, pagamento: 'bonifico', fornitore: 'Acque del Borgo', fattura: true}]
+  ];
+  SPESE.forEach(([off, s], i) => {
+    const d = addDays(W, off); if (d >= T) return;
+    const iva = s.imponibile != null ? cent(s.imponibile * s.al / 100) : null, importo = s.imponibile != null ? cent(s.imponibile + iva) : s.importo;
+    out.spese['es-sp-' + (i + 1)] = {data: d, verso: s.verso || 'uscita', descrizione: s.descrizione, ...(s.categoria ? {categoria: s.categoria} : {}), importo,
+      ...(s.fattura ? {imponibile: s.imponibile, iva} : {aliquota: s.al}), pagamento: s.pagamento, note: s.note || '',
+      ...(s.fornitore ? {fornitore: {nome: s.fornitore, piva: ''}, numero: `${1 + Math.floor(doy(d) * 1.7 + h('nsp', i) * 9)}/${d.slice(0, 4)}`} : {}), creato: ts(d, 18, 30), ...E};
+  });
   return out;
 }
 

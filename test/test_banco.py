@@ -148,7 +148,7 @@ with sync_playwright() as p:
     ctx, pg = newpage(br, mock, 1280, 860, touch=False)
     pg.goto(URL); pg.wait_for_selector("#v-oggi .tiles"); pg.wait_for_timeout(300)
     side = [x.strip() for x in pg.locator("#tabs a:visible").all_inner_texts()]
-    check(side == ["Oggi", "Banco", "Produzione", "Magazzino", "Acquisti", "Impostazioni"] and pg.locator("#v-oggi .bk-entry").is_hidden(), f"sul computer il Banco è nella barra laterale {side}")
+    check(side == ["Oggi", "Banco", "Produzione", "Magazzino", "Acquisti", "Prima nota", "Impostazioni"] and pg.locator("#v-oggi .bk-entry").is_hidden(), f"sul computer il Banco è nella barra laterale {side}")
     pg.locator("#tabs a[data-tab=banco]").click(); pg.wait_for_selector("#v-banco"); pg.wait_for_timeout(500)
     check(pg.locator("#tabs a[data-tab=banco][aria-current=page]").count() == 1 and pg.locator(".bk-side").is_visible(), "voce evidenziata e riquadro dello scontrino di lato")
     check(pg.locator("#bk-invio").is_disabled() and "Tocca i prodotti venduti" in pg.locator(".bk-side").inner_text(), "a scontrino vuoto Invio è spento")

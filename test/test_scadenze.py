@@ -129,7 +129,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     pg.goto(URL); pg.wait_for_selector("#v-oggi .tiles"); pg.wait_for_timeout(400)
     side = [x.strip() for x in pg.locator("#tabs a:visible").all_inner_texts()]
-    check(side == ["Oggi", "Produzione", "Magazzino", "Acquisti", "Impostazioni"], f"barra laterale senza Banco {side}")
+    check(side == ["Oggi", "Produzione", "Magazzino", "Acquisti", "Prima nota", "Impostazioni"], f"barra laterale senza Banco {side}")
     pg.screenshot(path=str(SHOTS / "s_computer.png"))
     ctx.close()
     br.close()

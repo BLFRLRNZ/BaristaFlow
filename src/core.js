@@ -1,5 +1,5 @@
 /* ---------- costanti ---------- */
-const COLS = ['fornitori', 'articoli', 'documenti', 'ricette', 'produzioni', 'movimenti', 'impostazioni', 'haccp'];   // haccp: un giorno del registro di autocontrollo
+const COLS = ['fornitori', 'articoli', 'documenti', 'ricette', 'produzioni', 'movimenti', 'impostazioni', 'haccp', 'incassi', 'spese'];   // haccp: un giorno del registro di autocontrollo; incassi e spese: la Prima nota
 const ALG = [['glutine', 'Glutine'], ['crostacei', 'Crostacei'], ['uova', 'Uova'], ['pesce', 'Pesce'], ['arachidi', 'Arachidi'], ['soia', 'Soia'], ['latte', 'Latte'], ['frutta_guscio', 'Frutta a guscio'], ['sedano', 'Sedano'], ['senape', 'Senape'], ['sesamo', 'Sesamo'], ['solfiti', 'Solfiti'], ['lupini', 'Lupini'], ['molluschi', 'Molluschi']];
 const ALGN = Object.fromEntries(ALG);
 const CAT = {materia: 'Materia prima', rivendita: 'Rivendita', imballaggio: 'Imballaggio'};
@@ -54,7 +54,12 @@ const IC = {
   link: svg('<path d="M10.2 13.8a4 4 0 0 0 5.66 0l3.3-3.3a4 4 0 0 0-5.66-5.66l-1.2 1.2"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-3.3 3.3a4 4 0 0 0 5.66 5.66l1.2-1.2"/>'),
   db: svg('<ellipse cx="12" cy="6" rx="7" ry="2.7"/><path d="M5 6v12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7V6M5 12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7"/>'),
   tema: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>'),
-  reg: svg('<path d="M9 5H7.2a1.7 1.7 0 0 0-1.7 1.7v12.6A1.7 1.7 0 0 0 7.2 21h9.6a1.7 1.7 0 0 0 1.7-1.7V6.7A1.7 1.7 0 0 0 16.8 5H15"/><rect x="9" y="3.2" width="6" height="3.6" rx="1"/><path d="m9 13.8 2.1 2.1 4-4.3"/>')
+  reg: svg('<path d="M9 5H7.2a1.7 1.7 0 0 0-1.7 1.7v12.6A1.7 1.7 0 0 0 7.2 21h9.6a1.7 1.7 0 0 0 1.7-1.7V6.7A1.7 1.7 0 0 0 16.8 5H15"/><rect x="9" y="3.2" width="6" height="3.6" rx="1"/><path d="m9 13.8 2.1 2.1 4-4.3"/>'),
+  euro: svg('<circle cx="12" cy="12" r="8.5"/><path d="M15.4 8.7a4.3 4.3 0 1 0 0 6.6M7.6 10.9h5.6M7.6 13.3h4.8"/>'),
+  bolt: svg('<path d="M13 3.5 5.5 13.2h5.6L10 20.5l8.5-10.2h-5.7z"/>'),
+  user: svg('<circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 20c.9-3.7 3.7-5.6 7.2-5.6s6.3 1.9 7.2 5.6"/>'),
+  wrench: svg('<path d="M14.6 4.2a4.6 4.6 0 0 0-5.3 6.1l-5.6 5.6a1.9 1.9 0 0 0 2.7 2.7l5.6-5.6a4.6 4.6 0 0 0 6.1-5.3l-2.8 2.8-2.6-.7-.7-2.6z"/>'),
+  card: svg('<rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 9.5h18M6.5 15h4"/>')
 };
 const LOGO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0"/><path d="M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="#d4b47c"/></svg>`;
 
@@ -114,7 +119,7 @@ const buyUnits = base => base === 'kg' ? ['kg', 'g'] : base === 'l' ? ['l', 'ml'
 
 /* ---------- stato ---------- */
 const S = {db: null, mode: 'loading', ro: false, roServizio: false, assets: null, downloads: null, user: null, got: new Set(), fresh: new Set(), slow: false, ver: 0, errShown: false, data: Object.fromEntries(COLS.map(c => [c, new Map()]))};
-const UI = {q: {banco: ''}, prodF: 'attivi', schCat: '', schArch: false, magSeg: 'acq', magCat: 'tutti', prezziP: '3m', todoAll: false, todoF: '', bancoCat: '', pag: {}};
+const UI = {q: {banco: ''}, prodF: 'attivi', schCat: '', schArch: false, magSeg: 'acq', magCat: 'tutti', prezziP: '3m', todoAll: false, todoF: '', bancoCat: '', pag: {}, pnF: '', pnMese: ''};
 const cfg = () => {
   const c = S.data.impostazioni.get('generale') || {};
   const g = Math.round(pnum(c.giorniAvviso)), iva = pnum(c.iva), sr = pnum(c.sogliaRincaro);

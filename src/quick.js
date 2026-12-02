@@ -9,7 +9,9 @@ function sheetQuick() {
       ${qa('new-prod', IC.chef, 'Produzione', 'Registra un lotto da una scheda tecnica', 'main')}
       ${ab.length ? `<div class="qrep"><h3>Produci di nuovo</h3><div class="list">${ab.map(rep).join('')}</div></div>` : ''}
       ${qa('new-doc', IC.receipt, 'Acquisto', 'Fattura, DDT o scontrino')}
+      ${qa('new-incasso', IC.euro, 'Incasso del giorno', pnLeggiOn() ? 'Foto della chiusura di cassa, o il totale' : 'Il totale della chiusura di cassa')}
       ${qa('scarico', IC.sell, 'Scarico', 'Vendita, scarto o uso interno')}
+      ${qa('new-spesa', IC.card, 'Spesa', 'Bollette, affitto, servizi: non la merce')}
       ${qa('new-ric', IC.doc, 'Scheda tecnica', 'Nuovo prodotto o semilavorato')}
       ${qa('new-art', IC.box, 'Articolo', 'Materia prima, rivendita, imballaggio')}
       ${qa('new-forn', IC.truck, 'Fornitore', 'Ragione sociale e contatti')}

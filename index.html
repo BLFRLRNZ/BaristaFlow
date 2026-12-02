@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="38724cfb8f8e">
+<meta name="barista-versione" content="c4ef57f95016">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -858,6 +858,48 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 .hc-mese b{font-size:18px;font-weight:650;letter-spacing:-.01em}
 .hc-acts{margin:0 0 16px}
 
+/* Prima nota: il mese, i quattro numeri, gli incassi giorno per giorno, i movimenti */
+@media(max-width:959px){.tabs a.cur-m{color:var(--ink);font-weight:650}.tabs a.cur-m .ic{background:var(--pritint);color:var(--pri)}}
+.pn-mese{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:420px;margin:0 0 14px}
+.pn-mese b{font-size:18px;font-weight:650;letter-spacing:-.01em}
+.stats.pn-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pn-stats .stat b{font-size:clamp(24px,3.1vw,31px)}
+@media(max-width:640px){.stats.pn-stats{grid-template-columns:1fr 1fr}.stats.pn-stats>:first-child{grid-column:auto}.pn-stats .stat{min-height:92px}.pn-stats .stat b{font-size:clamp(21px,6.4vw,27px)}}
+.q.pos{color:var(--good)}
+.pn-graf{margin:14px 0 6px;padding:14px 16px 10px;border-radius:18px;background:var(--surf);box-shadow:var(--sh1),var(--ring)}
+.pn-graf figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:13.5px;font-weight:550;color:var(--ink2);margin:0 0 10px}
+.pn-bars{display:flex;align-items:flex-end;gap:3px;height:96px}
+.pn-bar{flex:1 1 0;min-width:0;height:var(--h,0);border-radius:4px 4px 1px 1px;background:var(--s1,var(--pri))}
+.pn-bar.vuoto{height:6px;background:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--amb) 70%,transparent)}
+.pn-bar.chiuso{height:3px;background:var(--line)}
+.pn-bar.dopo{height:3px;background:color-mix(in srgb,var(--line) 50%,transparent)}
+.pn-assi{display:flex;justify-content:space-between;margin-top:5px;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.pn-manca{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 4px;color:var(--amb);font-size:14.5px;font-weight:550}
+.pn-manca>span:first-child{display:flex;align-items:center;gap:8px}
+.pn-manca svg.i{width:19px;height:19px}
+.pn-manca .dchip{min-width:40px;padding:0 10px;background:var(--ambbg);color:var(--amb)}
+.pn-filtri{margin-top:18px}
+@media(max-width:640px){.pn-wide,.row .mc.pn-wide{display:none}}
+@media(max-width:420px){.subnav .seg button{padding:0 10px}}
+.pn-g .grp-h b{font-size:15px;font-weight:650}
+.pn-g .grp-h .q{font-size:14.5px}
+.pn-nota{margin:18px 4px 0;max-width:70ch}
+.pn-rep{display:grid;grid-template-columns:minmax(0,1fr) 116px 44px;gap:8px;align-items:center;margin:0 0 8px}
+.pn-rep input{width:100%}
+.pn-rep-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:4px 0 16px}
+.pn-rep-acts .hint{margin:0}
+.pn-cassa:empty,#pn-netto:empty{display:none}
+.pn-cassa{margin:-6px 0 14px}
+.pn-altro{margin:0 0 16px}
+.pn-altro summary{cursor:pointer;font-weight:600;color:var(--ink2);min-height:40px;display:flex;align-items:center}
+.pn-altro[open] summary{margin-bottom:8px}
+.pn-leggi{margin:0 0 16px;padding:14px;border-radius:16px;background:var(--pritint);align-items:stretch}
+.pn-leggi .hint{margin:0}
+.pn-leggi .btn{justify-content:center}
+.pn-fe .btn.sm{display:flex;width:max-content;margin-top:10px}
+.pn-fe-link{margin:-4px 0 16px;font-size:14px}
+.pn-fe-link .hint{display:inline}
+
 /* la voce dell'assistente: le voci da scaricare, provare e scegliere */
 .nv-list{display:grid;gap:8px;margin-top:12px}
 .nv-gr{margin:10px 0 0;font-size:13px;font-weight:650;color:var(--ink2)}
@@ -898,6 +940,7 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
     <button type="button" class="fab w" data-act="quick" aria-label="Nuova registrazione"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <a href="#magazzino" data-tab="magazzino"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5 12 4l8.5 4.5v11h-17z"/><path d="M7.5 19.5v-7h9v7M7.5 16h9"/></svg></span><span>Magazzino</span></a>
     <a href="#acquisti" data-tab="acquisti"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span>Acquisti</span></a>
+    <a href="#primanota" data-tab="primanota" class="side-nav"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.4 8.7a4.3 4.3 0 1 0 0 6.6M7.6 10.9h5.6M7.6 13.3h4.8"/></svg></span><span>Prima nota</span></a>
     <a href="#haccp" data-tab="haccp" hidden><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7.2a1.7 1.7 0 0 0-1.7 1.7v12.6A1.7 1.7 0 0 0 7.2 21h9.6a1.7 1.7 0 0 0 1.7-1.7V6.7A1.7 1.7 0 0 0 16.8 5H15"/><rect x="9" y="3.2" width="6" height="3.6" rx="1"/><path d="m9 13.8 2.1 2.1 4-4.3"/></svg></span><span>HACCP</span></a>
     <a href="#impostazioni" data-tab="impostazioni" class="side-only"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span>Impostazioni</span></a>
   </nav>
@@ -909,7 +952,7 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 "use strict";
 {
 /* ---------- costanti ---------- */
-const COLS = ['fornitori', 'articoli', 'documenti', 'ricette', 'produzioni', 'movimenti', 'impostazioni', 'haccp'];   // haccp: un giorno del registro di autocontrollo
+const COLS = ['fornitori', 'articoli', 'documenti', 'ricette', 'produzioni', 'movimenti', 'impostazioni', 'haccp', 'incassi', 'spese'];   // haccp: un giorno del registro di autocontrollo; incassi e spese: la Prima nota
 const ALG = [['glutine', 'Glutine'], ['crostacei', 'Crostacei'], ['uova', 'Uova'], ['pesce', 'Pesce'], ['arachidi', 'Arachidi'], ['soia', 'Soia'], ['latte', 'Latte'], ['frutta_guscio', 'Frutta a guscio'], ['sedano', 'Sedano'], ['senape', 'Senape'], ['sesamo', 'Sesamo'], ['solfiti', 'Solfiti'], ['lupini', 'Lupini'], ['molluschi', 'Molluschi']];
 const ALGN = Object.fromEntries(ALG);
 const CAT = {materia: 'Materia prima', rivendita: 'Rivendita', imballaggio: 'Imballaggio'};
@@ -964,7 +1007,12 @@ const IC = {
   link: svg('<path d="M10.2 13.8a4 4 0 0 0 5.66 0l3.3-3.3a4 4 0 0 0-5.66-5.66l-1.2 1.2"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-3.3 3.3a4 4 0 0 0 5.66 5.66l1.2-1.2"/>'),
   db: svg('<ellipse cx="12" cy="6" rx="7" ry="2.7"/><path d="M5 6v12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7V6M5 12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7"/>'),
   tema: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>'),
-  reg: svg('<path d="M9 5H7.2a1.7 1.7 0 0 0-1.7 1.7v12.6A1.7 1.7 0 0 0 7.2 21h9.6a1.7 1.7 0 0 0 1.7-1.7V6.7A1.7 1.7 0 0 0 16.8 5H15"/><rect x="9" y="3.2" width="6" height="3.6" rx="1"/><path d="m9 13.8 2.1 2.1 4-4.3"/>')
+  reg: svg('<path d="M9 5H7.2a1.7 1.7 0 0 0-1.7 1.7v12.6A1.7 1.7 0 0 0 7.2 21h9.6a1.7 1.7 0 0 0 1.7-1.7V6.7A1.7 1.7 0 0 0 16.8 5H15"/><rect x="9" y="3.2" width="6" height="3.6" rx="1"/><path d="m9 13.8 2.1 2.1 4-4.3"/>'),
+  euro: svg('<circle cx="12" cy="12" r="8.5"/><path d="M15.4 8.7a4.3 4.3 0 1 0 0 6.6M7.6 10.9h5.6M7.6 13.3h4.8"/>'),
+  bolt: svg('<path d="M13 3.5 5.5 13.2h5.6L10 20.5l8.5-10.2h-5.7z"/>'),
+  user: svg('<circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 20c.9-3.7 3.7-5.6 7.2-5.6s6.3 1.9 7.2 5.6"/>'),
+  wrench: svg('<path d="M14.6 4.2a4.6 4.6 0 0 0-5.3 6.1l-5.6 5.6a1.9 1.9 0 0 0 2.7 2.7l5.6-5.6a4.6 4.6 0 0 0 6.1-5.3l-2.8 2.8-2.6-.7-.7-2.6z"/>'),
+  card: svg('<rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 9.5h18M6.5 15h4"/>')
 };
 const LOGO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0"/><path d="M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="#d4b47c"/></svg>`;
 
@@ -1024,7 +1072,7 @@ const buyUnits = base => base === 'kg' ? ['kg', 'g'] : base === 'l' ? ['l', 'ml'
 
 /* ---------- stato ---------- */
 const S = {db: null, mode: 'loading', ro: false, roServizio: false, assets: null, downloads: null, user: null, got: new Set(), fresh: new Set(), slow: false, ver: 0, errShown: false, data: Object.fromEntries(COLS.map(c => [c, new Map()]))};
-const UI = {q: {banco: ''}, prodF: 'attivi', schCat: '', schArch: false, magSeg: 'acq', magCat: 'tutti', prezziP: '3m', todoAll: false, todoF: '', bancoCat: '', pag: {}};
+const UI = {q: {banco: ''}, prodF: 'attivi', schCat: '', schArch: false, magSeg: 'acq', magCat: 'tutti', prezziP: '3m', todoAll: false, todoF: '', bancoCat: '', pag: {}, pnF: '', pnMese: ''};
 const cfg = () => {
   const c = S.data.impostazioni.get('generale') || {};
   const g = Math.round(pnum(c.giorniAvviso)), iva = pnum(c.iva), sr = pnum(c.sogliaRincaro);
@@ -1653,8 +1701,8 @@ let raf = 0;
 function bump() { S.ver++; schedule(); notifSoon(); }
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
 function paint() { servApplica(true); renderChrome(); renderMain(); refreshSheets(); cercaAggiorna(); }   // prima, se l'attivazione serve o non serve più
-const VIEWS = {oggi: vOggi, banco: vBanco, produzione: vProduzione, schede: vSchede, magazzino: vMagazzino, acquisti: vAcquisti, prezzi: vPrezzi, fornitori: vFornitori, impostazioni: vImpostazioni, haccp: vHaccp};
-const TITOLI = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: "Prezzi d'acquisto", fornitori: 'Fornitori', impostazioni: 'Impostazioni', haccp: 'Registro HACCP'};
+const VIEWS = {oggi: vOggi, banco: vBanco, produzione: vProduzione, schede: vSchede, magazzino: vMagazzino, acquisti: vAcquisti, prezzi: vPrezzi, fornitori: vFornitori, primanota: vPrimanota, impostazioni: vImpostazioni, haccp: vHaccp};
+const TITOLI = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: "Prezzi d'acquisto", fornitori: 'Fornitori', primanota: 'Prima nota', impostazioni: 'Impostazioni', haccp: 'Registro HACCP'};
 const TAB = {schede: 'produzione', prezzi: 'acquisti', fornitori: 'acquisti'};
 const route = () => { const h = location.hash.slice(1).split('/')[0]; return VIEWS[h] ? h : 'oggi'; };
 /* le sezioni delle Impostazioni: #impostazioni è l'indice, #impostazioni/servizio una sezione */
@@ -1667,6 +1715,7 @@ function renderChrome() {
   // il registro HACCP ha la sua sezione quando è attivo; spento, si apre da Impostazioni
   const r = route(), hc = hcOn(), tab = r === 'haccp' && !hc ? 'impostazioni' : TAB[r] || r;
   $$('#tabs a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('#tabs a[data-tab=acquisti]').classList.toggle('cur-m', r === 'primanota');   // sul telefono la Prima nota sta dentro Acquisti
   $('#tabs a[data-tab=banco]').hidden = !vendite();
   $('#tabs a[data-tab=haccp]').hidden = !hc; $('#tabs').classList.toggle('t5', hc);   // cinque sezioni: sul telefono il + si stacca dalla barra
   const cl = $('#cfgLink'); if (tab === 'impostazioni') cl.setAttribute('aria-current', 'page'); else cl.removeAttribute('aria-current');
@@ -1872,12 +1921,13 @@ function vOggi() {
   const more = !UI.todoAll && F !== 'scadenza' && later.length > 5 ? later.length - 4 : 0;
   const laterRows = (more ? later.slice(0, 4) : later).map(l => lotRow(l));
   if (more) laterRows.push(`<button type="button" class="row" data-act="todo-all">${av(IC.clock, 'amb')}<span class="m"><b>Altri ${more} in scadenza</b><span>Mostra tutto l’elenco</span></span></button>`);
-  const posta = postaRow();
+  const posta = postaRow(), pnIeri = pnOggiRiga();
   // le cose da fare per urgenza: prima quello che non si può vendere, poi le scadenze, gli ordini e i prezzi
   const groups = [
     {id: 'scaduti', f: 'scaduti', t: 'Da smaltire', tone: 'red', rows: exp.map(l => lotRow(l, smal(l))), act: exp.length > 1 && !S.ro ? '<button type="button" class="btn sm dan w" data-act="smaltisci-tutti">Smaltisci tutti</button>' : ''},
     {id: 'oggi', f: 'scadenza', t: 'Scade oggi', tone: 'amb', rows: dueToday.map(l => lotRow(l))},
     {id: 'posta', f: '', t: 'Fatture da importare', tone: 'amb', rows: posta ? [posta] : []},
+    {id: 'incasso', f: '', t: 'Prima nota', tone: 'amb', rows: pnIeri ? [pnIeri] : []},
     {id: 'prossimi', f: 'scadenza', t: w === 1 ? 'Scade domani' : `Scade nei prossimi ${w} giorni`, tone: 'amb', rows: laterRows, n: later.length},
     {id: 'scorta', f: 'scorta', t: 'Da ordinare', tone: 'amb', rows: under.map(underRow)},
     {id: 'rincari', f: 'rincari', t: 'Prezzi in aumento', tone: 'red', rows: rincari.map(x => `<button type="button" class="row" data-act="open-prezzi" data-id="${esc(x.a.id)}">${av(IC.trend, 'red')}<span class="m"><b>${esc(x.a.nome)}</b><span>Rincaro: pagato ${EUR(x.l.p)} ${perU(x.a.unita)} il ${fmtD(x.l.date)}, prima ${EUR(x.pv.p)}</span><span class="mc">${delta(x.ch)}</span></span></button>`)}
@@ -1991,7 +2041,7 @@ function magProd() {
 }
 
 /* ---------- Acquisti, fornitori ---------- */
-const acqNav = cur => navSeg(cur, [['acquisti', 'Documenti'], ['prezzi', 'Prezzi'], ['fornitori', 'Fornitori']]);
+const acqNav = cur => navSeg(cur, [['acquisti', 'Documenti'], ['prezzi', 'Prezzi'], ['fornitori', 'Fornitori'], ['primanota', 'Prima nota']]);
 const DOCAB = {fattura: 'FT', ddt: 'DDT', scontrino: 'SC', inventario: 'INV'};
 function docRow(d) {
   const n = (d.righe || []).length, att = (d.allegati || []).length;
@@ -3317,7 +3367,9 @@ function sheetQuick() {
       ${qa('new-prod', IC.chef, 'Produzione', 'Registra un lotto da una scheda tecnica', 'main')}
       ${ab.length ? `<div class="qrep"><h3>Produci di nuovo</h3><div class="list">${ab.map(rep).join('')}</div></div>` : ''}
       ${qa('new-doc', IC.receipt, 'Acquisto', 'Fattura, DDT o scontrino')}
+      ${qa('new-incasso', IC.euro, 'Incasso del giorno', pnLeggiOn() ? 'Foto della chiusura di cassa, o il totale' : 'Il totale della chiusura di cassa')}
       ${qa('scarico', IC.sell, 'Scarico', 'Vendita, scarto o uso interno')}
+      ${qa('new-spesa', IC.card, 'Spesa', 'Bollette, affitto, servizi: non la merce')}
       ${qa('new-ric', IC.doc, 'Scheda tecnica', 'Nuovo prodotto o semilavorato')}
       ${qa('new-art', IC.box, 'Articolo', 'Materia prima, rivendita, imballaggio')}
       ${qa('new-forn', IC.truck, 'Fornitore', 'Ragione sociale e contatti')}
@@ -3843,7 +3895,13 @@ function feParse(text, file) {
           lotto: (lot && (tx(lot, 'RiferimentoTesto') || tx(lot, 'RiferimentoNumero'))) || feLotto(descr),
           scadenza: (sca && (feData(tx(sca, 'RiferimentoData')) || feData(tx(sca, 'RiferimentoTesto')))) || feScadTxt(descr)};
       });
-    return {file, part: bi, sempl, forn, cliente, tipo: tx(G, 'TipoDocumento'), numero: tx(G, 'Numero'), data: tx(G, 'Data').slice(0, 10), totale: num(tx(G, 'ImportoTotaleDocumento')),
+    // il riepilogo IVA: imponibile e imposta esatti, per registrare come spesa una fattura che non è merce
+    const riep = sempl ? [] : kids(q(B, 'DatiBeniServizi'), 'DatiRiepilogo').map(R => ({aliquota: num(tx(R, 'AliquotaIVA')) || 0, imponibile: num(tx(R, 'ImponibileImporto')) || 0, imposta: num(tx(R, 'Imposta')) || 0}));
+    const lordo = sempl ? kids(B, 'DatiBeniServizi').reduce((s, L) => s + (num(tx(L, 'Importo')) || 0), 0) : 0;   // nella semplificata l'importo comprende l'IVA
+    const impS = sempl ? kids(B, 'DatiBeniServizi').reduce((s, L) => { const i = num(tx(L, 'Importo')) || 0, im = num(tx(L, 'DatiIVA/Imposta')), al = num(tx(L, 'DatiIVA/Aliquota')); return s + (im != null ? im : al ? i - i / (1 + al / 100) : 0); }, 0) : 0;
+    const cent = v => Math.round(v * 100) / 100;
+    const iva = riep.length ? {imponibile: cent(riep.reduce((s, r) => s + r.imponibile, 0)), imposta: cent(riep.reduce((s, r) => s + r.imposta, 0)), aliquote: riep} : sempl && lordo ? {imponibile: cent(lordo - impS), imposta: cent(impS)} : {};
+    return {file, part: bi, sempl, forn, cliente, tipo: tx(G, 'TipoDocumento'), numero: tx(G, 'Numero'), data: tx(G, 'Data').slice(0, 10), totale: num(tx(G, 'ImportoTotaleDocumento')), ...iva,
       ddt: kids(q(B, 'DatiGenerali'), 'DatiDDT').map(d => ({numero: tx(d, 'NumeroDDT'), data: tx(d, 'DataDDT').slice(0, 10)})), righe};
   });
   return {fatture};
@@ -4254,6 +4312,7 @@ function feCopri(ddts, items) {
 }
 function feStatus(e) {
   if (e.err) return {k: 'err', txt: e.err[0].toUpperCase() + e.err.slice(1)};
+  if (e.spesa) return {k: 'done', txt: 'Registrata come spesa'};
   if (e.done) return {k: 'done', txt: 'Importata'};
   if (e.scartata) return {k: 'skip', txt: 'Non importata'};
   const f = e.f;
@@ -4262,6 +4321,7 @@ function feStatus(e) {
   if (e.ai?.stato === 'attesa') return {k: 'check', txt: e.ai.pdf ? 'Claude rilegge il PDF…' : 'Claude la sta controllando…'};
   if (f.pdf && !f.righe.length) return feAiOn() ? {k: 'check', txt: 'Righe da rileggere con Claude: aprila'} : {k: 'err', txt: 'Righe non riconosciute nel PDF: registrala a mano'};
   if (!FE_TIPI.includes(f.tipo)) return {k: 'skip', txt: `Documento ${f.tipo || 'senza tipo'}: non si carica`};
+  if (pnSpesaDi(e.key)) return {k: 'dup', txt: 'Già registrata come spesa'};
   const fid = feFornOf(f);
   if (feDup(f, fid)) return {k: 'dup', txt: 'Già importata'};
   if (feIntestata(f) === false) return {k: 'check', txt: f.pdf ? 'Da controllare: non trovo la partita IVA del bar' : `Intestata a ${f.cliente?.nome || 'un altro'}, non al bar`};
@@ -4649,7 +4709,7 @@ function sheetFattura(e) {
     if (ai.stato === 'attesa') return `<p class="note fe-ai">${IC.chat}<span>${ai.pdf ? 'Claude rilegge il PDF…' : 'Claude controlla le righe nuove…'}</span></p>`;
     if (ai.stato === 'errore') return `<p class="note warn fe-ai">${IC.alert}<span>${esc(ai.errore)} Intanto puoi abbinare le righe a mano.</span></p>`;
     const n = st.righe.filter(x => x.ai).length, d = ai.documento || {};
-    return `${d.merce === false ? `<p class="note warn fe-ai">${IC.alert}<span>Per Claude questa non è una fattura di merce${d.nota ? ': ' + esc(String(d.nota).replace(/\.$/, '')) : ''}. Se non va in magazzino, ${e.posta ? 'tocca «Non importare»' : 'non importarla'}.</span></p>` : ''}${
+    return `${d.merce === false ? `<div class="note warn fe-ai pn-fe">${IC.alert}<span>Per Claude questa non è una fattura di merce${d.nota ? ': ' + esc(String(d.nota).replace(/\.$/, '')) : ''}. Se non va in magazzino, registrala come spesa nella Prima nota.${S.ro ? '' : `<button type="button" class="btn sm pri" data-act="pn-spesa-fe">${IC.card}Registra come spesa</button>`}</span></div>` : ''}${
       ai.tenute ? `<p class="note fe-ai">${IC.info}<span>Claude ha riletto il PDF, ma le righe lette dall’app tornano meglio: abbinale tu.</span></p>`
       : n ? `<p class="note fe-ai">${IC.chat}<span>${ai.riletto ? 'Righe rilette da Claude dal PDF. ' : ''}Claude ha proposto ${n === 1 ? 'una riga' : n + ' righe'}: controlla articoli e conversioni prima di importare.${st.righe.some(x => x.a === '__ai') ? ' Gli articoli nuovi si creano con «Importa fattura».' : ''}</span></p>` : ''}`;
   };
@@ -4671,6 +4731,7 @@ function sheetFattura(e) {
           ${ddts.length ? `<label class="chk"><input type="checkbox" data-k="solo" ${st.solo ? 'checked' : ''}>${man.length ? 'La merce dei DDT registrati è già in magazzino: completa i loro prezzi senza caricarla di nuovo' : 'La merce è già in magazzino con i DDT: completa i loro prezzi senza caricarla di nuovo'}</label>` : ''}
           ${st.solo && man.length ? `<label class="chk"><input type="checkbox" data-k="carica" ${st.carica ? 'checked' : ''}>Carica in magazzino con questa fattura la merce ${man.length === 1 ? 'del DDT che manca' : 'dei DDT che mancano'}</label>
             <p class="hint" style="margin:-4px 0 14px">${st.carica ? 'Entra solo quello che i DDT registrati non coprono: lo vedi riga per riga.' : 'Senza spunta quella merce finisce solo nello storico prezzi: va bene solo se l’hai già caricata in un altro modo.'}</p>` : ''}` : ''}
+        ${e.ai?.documento?.merce === false || S.ro ? '' : `<p class="pn-fe-link"><button type="button" class="lnk" data-act="pn-spesa-fe">Non è merce? Registrala come spesa</button><span class="hint"> Luce, telefono, affitto, servizi: vanno nella Prima nota, non in magazzino.</span></p>`}
         <h3>Righe della fattura</h3><p class="hint" style="margin:-4px 0 10px">Abbina ogni riga a un tuo articolo e controlla la conversione: per esempio «1 CT = 24 pezzi». L'app se lo ricorda per le prossime fatture di questo fornitore.</p>
         ${f.righe.map((r, i) => lineHTML(r, i, cv)).join('')}
         ${pdf ? `<p class="hint" id="fe-sum">${esc(sumTxt())}</p>
@@ -6747,6 +6808,7 @@ function servSalva(j) {   // null: il ponte non conosce più questo codice
       // l'assistente: c'è dal ponte versione 8, con il servizio attivo e un tetto di domande al mese
       assistente: j.assistente === true, assistenteTetto: +j.assistenteTetto || 0, assistenteRimaste: Number.isFinite(+j.assistenteRimaste) ? +j.assistenteRimaste : null,
       fatture: j.fatture === true,   // Claude sulle fatture: dal ponte versione 10, con il servizio attivo
+      chiusura: j.chiusura === true,   // la lettura della chiusura di cassa (Prima nota): dal ponte versione 13, con il servizio attivo
       versione: +j.versione || 0,
       // la chat Aiuto, per i bar senza l'assistente nel piano: dal ponte versione 11
       aiuto: j.aiuto === true, aiutoTetto: +j.aiutoTetto || 0, aiutoRimaste: Number.isFinite(+j.aiutoRimaste) ? +j.aiutoRimaste : null}));
@@ -6842,6 +6904,649 @@ function avvisoLetto(b) {
   bump();
 }
 
+/* ---------- file Excel (.xlsx) senza librerie ----------
+   Un .xlsx è uno zip di file XML (Office Open XML). Qui si scrive quello che serve per un foglio pulito: intestazione
+   in grassetto con i filtri e ferma in alto, larghezza delle colonne, date vere, importi in euro e righe dei totali con
+   le formule (SUBTOTALE: con un filtro sommano solo le righe che si vedono). Lo zip è senza compressione: i file sono
+   piccoli e così basta il CRC32. Le stringhe stanno nelle celle (inlineStr): niente tabella delle stringhe condivise.
+
+   xlsx([{nome, colonne: [{titolo, larghezza, tipo}], righe: [[...]], totali: {etichetta, colonne: [indici]}, dopo: tot => [[...]], filtri}])
+   dopo: le righe da aggiungere in fondo, date da una funzione che riceve la riga dei totali (contata da 0: in Excel è tot + 1).
+   filtri: false per un foglio senza i filtri dell'intestazione. Stampato, ogni foglio sta largo in una pagina e ripete l'intestazione.
+   tipo: 'testo' (di partenza), 'data' (AAAA-MM-GG), 'euro', 'numero', 'pct'. Una cella può essere anche {f: 'formula', v}
+   o {t: 'testo', s: 'b'} per il grassetto. Rende un Uint8Array. */
+const XL_STILE = {testo: 0, intesta: 1, data: 2, euro: 3, numero: 4, pct: 5, totEt: 6, totEuro: 7, totNum: 8, grassetto: 9, titolo: 10, nota: 11};
+const xlEsc = s => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const xlCol = n => { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+const xlRif = (c, r) => xlCol(c) + (r + 1);
+const xlSerie = iso => (Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5;   // giorni dal 30/12/1899, come conta Excel
+const xlNome = s => String(s || 'Foglio').replace(/[\[\]:*?/\\]/g, ' ').replace(/^'+|'+$/g, '').trim().slice(0, 31) || 'Foglio';
+
+function xlCella(v, tipo, c, r) {
+  const ref = xlRif(c, r);
+  if (v == null || v === '' || (typeof v === 'number' && !isFinite(v))) return '';
+  if (typeof v === 'object' && v.f) {   // formula, con il valore già calcolato (lo mostra anche chi non ricalcola)
+    const s = v.s != null ? v.s : XL_STILE[tipo] ?? 0;
+    return `<c r="${ref}" s="${s}"><f>${xlEsc(v.f)}</f>${v.v != null && isFinite(v.v) ? `<v>${+v.v}</v>` : ''}</c>`;
+  }
+  if (typeof v === 'object' && v.t != null) {   // testo con uno stile: {t, s: 'b' | 'titolo' | 'nota'}
+    const s = v.s === 'b' ? XL_STILE.grassetto : XL_STILE[v.s] ?? 0;
+    return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xlEsc(v.t)}</t></is></c>`;
+  }
+  if (tipo === 'data' && validIso(String(v))) return `<c r="${ref}" s="${XL_STILE.data}"><v>${xlSerie(String(v))}</v></c>`;
+  if (typeof v === 'number') return `<c r="${ref}" s="${XL_STILE[tipo] ?? XL_STILE.numero}"><v>${Math.round(v * 1e6) / 1e6}</v></c>`;
+  return `<c r="${ref}" s="0" t="inlineStr"><is><t xml:space="preserve">${xlEsc(v)}</t></is></c>`;
+}
+function xlFoglio(f) {
+  const cols = f.colonne, nc = cols.length, righe = f.righe || [], prima = 1, ultima = righe.length;   // dati dalla riga 2
+  const out = [`<row r="1">${cols.map((c, i) => `<c r="${xlRif(i, 0)}" s="${XL_STILE.intesta}" t="inlineStr"><is><t xml:space="preserve">${xlEsc(c.titolo)}</t></is></c>`).join('')}</row>`];
+  righe.forEach((rg, j) => { out.push(`<row r="${j + 2}">${rg.map((v, i) => xlCella(v, cols[i]?.tipo || 'testo', i, j + 1)).join('')}</row>`); });
+  let r = righe.length + 1;
+  if (f.totali && righe.length) {   // la riga dei totali, con SUBTOTALE: con un filtro somma solo quello che si vede
+    const somme = new Set(f.totali.colonne);
+    const celle = cols.map((c, i) => {
+      if (i === 0) return `<c r="${xlRif(i, r)}" s="${XL_STILE.totEt}" t="inlineStr"><is><t>${xlEsc(f.totali.etichetta || 'Totale')}</t></is></c>`;
+      if (!somme.has(i)) return `<c r="${xlRif(i, r)}" s="${XL_STILE.totEt}"/>`;
+      const v = righe.reduce((t, rg) => t + (typeof rg[i] === 'number' && isFinite(rg[i]) ? rg[i] : typeof rg[i] === 'object' && rg[i]?.v != null ? +rg[i].v : 0), 0);
+      return `<c r="${xlRif(i, r)}" s="${c.tipo === 'euro' ? XL_STILE.totEuro : XL_STILE.totNum}"><f>SUBTOTAL(9,${xlRif(i, prima)}:${xlRif(i, ultima)})</f><v>${Math.round(v * 100) / 100}</v></c>`;
+    });
+    out.push(`<row r="${r + 1}">${celle.join('')}</row>`);
+    f._tot = r; r++;
+  }
+  for (const rg of f.dopo?.(f._tot) || []) { r++; out.push(`<row r="${r}">${rg.map((v, i) => xlCella(v, cols[i]?.tipo || 'testo', i, r - 1)).join('')}</row>`); }
+  const fine = xlRif(nc - 1, Math.max(1, righe.length));
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`
+    + `<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${f.zoom ? ` zoomScale="${f.zoom}"` : ''}>${righe.length ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/>' : ''}</sheetView></sheetViews>`
+    + `<sheetFormatPr defaultRowHeight="15"/><cols>${cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.larghezza || 14}" customWidth="1"/>`).join('')}</cols>`
+    + `<sheetData>${out.join('')}</sheetData>${f.filtri !== false && righe.length ? `<autoFilter ref="A1:${fine}"/>` : ''}`
+    + `<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+}
+const XL_STILI = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
+  + '<numFmts count="4"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="#,##0.###"/><numFmt numFmtId="167" formatCode="0.0%"/></numFmts>'
+  + '<fonts count="4"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="14"/><name val="Calibri"/><family val="2"/></font><font><i/><sz val="10"/><color rgb="FF595959"/><name val="Calibri"/><family val="2"/></font></fonts>'
+  + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEEA"/><bgColor indexed="64"/></patternFill></fill></fills>'
+  + '<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FF8EA096"/></bottom><diagonal/></border><border><left/><right/><top style="thin"><color rgb="FF333333"/></top><bottom/><diagonal/></border></borders>'
+  + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+  + '<cellXfs count="12">'
+  + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'                                                         // 0 testo
+  + '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>'   // 1 intestazione
+  + '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"><alignment horizontal="left"/></xf>'        // 2 data
+  + '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'                                // 3 euro
+  + '<xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'                                // 4 numero
+  + '<xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'                                // 5 percentuale
+  + '<xf numFmtId="0" fontId="1" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1"/>'                          // 6 totale: etichetta
+  + '<xf numFmtId="164" fontId="1" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>'  // 7 totale: euro
+  + '<xf numFmtId="166" fontId="1" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>'  // 8 totale: numero
+  + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'                                          // 9 grassetto
+  + '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'                                          // 10 titolo
+  + '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment wrapText="0"/></xf>'               // 11 nota
+  + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+
+function xlsx(fogli, meta = {}) {
+  fogli = fogli.map((f, i) => ({...f, nome: xlNome(f.nome || `Foglio ${i + 1}`)}));
+  const nomi = new Set(); for (const f of fogli) { let n = f.nome, k = 2; while (nomi.has(n.toLowerCase())) n = xlNome(`${f.nome.slice(0, 27)} (${k++})`); f.nome = n; nomi.add(n.toLowerCase()); }
+  const quota = n => `'${n.replace(/'/g, "''")}'`;
+  const filtri = fogli.map((f, i) => (f.filtri !== false && (f.righe || []).length ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${xlEsc(quota(f.nome))}!$A$1:$${xlCol(f.colonne.length - 1)}$${(f.righe || []).length + 1}</definedName>` : '')
+    + `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">${xlEsc(quota(f.nome))}!$1:$1</definedName>`).join('');   // in stampa l'intestazione si ripete su ogni pagina
+  const adesso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${fogli.map((f, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>`],
+    ['docProps/core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xlEsc(meta.titolo || '')}</dc:title><dc:creator>Barista Flow</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${adesso}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${adesso}</dcterms:modified></cp:coreProperties>`],
+    ['docProps/app.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Barista Flow</Application></Properties>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${fogli.map((f, i) => `<sheet name="${xlEsc(f.nome)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${filtri ? `<definedNames>${filtri}</definedNames>` : ''}<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${fogli.map((f, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${fogli.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', XL_STILI],
+    ...fogli.map((f, i) => [`xl/worksheets/sheet${i + 1}.xml`, xlFoglio(f)])
+  ];
+  return zipStore(files.map(([nome, testo]) => [nome, new TextEncoder().encode(testo)]));
+}
+
+/* --- zip senza compressione (metodo 0): intestazioni locali, indice centrale e chiusura --- */
+let CRC_T = null;
+function crc32(b) {
+  if (!CRC_T) { CRC_T = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; } }
+  let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function zipStore(files, quando = new Date()) {
+  const dosT = (quando.getHours() << 11) | (quando.getMinutes() << 5) | (quando.getSeconds() >> 1), dosD = ((quando.getFullYear() - 1980) << 9) | ((quando.getMonth() + 1) << 5) | quando.getDate();
+  const parti = [], centrale = []; let off = 0;
+  for (const [nome, dati] of files) {
+    const n = new TextEncoder().encode(nome), crc = crc32(dati);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dosT, true); h.setUint16(12, dosD, true); h.setUint32(14, crc, true); h.setUint32(18, dati.length, true); h.setUint32(22, dati.length, true);
+    h.setUint16(26, n.length, true); h.setUint16(28, 0, true);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dosT, true); c.setUint16(14, dosD, true); c.setUint32(16, crc, true); c.setUint32(20, dati.length, true); c.setUint32(24, dati.length, true);
+    c.setUint16(28, n.length, true); c.setUint16(30, 0, true); c.setUint16(32, 0, true); c.setUint16(34, 0, true); c.setUint16(36, 0, true); c.setUint32(38, 0, true); c.setUint32(42, off, true);
+    parti.push(new Uint8Array(h.buffer), n, dati); centrale.push(new Uint8Array(c.buffer), n);
+    off += 30 + n.length + dati.length;
+  }
+  const lc = centrale.reduce((t, x) => t + x.length, 0), fine = new DataView(new ArrayBuffer(22));
+  fine.setUint32(0, 0x06054b50, true); fine.setUint16(8, files.length, true); fine.setUint16(10, files.length, true); fine.setUint32(12, lc, true); fine.setUint32(16, off, true);
+  const tutto = [...parti, ...centrale, new Uint8Array(fine.buffer)], out = new Uint8Array(tutto.reduce((t, x) => t + x.length, 0));
+  let i = 0; for (const x of tutto) { out.set(x, i); i += x.length; }
+  return out;
+}
+
+/* ---------- Prima nota: quanto entra, quanto esce e quanto resta ----------
+   Gli incassi (raccolta «incassi», un documento per giorno con la data come codice): il totale della chiusura di cassa,
+   IVA compresa, e quando ci sono contanti, elettronico, non riscosso, reparti e aliquote; oppure il giorno di chiusura.
+   Si scrivono a mano o si leggono con Claude dalla foto della chiusura (ponte dalla versione 13).
+   Le spese che non sono merce (raccolta «spese»): bollette, affitto, servizi… registrate da una fattura («Registra come
+   spesa» in Importa fatture) o scritte a mano, e le altre entrate (verso: 'entrata').
+   La merce sono gli acquisti già registrati: fatture, DDT e scontrini, senza quelli «solo storico prezzi»; i loro importi
+   sono già senza IVA. Tutto si confronta senza IVA: l'incasso si scorpora con le aliquote della chiusura o, se mancano,
+   con l'IVA sulle vendite delle Impostazioni. È un quadro per il titolare, non la contabilità: quella resta al commercialista. */
+const PN_CAT = [['utenze', 'Luce, gas e acqua'], ['telefono', 'Telefono e internet'], ['affitto', 'Affitto'], ['personale', 'Personale'], ['servizi', 'Servizi e consulenze'],
+  ['manutenzione', 'Manutenzione e riparazioni'], ['attrezzature', 'Attrezzature'], ['banca', 'Banca e POS'], ['tasse', 'Tasse e contributi'], ['altro', 'Altro']];
+const PN_CATN = Object.fromEntries(PN_CAT);
+const PN_PAG = [['contanti', 'Contanti'], ['carta', 'Carta o bancomat'], ['bonifico', 'Bonifico'], ['altro', 'Altro']];
+const PN_PAGN = Object.fromEntries(PN_PAG);
+const PN_IVA = [0, 4, 5, 10, 22];
+const PN_FONTE = {foto: 'Letto dalla foto della chiusura', mano: 'Scritto a mano', assistente: 'Registrato con l’assistente'};
+const PN_IC = {utenze: IC.bolt, telefono: IC.phone, affitto: IC.shop, personale: IC.user, servizi: IC.doc, manutenzione: IC.wrench, attrezzature: IC.box, banca: IC.card, tasse: IC.doc, altro: IC.receipt};
+const PN_MERCE = ['fattura', 'ddt', 'scontrino'];
+const PN = {letture: new WeakMap()};
+
+/* --- piccoli aiuti --- */
+const r2 = x => Math.round((+x || 0) * 100) / 100;
+const pnVuoto = v => String(v ?? '').trim() === '';
+const pnNum = v => { const n = pnum(String(v ?? '').replace(/€/g, '').replace(/\.(?=\d{3}(\D|$))/g, '')); return isFinite(n) ? n : NaN; };   // «1.358,50 €» → 1358.5
+const pnT = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const pnIn = x => x == null || x === '' || !isFinite(+x) ? '' : fmtIn(r2(+x));
+const pnMese = () => { const t = today().slice(0, 7), m = UI.pnMese; return /^\d{4}-\d{2}$/.test(m || '') && m <= t ? m : t; };
+const pnFine = mese => hcGiorni(mese).pop();
+const pnDi = mese => /^\d{4}-0[48]/.test(mese) ? 'Ad' : 'A';   // ad aprile, ad agosto
+const pnGiorno = iso => iso === today() ? 'oggi' : iso === addDays(today(), -1) ? 'ieri' : lc1(hcGiornoNome(iso));   // oggi, ieri, lunedì 30 novembre
+const pnDiGiorno = iso => iso === today() || iso === addDays(today(), -1) ? `di ${pnGiorno(iso)}` : `del ${fmtD(iso)}`;
+const pnSegno = (v, entrata) => `${entrata ? '+' : '−'}${EUR(Math.abs(v))}`;
+const pnTondo = v => !isFinite(v) ? '—' : Math.abs(v) >= 1000 ? new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0}).format(v) : EUR(v);
+const pnLeggiOn = () => claudeOn() && servCache()?.chiusura === true;   // la lettura della chiusura: dal ponte versione 13
+const pnSpTitolo = s => pnT(s.descrizione, 80) || s.fornitore?.nome || PN_CATN[s.categoria] || (s.verso === 'entrata' ? 'Entrata' : 'Spesa');
+
+/* --- quanto vale ogni cosa, senza IVA --- */
+function pnSenzaIva(x) {
+  if (!x || x.chiuso) return 0;
+  const al = (x.aliquote || []).filter(a => +a.imponibile > 0);
+  if (al.length) return r2(al.reduce((t, a) => t + +a.imponibile, 0));
+  return r2((+x.totale || 0) / (1 + cfg().iva / 100));
+}
+function pnSpNetto(s) {
+  if (s.imponibile != null && s.imponibile !== '' && isFinite(+s.imponibile)) return r2(+s.imponibile);
+  const a = +s.aliquota || 0, i = +s.importo || 0;
+  return r2(a > 0 ? i / (1 + a / 100) : i);
+}
+const pnSpIva = s => s.iva != null && s.iva !== '' && isFinite(+s.iva) ? r2(+s.iva) : r2((+s.importo || 0) - pnSpNetto(s));
+const pnMerce = d => PN_MERCE.includes(d.tipo) && !d.soloPrezzi && validIso(d.data);
+
+/* --- i movimenti di un periodo (dal più recente): incassi, merce, spese e altre entrate --- */
+function pnMovimenti(da, a) {
+  const out = [], dentro = d => validIso(d) && d >= da && d <= a;
+  for (const x of S.data.incassi.values()) if (dentro(x.data) && !x.chiuso) out.push({k: 'inc', id: x.id, data: x.data, x, entrata: true, netto: pnSenzaIva(x), lordo: r2(x.totale), ord: 0, t: x.creato || 0});
+  for (const d of S.data.documenti.values()) if (pnMerce(d) && dentro(d.data))
+    out.push({k: 'doc', id: d.id, data: d.data, d, entrata: false, netto: r2(docTot(d)), daPrezzare: (d.righe || []).some(r => r.importo == null || r.importo === ''), ord: 1, t: d.creato || 0});
+  for (const s of S.data.spese.values()) if (dentro(s.data)) out.push({k: 'sp', id: s.id, data: s.data, s, entrata: s.verso === 'entrata', netto: pnSpNetto(s), lordo: r2(s.importo), iva: pnSpIva(s), ord: 2, t: s.creato || 0});
+  return out.sort((p, q) => q.data.localeCompare(p.data) || p.ord - q.ord || q.t - p.t);
+}
+function pnConti(movs) {
+  const c = {incLordo: 0, incNetto: 0, giorni: 0, contanti: 0, elettronico: 0, merce: 0, spese: 0, entrate: 0, voci: {}, reparti: {}, daPrezzare: 0};
+  for (const m of movs) {
+    if (m.k === 'inc') {
+      c.incLordo += m.lordo; c.incNetto += m.netto; c.giorni++; c.contanti += +m.x.contanti || 0; c.elettronico += +m.x.elettronico || 0;
+      for (const r of m.x.reparti || []) c.reparti[r.nome] = (c.reparti[r.nome] || 0) + (+r.importo || 0);
+    } else if (m.k === 'doc') { c.merce += m.netto; if (m.daPrezzare) c.daPrezzare++; }
+    else if (m.entrata) c.entrate += m.netto;
+    else { c.spese += m.netto; const v = PN_CATN[m.s.categoria] ? m.s.categoria : 'altro'; c.voci[v] = (c.voci[v] || 0) + m.netto; }
+  }
+  for (const k of ['incLordo', 'incNetto', 'contanti', 'elettronico', 'merce', 'spese', 'entrate']) c[k] = r2(c[k]);
+  c.resta = r2(c.incNetto + c.entrate - c.merce - c.spese);
+  return c;
+}
+/* i giorni senza incasso: dal primo incasso registrato a ieri, tolti i giorni di chiusura (anche quelli del registro HACCP) */
+const pnInizio = () => { let m = ''; for (const x of S.data.incassi.values()) if (validIso(x.data) && (!m || x.data < m)) m = x.data; return m; };
+const pnChiuso = d => !!S.data.incassi.get(d)?.chiuso || !!hcRec(d)?.chiuso;
+function pnMancanti(da, a) {
+  const ini = pnInizio(), ieri = addDays(today(), -1), out = [];
+  if (!ini) return out;
+  for (let d = da < ini ? ini : da; d <= a && d <= ieri; d = addDays(d, 1)) if (!S.data.incassi.has(d) && !pnChiuso(d)) out.push(d);
+  return out;
+}
+/* il primo mese con qualcosa da mostrare: per non andare indietro nel vuoto */
+function pnPrimoMese() {
+  let m = today().slice(0, 7);
+  for (const x of S.data.incassi.values()) if (validIso(x.data) && x.data.slice(0, 7) < m) m = x.data.slice(0, 7);
+  for (const s of S.data.spese.values()) if (validIso(s.data) && s.data.slice(0, 7) < m) m = s.data.slice(0, 7);
+  for (const d of S.data.documenti.values()) if (pnMerce(d) && d.data.slice(0, 7) < m) m = d.data.slice(0, 7);
+  return m;
+}
+/* i reparti dell'ultimo incasso che li aveva (negli ultimi due mesi): il modulo li propone già scritti */
+function pnRepartiNoti() {
+  const lim = addDays(today(), -60);
+  const xs = [...S.data.incassi.values()].filter(x => validIso(x.data) && x.data >= lim && (x.reparti || []).length).sort((a, b) => b.data.localeCompare(a.data));
+  return xs.length ? xs[0].reparti.map(r => r.nome).filter(Boolean).slice(0, 12) : [];
+}
+
+const pnGiornoProposto = () => { const t = today(), ieri = addDays(t, -1); return new Date().getHours() < 13 && !S.data.incassi.has(ieri) && !pnChiuso(ieri) && S.data.incassi.size ? ieri : t; };
+/* --- in «Oggi»: l'incasso di ieri, quando la Prima nota si usa (un incasso nell'ultimo mese) e ieri manca --- */
+function pnOggiRiga() {
+  if (S.ro) return '';
+  const t = today(), ieri = addDays(t, -1), ini = pnInizio();
+  if (!ini || ini > ieri || S.data.incassi.has(ieri) || pnChiuso(ieri)) return '';
+  if (![...S.data.incassi.values()].some(x => x.data >= addDays(t, -30))) return '';
+  return `<div class="row has-act" id="pn-ieri"><button type="button" class="row-main" data-act="new-incasso" data-d="${ieri}">${av(IC.euro, 'amb')}<span class="m"><b>Incasso di ieri</b><span>${pnLeggiOn() ? 'Fotografa la chiusura di cassa o scrivi il totale' : 'Scrivi il totale della chiusura di cassa'}</span></span></button><button type="button" class="btn sm w" data-act="new-incasso" data-d="${ieri}">Registra</button></div>`;
+}
+
+/* ---------- la pagina ---------- */
+function pnRiga(m) {
+  // sul telefono le righe restano corte: i dettagli (contanti, reparti, numero della fattura) si vedono aprendole e sullo schermo largo
+  const largo = s => s ? `<span class="pn-wide">${s}</span>` : '';
+  if (m.k === 'inc') {
+    const x = m.x, cassa = [x.contanti != null ? `contanti ${EUR(+x.contanti)}` : '', x.elettronico != null ? `elettronico ${EUR(+x.elettronico)}` : '', +x.nonRiscosso ? `non riscosso ${EUR(+x.nonRiscosso)}` : ''].filter(Boolean);
+    const reps = (x.reparti || []).slice(0, 6).map(r => `<span class="chip">${esc(r.nome)} ${EUR(+r.importo)}</span>`).join('');
+    return rigaAz('inc', x.id, 'open-incasso', `${av(IC.euro, 'good')}<span class="m"><b>Incasso${largo(' del giorno')}</b><span>${esc(EUR(m.lordo))} con IVA${largo(esc(cassa.map(s => ' · ' + s).join('')))}</span>${reps ? `<span class="mc pn-wide">${reps}</span>` : ''}</span>
+      <span class="s"><span class="q pos">${pnSegno(m.netto, true)}</span></span>`, `Incasso ${pnDiGiorno(x.data)}`);
+  }
+  if (m.k === 'doc') {
+    const d = m.d;
+    return rigaAz('doc', d.id, 'open-doc', `${av(DOCAB[d.tipo] || 'DOC', m.daPrezzare ? 'amb' : '')}<span class="m"><b>${esc(fornName(d.fornitoreId) || 'Fornitore non indicato')}</b><span>Merce · ${esc(lc1(TIPI[d.tipo] || 'documento'))}${d.numero ? ' n. ' + esc(d.numero) : ''}</span>${m.daPrezzare ? '<span class="mc"><span class="chip amb">Prezzi da inserire</span></span>' : ''}</span>
+      <span class="s"><span class="q">${pnSegno(m.netto)}</span></span>`, docName(d));
+  }
+  const s = m.s, cat = PN_CATN[s.categoria] ? s.categoria : 'altro', tit = pnSpTitolo(s);
+  const altro = [s.fornitore?.nome && norm(s.fornitore.nome) !== norm(tit) ? s.fornitore.nome : '', s.numero ? `fattura n. ${s.numero}` : '', PN_PAGN[s.pagamento] ? PN_PAGN[s.pagamento].toLowerCase() : ''].filter(Boolean);
+  return rigaAz('sp', s.id, 'open-spesa', `${av(m.entrata ? IC.euro : PN_IC[cat], m.entrata ? 'good' : '')}<span class="m"><b>${esc(tit)}</b><span>${esc(m.entrata ? 'Altra entrata' : PN_CATN[cat])}${largo(esc(altro.map(x => ' · ' + x).join('')))}</span></span>
+    <span class="s"><span class="q${m.entrata ? ' pos' : ''}">${pnSegno(m.netto, m.entrata)}</span>${Math.abs(m.lordo - m.netto) > .004 ? `<small class="muted">${EUR(m.lordo)} con IVA</small>` : ''}</span>`, tit);
+}
+/* gli incassi giorno per giorno, a barre (con IVA): i giorni chiusi segnati, quelli che mancano vuoti */
+function pnGrafico(mese) {
+  const t = today(), ini = pnInizio(), giorni = hcGiorni(mese), xs = giorni.map(d => ({d, x: S.data.incassi.get(d)}));
+  const max = Math.max(0, ...xs.map(({x}) => x && !x.chiuso ? +x.totale || 0 : 0));
+  if (!(max > 0)) return '';
+  const alto = xs.filter(({x}) => x && !x.chiuso).sort((p, q) => +q.x.totale - +p.x.totale)[0];
+  const bars = xs.map(({d, x}) => {
+    const n = +d.slice(8, 10), prima = !x && d < ini, tit = x?.chiuso ? `${n}: chiuso` : x ? `${n}: ${EUR(+x.totale)}` : d >= t || prima ? '' : pnChiuso(d) ? `${n}: chiuso` : `${n}: incasso non registrato`;
+    if (x && !x.chiuso) return `<span class="pn-bar" style="--h:${Math.max(3, Math.round(+x.totale / max * 100))}%" title="${esc(tit)}"></span>`;
+    return `<span class="pn-bar ${x?.chiuso || (!x && pnChiuso(d)) ? 'chiuso' : d >= t || prima ? 'dopo' : 'vuoto'}"${tit ? ` title="${esc(tit)}"` : ''}></span>`;
+  }).join('');
+  const nn = giorni.length;
+  return `<figure class="pn-graf" aria-label="${esc(`Incassi giorno per giorno, con IVA: il più alto ${EUR(+alto.x.totale)} il ${+alto.d.slice(8, 10)}`)}"><figcaption><span>Incassi giorno per giorno, con IVA</span><span>il più alto ${esc(pnTondo(+alto.x.totale))} il ${+alto.d.slice(8, 10)}</span></figcaption>
+    <div class="pn-bars" aria-hidden="true">${bars}</div><div class="pn-assi" aria-hidden="true"><span>1</span><span>${Math.round(nn / 2)}</span><span>${nn}</span></div></figure>`;
+}
+function vPrimanota() {
+  const t = today(), mese = pnMese(), da = mese + '-01', a = pnFine(mese), nome = hcMeseNome(mese), corrente = mese === t.slice(0, 7);
+  const movs = pnMovimenti(da, a), c = pnConti(movs), F = ['inc', 'doc', 'sp'].includes(UI.pnF) ? UI.pnF : '';
+  const head = `<section id="v-primanota"><div class="ph"><div><h1>Prima nota</h1><p>Gli incassi di ogni giorno e le spese: quanto entra, quanto esce e quanto resta. Importi senza IVA.</p></div>
+    <div class="acts w"><button type="button" class="btn pri" data-act="new-incasso">${IC.euro}Incasso del giorno</button><button type="button" class="btn" data-act="new-spesa">${IC.plus}Spesa</button><button type="button" class="btn dl" data-act="pn-excel">${IC.down}Esporta in Excel</button></div></div>
+    <div class="subnav">${acqNav('primanota')}</div>
+    <div class="pn-mese"><button type="button" class="btn icon" data-act="pn-mese" data-d="-1" aria-label="Mese prima" ${mese <= pnPrimoMese() ? 'disabled' : ''}>${IC.left}</button><b>${esc(cap(nome))}</b><button type="button" class="btn icon" data-act="pn-mese" data-d="1" aria-label="Mese dopo" ${corrente ? 'disabled' : ''}>${IC.right}</button></div>`;
+  if (!movs.length) {
+    const vuoto = corrente && !S.data.incassi.size && !S.data.spese.size
+      ? `Ogni sera registra l’incasso del giorno: ${pnLeggiOn() ? 'fotografa la chiusura di cassa o scrivi il totale' : 'il totale della chiusura di cassa'}. Le fatture della merce ci sono già dagli acquisti; bollette, affitto e servizi si aggiungono come spese.`
+      : `Nessun movimento ${pnDi(mese).toLowerCase()} ${nome}.`;
+    return head + empty(vuoto, IC.euro) + '</section>';
+  }
+  const fuori = r2(c.merce + c.spese), dentro = r2(c.incNetto + c.entrate);
+  const finding = `${corrente ? 'Finora ' + pnDi(mese).toLowerCase() : pnDi(mese)} ${hcMeseNome(mese).split(' ')[0]} sono entrati ${pnTondo(dentro)} e ne sono usciti ${pnTondo(fuori)}: ${c.resta >= 0 ? 'restano' : 'mancano'} ${pnTondo(Math.abs(c.resta))}.`;
+  const manca = pnMancanti(da, a);
+  const mancaHTML = manca.length ? `<div class="pn-manca"><span>${IC.alert}${manca.length === 1 ? 'Un giorno senza incasso:' : `${manca.length} giorni senza incasso:`}</span><span class="dchips">${manca.slice(0, 12).map(d => `<button type="button" class="dchip" data-act="new-incasso" data-d="${d}" aria-label="Registra l’incasso del ${fmtD(d)}">${+d.slice(8, 10)}</button>`).join('')}${manca.length > 12 ? `<span class="muted">e altri ${manca.length - 12}</span>` : ''}</span></div>` : '';
+  const vis = F ? movs.filter(m => m.k === F) : movs, gruppi = new Map();
+  for (const m of vis) { if (!gruppi.has(m.data)) gruppi.set(m.data, []); gruppi.get(m.data).push(m); }
+  const lista = [...gruppi].map(([d, ms]) => {
+    const saldo = r2(ms.reduce((s, m) => s + (m.entrata ? m.netto : -m.netto), 0));
+    return `<div class="grp pn-g"><div class="grp-h"><b>${esc(hcGiornoNome(d))}</b><span class="q${saldo >= 0 ? ' pos' : ''}">${pnSegno(saldo, saldo >= 0)}</span></div><div class="list">${ms.map(pnRiga).join('')}</div></div>`;
+  }).join('');
+  const VUOTI = {inc: 'Nessun incasso registrato questo mese.', doc: 'Nessun acquisto di merce questo mese.', sp: 'Nessuna spesa questo mese.'};
+  return head + `<p class="finding">${esc(finding)}</p>
+    <div class="stats pn-stats">
+      <div class="stat"><b>${esc(pnTondo(c.incNetto))}</b><span>Incassi${c.giorni ? ` in ${c.giorni === 1 ? '1 giorno' : c.giorni + ' giorni'}` : ''} · ${esc(pnTondo(c.incLordo))} con IVA</span></div>
+      <div class="stat"><b>${esc(pnTondo(c.merce))}</b><span>Merce${c.daPrezzare ? ` · ${c.daPrezzare === 1 ? '1 documento' : c.daPrezzare + ' documenti'} senza prezzi` : ''}</span></div>
+      <div class="stat"><b>${esc(pnTondo(c.spese))}</b><span>Spese generali${c.entrate ? ` · altre entrate ${esc(pnTondo(c.entrate))}` : ''}</span></div>
+      <div class="stat ${c.resta >= 0 ? 'down' : 'up'}"><b>${c.resta < 0 ? '−' : ''}${esc(pnTondo(Math.abs(c.resta)))}</b><span>${c.resta >= 0 ? 'Resta' : 'Manca'}</span></div>
+    </div>
+    ${pnGrafico(mese)}${mancaHTML}
+    <div class="bar pn-filtri">${seg('pnF', [['', 'Tutto'], ['inc', 'Incassi'], ['doc', 'Merce'], ['sp', 'Spese']])}</div>
+    ${lista || empty(VUOTI[F], IC.euro)}
+    <p class="hint pn-nota">La merce sono gli acquisti (fatture, DDT e scontrini) con gli importi senza IVA. Gli incassi si scorporano con le aliquote della chiusura o, se non ci sono, con l’IVA sulle vendite (${esc(num(cfg().iva))}%, in Impostazioni → Il tuo bar). È un quadro per te: la contabilità resta al commercialista.</p></section>`;
+}
+
+/* ---------- l'incasso del giorno ---------- */
+function formIncasso(iso, pre) {
+  const t = today();
+  iso = validIso(iso) ? iso : '';
+  const ex = iso ? S.data.incassi.get(iso) : null;
+  const st = ex
+    ? {data: ex.data, chiuso: !!ex.chiuso, totale: pnIn(ex.totale), contanti: pnIn(ex.contanti), elettronico: pnIn(ex.elettronico), nonRiscosso: pnIn(ex.nonRiscosso),
+      reparti: (ex.reparti || []).map(r => ({nome: r.nome || '', importo: pnIn(r.importo)})), aliquote: clone(ex.aliquote || []), documenti: ex.documenti || '', note: ex.note || '', fonte: ex.fonte || 'mano'}
+    : {data: iso || pnGiornoProposto(), chiuso: false, totale: '', contanti: '', elettronico: '', nonRiscosso: '', reparti: pnRepartiNoti().map(nome => ({nome, importo: ''})), aliquote: [], documenti: '', note: '', fonte: 'mano'};
+  if (pre) Object.assign(st, pre);
+  const cifre = () => {   // per i suggerimenti mentre si scrive
+    const tot = pnNum(st.totale), ct = pnVuoto(st.contanti) ? null : pnNum(st.contanti), el = pnVuoto(st.elettronico) ? null : pnNum(st.elettronico), nr = pnVuoto(st.nonRiscosso) ? 0 : pnNum(st.nonRiscosso);
+    return {tot, ct, el, nr};
+  };
+  const nettoTxt = () => {
+    const {tot} = cifre(); if (!(tot > 0)) return '';
+    const n = pnSenzaIva({totale: tot, aliquote: st.aliquote});
+    return st.aliquote.some(a => +a.imponibile > 0) ? `Senza IVA ${EUR(n)}, con le aliquote della chiusura.` : `Senza IVA ${EUR(n)}, scorporando l’IVA del ${num(cfg().iva)}% sulle vendite.`;
+  };
+  const cassaTxt = () => {   // il resto, quando c'è solo una delle due voci
+    const {tot, ct, el, nr} = cifre(); if (!(tot > 0)) return '';
+    if (ct != null && el == null && ct >= 0 && ct <= tot) return `Il resto, ${EUR(r2(tot - ct - (nr || 0)))}, si segna come elettronico.`;
+    if (el != null && ct == null && el >= 0 && el <= tot) return `Il resto, ${EUR(r2(tot - el - (nr || 0)))}, si segna come contanti.`;
+    if (ct != null && el != null && Math.abs(r2(ct + el + (nr || 0)) - tot) > .01) return `Contanti ed elettronico fanno ${EUR(r2(ct + el + (nr || 0)))}: il totale è ${EUR(tot)}.`;
+    return '';
+  };
+  const repTxt = () => {
+    const xs = st.reparti.filter(r => !pnVuoto(r.importo)).map(r => pnNum(r.importo)).filter(v => v >= 0);
+    if (!xs.length) return '';
+    const s = r2(xs.reduce((a, b) => a + b, 0)), {tot} = cifre();
+    return !(tot > 0) ? `I reparti fanno ${EUR(s)}.` : Math.abs(s - tot) <= .01 ? `I reparti fanno ${EUR(s)}: tornano con il totale.` : `I reparti fanno ${EUR(s)}, il totale è ${EUR(tot)}.`;
+  };
+  const aggiorna = oo => { for (const [id, f] of [['pn-netto', nettoTxt], ['pn-cassa', cassaTxt], ['pn-rep-som', repTxt]]) { const el = $('#' + id, oo.el); if (el) el.textContent = f(); } };
+  const altroTxt = () => { const x = S.data.incassi.get(st.data); return x && (!ex || ex.data !== st.data) ? `C’è già l’incasso ${pnDiGiorno(st.data)}${x.chiuso ? ', segnato come giorno di chiusura' : ` (${EUR(+x.totale)})`}: salvando lo sostituisci.` : ''; };
+  const o = {form: true, st, ex, isIncasso: true,
+    title: () => ex ? `Incasso ${pnDiGiorno(st.data)}` : 'Incasso del giorno',
+    body: () => `${st.chiuso ? '' : pnLeggiBlocco(o)}
+      ${dateFld('data', 'Giorno', st.data)}
+      <p class="note warn" id="pn-altro" ${altroTxt() ? '' : 'hidden'}>${IC.alert}<span>${esc(altroTxt())}</span></p>
+      <label class="chk"><input type="checkbox" data-k="chiuso" ${st.chiuso ? 'checked' : ''}>Quel giorno il bar era chiuso</label>
+      ${st.chiuso ? '' : `<label class="fld"><span>Totale della giornata, IVA compresa</span><input type="text" inputmode="decimal" data-k="totale" id="pn-totale" value="${esc(st.totale)}" placeholder="Es. 1358,50" autocomplete="off"><small class="hint" id="pn-netto">${esc(nettoTxt()) || 'Il totale della chiusura di cassa.'}</small></label>
+      <div class="g2"><label class="fld"><span>Contanti</span><input type="text" inputmode="decimal" data-k="contanti" value="${esc(st.contanti)}" placeholder="Facoltativo" autocomplete="off"></label>
+      <label class="fld"><span>Elettronico</span><input type="text" inputmode="decimal" data-k="elettronico" value="${esc(st.elettronico)}" placeholder="Carte e POS" autocomplete="off"></label></div>
+      <p class="hint pn-cassa" id="pn-cassa">${esc(cassaTxt())}</p>
+      <h3>Reparti <small class="muted">facoltativi</small></h3>
+      ${st.reparti.map((r, i) => `<div class="pn-rep"><input type="text" data-k="reparti.${i}.nome" value="${esc(r.nome)}" placeholder="Reparto" aria-label="Reparto" autocomplete="off"><input type="text" inputmode="decimal" data-k="reparti.${i}.importo" value="${esc(r.importo)}" placeholder="0,00" aria-label="Incasso di ${esc(r.nome || 'questo reparto')}" autocomplete="off"><button type="button" class="btn icon" data-act="pn-rep-via" data-i="${i}" aria-label="Togli il reparto ${esc(r.nome)}">${IC.x}</button></div>`).join('')}
+      <p class="pn-rep-acts"><button type="button" class="btn sm" data-act="pn-rep-add">${IC.plus}Aggiungi reparto</button><span class="hint" id="pn-rep-som">${esc(repTxt())}</span></p>
+      <details class="pn-altro"${!pnVuoto(st.nonRiscosso) || st.aliquote.length ? ' open' : ''}><summary>Altri dettagli della chiusura</summary>
+        <label class="fld"><span>Non riscosso</span><input type="text" inputmode="decimal" data-k="nonRiscosso" value="${esc(st.nonRiscosso)}" placeholder="Per esempio buoni pasto" autocomplete="off"></label>
+        ${st.aliquote.length ? `<p class="hint">IVA dalla chiusura: ${esc(st.aliquote.map(a => `${num(+a.aliquota)}% su ${EUR(+a.imponibile)} (imposta ${EUR(+a.imposta)})`).join('; '))}. <button type="button" class="lnk" data-act="pn-aliquote-via">Togli</button></p>` : ''}
+      </details>`}
+      <label class="fld"><span>Note</span><textarea data-k="note" rows="2" placeholder="Facoltative">${esc(st.note)}</textarea></label>
+      <p class="err" id="ferr" role="alert"></p>`,
+    foot: () => foot(st.chiuso ? 'Segna il giorno di chiusura' : ex ? 'Salva incasso' : 'Registra incasso'),
+    onField: (k, oo) => {
+      if (k === 'chiuso') { paintSheet(oo); return; }
+      if (k === 'data') { const p = $('#pn-altro', oo.el); if (p) { p.hidden = !altroTxt(); p.lastElementChild.textContent = altroTxt(); } $('.sh-head h2', oo.el).textContent = oo.title(); return; }
+      aggiorna(oo);
+    },
+    onSave: async oo => {
+      if (!guard()) return;
+      const d = st.data;
+      if (!validIso(d)) return ferr(oo, 'Scegli il giorno.');
+      if (d > t) return ferr(oo, 'L’incasso si registra per oggi o per un giorno passato.');
+      let doc;
+      if (st.chiuso) doc = {data: d, chiuso: true, note: String(st.note || '').trim().slice(0, 300), t: Date.now(), creato: ex?.creato || Date.now()};
+      else {
+        let {tot, ct, el, nr} = cifre();
+        if (!(tot > 0)) return ferr(oo, 'Scrivi il totale della giornata.');
+        if (tot > 1e6) return ferr(oo, 'Il totale sembra troppo alto: controllalo.');
+        for (const [v, n] of [[ct, 'Contanti'], [el, 'Elettronico'], [nr, 'Non riscosso']]) if (v != null && !(v >= 0)) return ferr(oo, `${n}: scrivi un importo valido.`);
+        if ((ct || 0) + (el || 0) + (nr || 0) > tot + .01) return ferr(oo, 'Contanti, elettronico e non riscosso superano il totale: controlla.');
+        if (ct != null && el == null) el = r2(tot - ct - (nr || 0)); else if (el != null && ct == null) ct = r2(tot - el - (nr || 0));   // il resto
+        const reps = st.reparti.filter(r => !pnVuoto(r.nome) || !pnVuoto(r.importo)).map(r => ({nome: pnT(r.nome, 40), importo: pnNum(r.importo)}));
+        if (reps.some(r => !r.nome)) return ferr(oo, 'Ogni reparto ha bisogno del suo nome.');
+        const vuoti = reps.filter(r => pnVuoto(r.importo) || isNaN(r.importo));
+        if (vuoti.length === reps.length) reps.length = 0;   // solo i nomi proposti, senza importi: niente reparti
+        else if (vuoti.length) return ferr(oo, `Scrivi l’incasso di ${vuoti.map(r => r.nome).join(', ')}, o togli ${vuoti.length === 1 ? 'il reparto' : 'quei reparti'}.`);
+        if (reps.some(r => !(r.importo >= 0))) return ferr(oo, 'Gli importi dei reparti non possono essere negativi.');
+        const sr = r2(reps.reduce((s, r) => s + r.importo, 0));
+        if (reps.length && Math.abs(sr - tot) > .01 && !(await ask(`I reparti fanno ${EUR(sr)}, il totale è ${EUR(tot)}. Salvo lo stesso?`, 'Salva lo stesso'))) return;
+        doc = {data: d, totale: r2(tot), ...(ct != null ? {contanti: r2(ct)} : {}), ...(el != null ? {elettronico: r2(el)} : {}), ...(nr ? {nonRiscosso: r2(nr)} : {}),
+          ...(reps.length ? {reparti: reps.map(r => ({nome: r.nome, importo: r2(r.importo)}))} : {}), ...(st.aliquote.length ? {aliquote: st.aliquote} : {}),
+          ...(+st.documenti > 0 ? {documenti: Math.round(+st.documenti)} : {}), note: String(st.note || '').trim().slice(0, 300), fonte: PN_FONTE[st.fonte] ? st.fonte : 'mano', t: Date.now(), creato: ex?.creato || Date.now()};
+      }
+      const altro = S.data.incassi.get(d);
+      if (altro && (!ex || ex.data !== d) && !(await ask(`C’è già l’incasso ${pnDiGiorno(d)}${altro.chiuso ? ', segnato come giorno di chiusura' : ` (${EUR(+altro.totale)})`}. Lo sostituisco?`, 'Sostituisci'))) return;
+      if (route() === 'primanota') UI.pnMese = d.slice(0, 7);   // la pagina va sul mese dell'incasso, così si vede
+      if (!(await put('incassi', d, doc))) return;
+      if (ex && ex.data !== d) await del('incassi', ex.data, true);
+      oo.dirty = false; closeSheet(); buzz();
+      toast(doc.chiuso ? `Segnato: ${pnGiorno(d)} il bar era chiuso` : `Incasso ${pnDiGiorno(d)} registrato: ${EUR(doc.totale)}`);
+    }};
+  return openSheet(o);
+}
+function pnLeggiBlocco(o) {
+  if (!pnLeggiOn() || S.ro) return '';
+  const n = PN.letture.get(o.st);
+  return `<div class="leggi pn-leggi">${o.leggo ? `<span class="btn" aria-busy="true">${IC.cam}Sto leggendo la chiusura…</span>`
+    : `<label class="btn${n ? '' : ' pri'}">${IC.cam}${n ? 'Leggi un’altra foto' : 'Fotografa la chiusura'}<input type="file" accept="image/*" multiple data-file="chiusura"></label>`}
+    ${n ? `<p class="note${n.warn ? ' warn' : ''}">${n.warn ? IC.alert : IC.check}<span>${n.html}</span></p>` : '<p class="hint">Lo scontrino di chiusura di fine giornata: Claude legge totale, contanti, elettronico e reparti. Poi controlli e salvi.</p>'}</div>`;
+}
+/* --- la foto della chiusura: il ponte la legge con cosa: 'chiusura' e i campi vuoti o lasciati com'erano si riempiono --- */
+async function pnLeggiChiusura(o, files) {
+  const c = claudeCfg(), st = o.st;
+  if (!pnLeggiOn() || o.leggo) return;
+  const fs = files.filter(f => !f.type || /^image\//.test(f.type)).slice(0, 3);
+  if (!fs.length) { toast('Scegli una foto della chiusura di cassa.', true); return; }
+  o.leggo = true; PN.letture.delete(st); paintSheet(o);
+  let nota;
+  try {
+    const foto = [];
+    for (const f of fs) foto.push(await claudeFoto(f));
+    const j = await claudeReq(c, {cosa: 'chiusura', foto, reparti: pnRepartiNoti()});
+    const d = j.dati || {};
+    nota = pnNotaChiusura(d, st, j.rimaste);
+    if (d.leggibile !== false) {
+      if (validIso(d.data) && d.data <= today()) st.data = d.data;
+      if (+d.totale > 0) st.totale = pnIn(d.totale);
+      st.contanti = +d.contanti > 0 || (+d.totale > 0 && +d.elettronico >= +d.totale) ? pnIn(d.contanti) : '';
+      st.elettronico = +d.elettronico > 0 || (+d.totale > 0 && +d.contanti >= +d.totale) ? pnIn(d.elettronico) : '';
+      st.nonRiscosso = +d.nonRiscosso > 0 ? pnIn(d.nonRiscosso) : '';
+      if ((d.reparti || []).length) {   // i nomi che il bar usa già restano quelli
+        const noti = pnRepartiNoti();
+        st.reparti = d.reparti.map(r => ({nome: noti.find(n => norm(n) === norm(r.nome)) || r.nome, importo: pnIn(r.importo)}));
+      }
+      st.aliquote = (d.aliquote || []).filter(a => +a.imponibile > 0).map(a => ({aliquota: +a.aliquota || 0, imponibile: r2(a.imponibile), imposta: r2(a.imposta)}));
+      if (+d.documenti > 0) st.documenti = Math.round(+d.documenti);
+      st.fonte = 'foto'; o.dirty = true;
+    }
+    claudeConta(j);
+  } catch (e) {
+    nota = {warn: true, html: esc(pnErr(e))};
+    if (e?.code === 'limitato' || e?.code === 'sospeso') servCheck(true);
+    if (e?.j?.rimaste != null) claudeConta(e.j);
+  } finally { o.leggo = false; }
+  PN.letture.set(st, nota);
+  if (stack.includes(o)) { paintSheet(o); $('.sh-head h2', o.el).textContent = o.title(); }
+}
+function pnErr(e) {
+  const c = e?.code, j = e?.j || {};
+  if (c === 'tetto') return `Le foto di questo mese sono finite${j.tetto ? ` (${j.tetto})` : ''}: ripartono il primo del mese. Intanto scrivi il totale a mano.`;
+  if (c === 'rifiuto') return 'Claude non ha letto questa foto: fotografa solo lo scontrino della chiusura.';
+  if (!navigator.onLine && !c) return 'Sei senza connessione: per leggere la chiusura serve la rete. Intanto scrivi il totale a mano.';
+  return claudeErr(e);
+}
+function pnNotaChiusura(d, st, rimaste) {
+  if (d.leggibile === false) return {warn: true, html: 'In questa foto non trovo una chiusura di cassa leggibile: rifalla dritta, con tutto lo scontrino e più luce.'};
+  const out = [], dub = new Set(d.dubbi || []);
+  let warn = false;
+  const tot = +d.totale || 0;
+  if (!(tot > 0)) { warn = true; out.push('Non trovo il totale della giornata: scrivilo tu.'); }
+  else out.push(`Dalla chiusura${validIso(d.data) ? ' del ' + fmtD(d.data) : ''}: totale <b>${esc(EUR(tot))}</b>${+d.contanti > 0 ? `, contanti ${esc(EUR(+d.contanti))}` : ''}${+d.elettronico > 0 ? `, elettronico ${esc(EUR(+d.elettronico))}` : ''}${(d.reparti || []).length ? `, ${d.reparti.length === 1 ? '1 reparto' : d.reparti.length + ' reparti'}` : ''}. Controlla prima di salvare.`);
+  if (validIso(d.data) && d.data > today()) { warn = true; out.push(`La data letta (${esc(fmtD(d.data))}) è nel futuro: controlla il giorno.`); }
+  else if (!validIso(d.data)) out.push('La data non si legge: controlla il giorno.');
+  const dd = ['totale', 'contanti', 'elettronico', 'data', 'reparti'].filter(k => dub.has(k));
+  if (dd.length) { warn = true; out.push(`Letto con qualche dubbio: ${dd.join(', ')}. Confronta con lo scontrino.`); }
+  const ce = (+d.contanti || 0) + (+d.elettronico || 0) + (+d.nonRiscosso || 0);
+  if (tot > 0 && ce > 0 && Math.abs(r2(ce) - tot) > .01 && (+d.contanti > 0) && (+d.elettronico > 0)) { warn = true; out.push(`Contanti ed elettronico fanno ${esc(EUR(r2(ce)))}, il totale ${esc(EUR(tot))}: controlla.`); }
+  const sr = r2((d.reparti || []).reduce((s, r) => s + (+r.importo || 0), 0));
+  if (tot > 0 && sr > 0 && Math.abs(sr - tot) > .01) { warn = true; out.push(`I reparti fanno ${esc(EUR(sr))}, il totale ${esc(EUR(tot))}.`); }
+  if (d.nota) out.push(`Claude: ${esc(d.nota)}`);
+  if (rimaste != null && rimaste <= 10) out.push(rimaste ? `Restano ${rimaste} foto questo mese.` : 'Le foto di questo mese sono finite.');
+  return {warn, html: out.join(' ')};
+}
+
+/* ---------- una spesa (o un'altra entrata) ---------- */
+/* pre: i dati già pronti (da una fattura: fornitore, numero, imponibile, IVA, totale, fe); poi: dopo il salvataggio */
+function formSpesa(id, pre, poi) {
+  const ex = id ? S.data.spese.get(id) : null;
+  const st = ex
+    ? {verso: ex.verso === 'entrata' ? 'entrata' : 'uscita', data: ex.data, descrizione: ex.descrizione || '', categoria: PN_CATN[ex.categoria] ? ex.categoria : 'altro', importo: pnIn(ex.importo), aliquota: String(+ex.aliquota || 0),
+      pagamento: PN_PAGN[ex.pagamento] ? ex.pagamento : '', note: ex.note || '', fornitore: ex.fornitore || null, numero: ex.numero || '', imponibile: ex.imponibile ?? null, iva: ex.iva ?? null, fe: ex.fe || '', file: ex.file || ''}
+    : {verso: 'uscita', data: today(), descrizione: '', categoria: 'altro', importo: '', aliquota: '0', pagamento: '', note: '', fornitore: null, numero: '', imponibile: null, iva: null, fe: '', file: '', ...(pre || {})};
+  const daFattura = !!(st.fe || (st.imponibile != null && st.numero));
+  const nettoTxt = () => {
+    if (daFattura) return '';
+    const i = pnNum(st.importo); if (!(i > 0)) return 'Senza fattura, o se non sai l’IVA, lascia «Nessuna»: conta tutto l’importo.';
+    const n = pnSpNetto({importo: i, aliquota: +st.aliquota});
+    return +st.aliquota > 0 ? `Senza IVA ${EUR(n)}, IVA ${EUR(r2(i - n))}.` : 'Senza fattura, o se non sai l’IVA, lascia «Nessuna»: conta tutto l’importo.';
+  };
+  const o = {form: true, st, ex,
+    title: () => ex ? (st.verso === 'entrata' ? 'Entrata' : 'Spesa') : st.verso === 'entrata' ? 'Nuova entrata' : 'Nuova spesa',
+    body: () => `${daFattura ? `<p class="note">${IC.receipt}<span>Dalla fattura${st.numero ? ' n. ' + esc(st.numero) : ''}${st.fornitore?.nome ? ' di ' + esc(st.fornitore.nome) : ''}: imponibile ${EUR(+st.imponibile || 0)}, IVA ${EUR(+st.iva || 0)}, totale ${EUR(pnNum(st.importo) || 0)}.</span></p>`
+        : `<div class="fld"><span>Cos’è</span>${fseg('verso', st.verso, [['uscita', 'Spesa'], ['entrata', 'Entrata']])}</div>`}
+      ${dateFld('data', 'Data', st.data)}
+      <label class="fld"><span>Descrizione</span><input type="text" data-k="descrizione" value="${esc(st.descrizione)}" placeholder="${st.verso === 'entrata' ? 'Es. Rinfresco su ordinazione' : 'Es. Bolletta della luce'}" autocomplete="off"></label>
+      ${st.verso === 'uscita' ? `<label class="fld"><span>Voce</span><select data-k="categoria">${PN_CAT.map(([v, x]) => opt(v, x, st.categoria)).join('')}</select><small class="hint">La merce per il bar non va qui: sono gli acquisti.</small></label>` : ''}
+      ${daFattura ? '' : `<div class="g2"><label class="fld"><span>Importo, IVA compresa</span><input type="text" inputmode="decimal" data-k="importo" value="${esc(st.importo)}" placeholder="0,00" autocomplete="off"></label>
+      <label class="fld"><span>IVA compresa</span><select data-k="aliquota">${PN_IVA.map(a => opt(String(a), a ? a + '%' : 'Nessuna', st.aliquota)).join('')}</select></label></div>
+      <p class="hint" id="pn-sp-netto" style="margin:-6px 0 14px">${esc(nettoTxt())}</p>`}
+      <label class="fld"><span>${st.verso === 'entrata' ? 'Incassata con' : 'Pagata con'}</span><select data-k="pagamento"><option value="">Non indicato</option>${PN_PAG.map(([v, x]) => opt(v, x, st.pagamento)).join('')}</select></label>
+      <label class="fld"><span>Note</span><textarea data-k="note" rows="2" placeholder="Facoltative">${esc(st.note)}</textarea></label>
+      <p class="err" id="ferr" role="alert"></p>`,
+    foot: () => foot(ex ? 'Salva' : st.verso === 'entrata' ? 'Registra entrata' : 'Registra spesa'),
+    onField: (k, oo) => {
+      if (k === 'verso') { paintSheet(oo); $('.sh-head h2', oo.el).textContent = oo.title(); return; }
+      if (k === 'importo' || k === 'aliquota') { const p = $('#pn-sp-netto', oo.el); if (p) p.textContent = nettoTxt(); }
+    },
+    onSave: async oo => {
+      if (!guard()) return;
+      if (!validIso(st.data)) return ferr(oo, 'Scegli la data.');
+      if (st.data > addDays(today(), 366)) return ferr(oo, 'La data è troppo avanti: controllala.');
+      const imp = pnNum(st.importo);
+      if (!(imp > 0)) return ferr(oo, 'Scrivi l’importo.');
+      if (imp > 1e6) return ferr(oo, 'L’importo sembra troppo alto: controllalo.');
+      const descr = pnT(st.descrizione, 120);
+      if (!descr && st.verso === 'entrata') return ferr(oo, 'Scrivi che entrata è.');
+      const doc = {data: st.data, verso: st.verso, descrizione: descr, ...(st.verso === 'uscita' ? {categoria: PN_CATN[st.categoria] ? st.categoria : 'altro'} : {}), importo: r2(imp),
+        ...(daFattura ? {imponibile: r2(+st.imponibile || 0), iva: r2(+st.iva || 0)} : {aliquota: +st.aliquota || 0}),
+        pagamento: PN_PAGN[st.pagamento] ? st.pagamento : '', note: String(st.note || '').trim().slice(0, 300),
+        ...(st.fornitore?.nome ? {fornitore: {nome: pnT(st.fornitore.nome, 80), piva: pnT(st.fornitore.piva, 20)}} : {}), ...(st.numero ? {numero: pnT(st.numero, 40)} : {}),
+        ...(st.fe ? {fe: st.fe} : {}), ...(st.file ? {file: pnT(st.file, 120)} : {}), creato: ex?.creato || Date.now()};
+      const nid = ex?.id || uid();
+      if (route() === 'primanota') UI.pnMese = doc.data.slice(0, 7) > today().slice(0, 7) ? today().slice(0, 7) : doc.data.slice(0, 7);
+      if (!(await put('spese', nid, doc))) return;
+      oo.dirty = false; closeSheet(); buzz();
+      toast(ex ? 'Salvato' : `${st.verso === 'entrata' ? 'Entrata registrata' : 'Spesa registrata'} nella Prima nota: ${EUR(doc.importo)}`);
+      await poi?.(nid, doc);
+    }};
+  return openSheet(o);
+}
+/* --- dalla fattura di un fornitore che non è merce (luce, telefono, affitto…): la spesa già compilata --- */
+function pnCatIndovina(f) {
+  const s = norm(`${f.forn?.nome || ''} ${(f.righe || []).map(r => r.descr).join(' ')}`);
+  const R = [['utenze', /\b(energia|luce|gas|acqua|idric|acquedott|elettric|kwh|smc|enel|a2a|hera|edison|iren|acea|plenitude|sorgenia|engie)/], ['telefono', /\b(telefon|internet|fibra|adsl|mobile|sim|tim|telecom|vodafone|wind|fastweb|iliad|tiscali|linkem|eolo)/],
+    ['affitto', /\b(affitt|locazion|canone di locazione|pigione)/], ['banca', /\b(commission|pos\b|nexi|sumup|satispay|bancar|banca)/], ['manutenzione', /\b(riparaz|manutenz|assistenza tecnica|intervento tecnico|ricambi)/],
+    ['servizi', /\b(commercialist|consulen|paghe|elaborazione|haccp|disinfest|derattizz|sanificaz|pulizi|assicuraz|vigilanza|software|abbonamento)/], ['attrezzature', /\b(noleggio|attrezzatur|macchin|arredo)/], ['tasse', /\b(tassa|tributo|tari|imposta di bollo)/]];
+  return (R.find(([, re]) => re.test(s)) || ['altro'])[0];
+}
+function pnSpesaDaFattura(e, oFattura) {
+  if (!guard() || !e?.f) return;
+  const f = e.f, righe = f.righe || [], so = oFattura?.st || {};
+  const fid = so.forn && so.forn !== '__new' ? so.forn : null, fo = fid ? S.data.fornitori.get(fid) : null;
+  const nome = fo?.nome || (so.forn === '__new' && so.fnome) || f.forn?.nome || '', piva = fo?.piva || (so.forn === '__new' && so.fpiva) || f.forn?.piva || '';
+  const numero = String(so.numero || f.numero || '').trim(), data = validIso(so.data) ? so.data : validIso(f.data) ? f.data : today();
+  const imponibile = f.imponibile != null ? +f.imponibile : r2(righe.reduce((t, r) => t + (+r.totale || 0), 0));
+  const iva = f.imposta != null ? +f.imposta : f.totale != null ? r2(+f.totale - imponibile) : 0;
+  const totale = f.totale != null ? +f.totale : r2(imponibile + iva);
+  if (!(totale > 0)) { toast('In questa fattura non trovo il totale: registra la spesa a mano dalla Prima nota.', true); return; }
+  formSpesa(null, {data, descrizione: pnT(nome, 120), categoria: pnCatIndovina({...f, forn: {nome}}), importo: pnIn(totale), imponibile: r2(imponibile), iva: r2(iva),
+    fornitore: {nome, piva: fePiva(piva) || ''}, numero, fe: e.key, file: e.file || '', pagamento: ''}, async () => {
+    e.done = true; e.spesa = true; feAiMemo(e, 'via');
+    if (e.posta) await fePostaClose();
+    if (oFattura && stack.includes(oFattura)) { oFattura.dirty = false; while (stack.includes(oFattura)) closeSheet(); }
+    refreshSheets(); bump();
+  });
+}
+/* la fattura è già registrata come spesa? (stesso fornitore, numero e data) */
+const pnSpesaDi = key => !!key && [...S.data.spese.values()].some(s => s.fe === key);
+
+/* --- eliminare, con Annulla --- */
+async function pnElimina(col, id) {
+  if (!guard()) return;
+  const x = S.data[col].get(id); if (!x) return;
+  const cosa = col === 'incassi' ? (x.chiuso ? `il giorno di chiusura ${pnDiGiorno(id)}` : `l’incasso ${pnDiGiorno(id)} (${EUR(+x.totale)})`) : `«${pnSpTitolo(x)}» (${EUR(+x.importo)})`;
+  if (!(await ask(`Elimino ${cosa} dalla Prima nota?`, 'Elimina', true))) return;
+  if (!(await del(col, id))) return;
+  toast(col === 'incassi' ? 'Incasso eliminato' : x.verso === 'entrata' ? 'Entrata eliminata' : 'Spesa eliminata', false, {label: 'Annulla', fn: async () => { if (await put(col, id, strip(x))) toast('Rimesso com’era'); }});
+}
+
+/* ---------- Excel: riepilogo, movimenti, incassi e spese per voce ---------- */
+function pnExcel(da, a) {
+  const asc = pnMovimenti(da, a).sort((p, q) => p.data.localeCompare(q.data) || p.ord - q.ord || p.t - q.t);
+  const pagInc = x => [x.contanti != null ? `Contanti ${EUR(+x.contanti)}` : '', x.elettronico != null ? `elettronico ${EUR(+x.elettronico)}` : '', +x.nonRiscosso ? `non riscosso ${EUR(+x.nonRiscosso)}` : ''].filter(Boolean).join(' · ');
+  const movimenti = asc.map(m => {
+    if (m.k === 'inc') return [m.data, 'Entrata', 'Incasso del giorno', m.x.note || PN_FONTE[m.x.fonte] || 'Chiusura di cassa', '', pagInc(m.x), m.netto, null, r2(m.lordo - m.netto), m.lordo];
+    if (m.k === 'doc') return [m.data, 'Uscita', 'Merce', (fornName(m.d.fornitoreId) || 'Fornitore non indicato') + (m.daPrezzare ? ' · prezzi da inserire' : ''), docName(m.d), '', null, m.netto, null, null];
+    const s = m.s;
+    return [m.data, m.entrata ? 'Entrata' : 'Uscita', m.entrata ? 'Altra entrata' : PN_CATN[s.categoria] || 'Altro', [pnSpTitolo(s), s.fornitore?.piva ? 'P.IVA ' + s.fornitore.piva : '', s.note].filter(Boolean).join(' · '),
+      s.numero ? `Fattura n. ${s.numero}` : '', PN_PAGN[s.pagamento] || '', m.entrata ? m.netto : null, m.entrata ? null : m.netto, m.iva || null, m.lordo];
+  });
+  const c = pnConti(asc);
+  const primaNota = {nome: 'Prima nota', colonne: [{titolo: 'Data', tipo: 'data', larghezza: 11}, {titolo: 'Movimento', larghezza: 11}, {titolo: 'Voce', larghezza: 22}, {titolo: 'Descrizione', larghezza: 42},
+    {titolo: 'Documento', larghezza: 30}, {titolo: 'Pagamento', larghezza: 34}, {titolo: 'Entrate senza IVA', tipo: 'euro', larghezza: 15}, {titolo: 'Uscite senza IVA', tipo: 'euro', larghezza: 15},
+    {titolo: 'IVA', tipo: 'euro', larghezza: 12}, {titolo: 'Totale con IVA', tipo: 'euro', larghezza: 15}],
+    righe: movimenti, totali: {etichetta: 'Totale', colonne: [6, 7]},   // IVA e totale con IVA mescolano entrate e uscite: niente somma
+    dopo: tot => movimenti.length ? [[], [{t: 'Resta, senza IVA', s: 'b'}, '', '', '', '', '', {f: `${xlRif(6, tot)}-${xlRif(7, tot)}`, v: r2(c.incNetto + c.entrate - c.merce - c.spese), s: XL_STILE.totEuro}]] : []};
+  const incs = [...S.data.incassi.values()].filter(x => validIso(x.data) && x.data >= da && x.data <= a).sort((p, q) => p.data.localeCompare(q.data));
+  const reps = []; for (const x of incs) for (const r of x.reparti || []) if (r.nome && !reps.some(n => norm(n) === norm(r.nome))) reps.push(r.nome);
+  const giornoNome = d => parseIso(d).toLocaleDateString('it-IT', {weekday: 'long', timeZone: 'UTC'});
+  const incassi = {nome: 'Incassi', colonne: [{titolo: 'Data', tipo: 'data', larghezza: 11}, {titolo: 'Giorno', larghezza: 11}, {titolo: 'Totale con IVA', tipo: 'euro', larghezza: 15}, {titolo: 'Contanti', tipo: 'euro', larghezza: 13},
+    {titolo: 'Elettronico', tipo: 'euro', larghezza: 13}, {titolo: 'Non riscosso', tipo: 'euro', larghezza: 13}, {titolo: 'Senza IVA', tipo: 'euro', larghezza: 13}, ...reps.map(n => ({titolo: n, tipo: 'euro', larghezza: Math.max(12, Math.min(22, n.length + 4))})),
+    {titolo: 'Scontrini', tipo: 'numero', larghezza: 10}, {titolo: 'Note', larghezza: 30}, {titolo: 'Da dove', larghezza: 26}],
+    righe: incs.map(x => x.chiuso ? [x.data, giornoNome(x.data), null, null, null, null, null, ...reps.map(() => null), null, ['Chiuso', x.note].filter(Boolean).join(' · '), '']
+      : [x.data, giornoNome(x.data), r2(x.totale), x.contanti != null ? r2(x.contanti) : null, x.elettronico != null ? r2(x.elettronico) : null, +x.nonRiscosso ? r2(x.nonRiscosso) : null, pnSenzaIva(x),
+        ...reps.map(n => { const r = (x.reparti || []).find(y => norm(y.nome) === norm(n)); return r ? r2(r.importo) : null; }), +x.documenti || null, x.note || '', PN_FONTE[x.fonte] || '']),
+    totali: {etichetta: 'Totale', colonne: [2, 3, 4, 5, 6, ...reps.map((_, i) => 7 + i), 7 + reps.length]}};
+  const mesi = []; for (let m = da.slice(0, 7); m <= a.slice(0, 7); m = hcMeseSposta(m, 1)) mesi.push(m);
+  const riep = mesi.map(m => { const k = pnConti(pnMovimenti(m + '-01' < da ? da : m + '-01', pnFine(m) > a ? a : pnFine(m))); return [cap(hcMeseNome(m)), k.incLordo, k.incNetto, k.entrate || null, k.merce, k.spese, k.resta]; });
+  const riepilogo = {nome: 'Riepilogo', filtri: false, colonne: [{titolo: 'Mese', larghezza: 18}, {titolo: 'Incassi con IVA', tipo: 'euro', larghezza: 16}, {titolo: 'Incassi senza IVA', tipo: 'euro', larghezza: 16},
+    {titolo: 'Altre entrate', tipo: 'euro', larghezza: 14}, {titolo: 'Merce', tipo: 'euro', larghezza: 14}, {titolo: 'Spese generali', tipo: 'euro', larghezza: 15}, {titolo: 'Resta', tipo: 'euro', larghezza: 14}],
+    righe: riep, totali: mesi.length > 1 ? {etichetta: 'Totale', colonne: [1, 2, 3, 4, 5, 6]} : null,
+    dopo: () => [[], [{t: `${cfg().nome ? cfg().nome + ' · ' : ''}Prima nota dal ${fmtD(da)} al ${fmtD(a)}`, s: 'b'}],
+      [{t: 'Importi senza IVA. Gli incassi si scorporano con le aliquote della chiusura di cassa o, se mancano, con l’IVA sulle vendite delle Impostazioni (' + num(cfg().iva) + '%).', s: 'nota'}],
+      [{t: 'La merce sono gli acquisti registrati (fatture, DDT e scontrini), senza quelli solo per lo storico dei prezzi. Non è la contabilità del commercialista.', s: 'nota'}],
+      [{t: `Esportato da Barista Flow il ${fmtD(today())}.`, s: 'nota'}]]};
+  const voci = PN_CAT.map(([v, n]) => { const ss = asc.filter(m => m.k === 'sp' && !m.entrata && (PN_CATN[m.s.categoria] ? m.s.categoria : 'altro') === v); return ss.length ? [n, ss.length, r2(ss.reduce((t, m) => t + m.netto, 0)), r2(ss.reduce((t, m) => t + (m.iva || 0), 0)), r2(ss.reduce((t, m) => t + m.lordo, 0))] : null; }).filter(Boolean);
+  const perVoce = {nome: 'Spese per voce', filtri: false, colonne: [{titolo: 'Voce', larghezza: 28}, {titolo: 'Quante', tipo: 'numero', larghezza: 9}, {titolo: 'Senza IVA', tipo: 'euro', larghezza: 14}, {titolo: 'IVA', tipo: 'euro', larghezza: 12}, {titolo: 'Con IVA', tipo: 'euro', larghezza: 14}],
+    righe: voci, totali: voci.length ? {etichetta: 'Totale', colonne: [1, 2, 3, 4]} : null};
+  return xlsx([riepilogo, primaNota, incassi, perVoce], {titolo: `Prima nota dal ${fmtD(da)} al ${fmtD(a)}`});
+}
+function sheetPnExcel() {
+  const t = today(), mese = pnMese(), anno = mese.slice(0, 4), fine = pnFine(mese) > t ? t : pnFine(mese);
+  const st = {per: 'mese', da: mese + '-01', a: fine};
+  openSheet({small: true, form: true, st, title: 'Esporta in Excel',
+    body: () => `<p class="muted" style="margin-top:0">Un file Excel con il riepilogo, tutti i movimenti, gli incassi giorno per giorno e le spese per voce. Si apre con Excel, Numbers o Fogli Google, e lo puoi mandare al commercialista.</p>
+      <div class="fld"><span>Periodo</span>${fseg('per', st.per, [['mese', cap(hcMeseNome(mese))], ['anno', `Tutto il ${anno}`], ['altro', 'Altro']])}</div>
+      <div class="g2" ${st.per === 'altro' ? '' : 'hidden'}><label class="fld"><span>Dal</span><input type="date" data-k="da" value="${esc(st.da)}"></label><label class="fld"><span>Al</span><input type="date" data-k="a" value="${esc(st.a)}"></label></div>
+      <p class="err" id="ferr" role="alert"></p>`,
+    foot: () => `<button type="button" class="btn" data-act="close">Annulla</button><button type="button" class="btn pri" data-act="save">${IC.down}Scarica il file</button>`,
+    onField: (k, oo) => { if (k === 'per') paintSheet(oo); },
+    onSave: async oo => {
+      let da, a, nome;
+      if (st.per === 'anno') { da = anno + '-01-01'; a = anno === t.slice(0, 4) ? t : anno + '-12-31'; nome = anno; }
+      else if (st.per === 'altro') {
+        if (!validIso(st.da) || !validIso(st.a)) return ferr(oo, 'Scegli le due date.');
+        [da, a] = st.da <= st.a ? [st.da, st.a] : [st.a, st.da];
+        if (daysBetween(da, a) > 3660) return ferr(oo, 'Al massimo dieci anni alla volta.');
+        nome = `dal ${fmtD(da)} al ${fmtD(a)}`;
+      } else { da = mese + '-01'; a = fine; nome = hcMeseNome(mese); }
+      const bytes = pnExcel(da, a);
+      oo.dirty = false; closeSheet();
+      await saveFile(`Prima nota ${cfg().nome ? cfg().nome + ' ' : ''}${nome}.xlsx`, bytes);
+    }});
+}
+
 /* ---------- l'assistente: chiedi, cerca, fai fare ----------
    Una chat con Claude che passa dal ponte, come la lettura delle etichette (servizio attivo, un tetto di richieste al
    mese). Risponde su come si usa l'app, con la guida dell'app (src/guida.md), e sul lavoro del bar. I dati li legge
@@ -6853,7 +7558,7 @@ function avvisoLetto(b) {
    I bar che non hanno l'assistente nel piano hanno la chat Aiuto: risponde solo su come si usa l'app, senza strumenti. */
 const AS = {msg: [], vista: [], busy: false, rimaste: null, prop: [], note: [], modo: ''};
 const AS_GIRI = 8;   // giri di strumenti per richiesta, al massimo
-const GUIDA = "# Barista Flow: guida per chi lavora al bar\n\nBarista Flow tiene banco e laboratorio di un bar: schede tecniche, lotti di produzione con scadenze e ingredienti, magazzino, acquisti con fatture e DDT, prezzi d'acquisto, registro HACCP. Funziona sul telefono, sull'iPad e sul computer; si installa sulla schermata Home.\n\n## Le sezioni\n- **Oggi**: le cose da fare per urgenza: lotti scaduti da smaltire (con «Smaltisci» o «Smaltisci tutti»), cosa scade oggi e nei prossimi giorni, fatture da importare, articoli sotto la scorta minima («Riordina» apre l'acquisto già compilato), prezzi in aumento, promemoria dell'abbonamento.\n- **Banco** (se in Impostazioni → Il tuo bar le vendite si scaricano al Banco): lo scontrino interno con i prodotti a tasti grandi; si toccano quelli venduti, si preme Invio e il magazzino scarica prima i lotti che scadono prima. L'ultimo scontrino si può annullare. Se le vendite sono impostate su «solo scadenze», il Banco non c'è: dei prodotti fatti si seguono solo le scadenze.\n- **Produzione**: i lotti prodotti e, in alto, le **Schede tecniche**.\n- **Magazzino**: gli articoli acquistati (materie prime, rivendita, imballaggi) e i prodotti fatti, con le giacenze lotto per lotto.\n- **Acquisti**: i documenti (fatture, DDT, scontrini, inventario iniziale), i **Prezzi** e i **Fornitori**.\n- **HACCP** (se il registro è attivo): il registro di autocontrollo del mese.\n- **Impostazioni** (icona in alto a destra): Il tuo bar, Codice dei lotti, Registro HACCP, Servizio e collegamenti, Dati e backup, Aspetto; in fondo **Aiuto**.\n- Il pulsante **+** apre le registrazioni rapide: produzione, acquisto, scarico, scheda, articolo, fornitore, importa fatture; «Produci di nuovo» propone le produzioni più frequenti.\n- La **lente** in alto cerca in tutta l'app.\n\n## Schede tecniche\nUna scheda ha ricetta e grammature, resa (in pezzi, kg o litri, con il peso di un pezzo), durata in giorni, tipo di scadenza («da consumarsi entro» o «preferibilmente entro»), conservazione, procedimento e prezzo di vendita. Gli ingredienti sono articoli del magazzino o semilavorati (altre schede, per esempio la crema pasticcera). I 14 allergeni si calcolano dagli ingredienti; «Può contenere tracce di» viene dalle etichette degli articoli e da quello che scrivi sulla scheda. L'elenco ingredienti per il cartello è in ordine di peso con gli allergeni in MAIUSCOLO; «Libro ingredienti» li raccoglie tutti. Costo e food cost vengono dai prezzi delle fatture. Una scheda si può duplicare, archiviare (sparisce dai prodotti da produrre) o scaricare in PDF.\n\n## Registrare una produzione\nCon + → Produzione (o «Produci un lotto» dalla scheda): si sceglie la scheda, la quantità fatta, la data. La scadenza si calcola con la durata della scheda e si può cambiare. L'app sceglie i lotti degli ingredienti, prima quelli che scadono prima, e scarta gli scaduti; le quantità si possono cambiare. Il codice del lotto si crea da solo (per esempio BIS-241126-1; come si scrive si sceglie in Impostazioni → Codice dei lotti). Dal lotto si risale a ogni ingrediente, con lotto del fornitore, scadenza e documento d'acquisto; da un lotto del fornitore si vede in quali prodotti è finito (utile per un richiamo). La scheda di produzione del lotto si scarica in PDF.\n\n## Registrare un acquisto\nCon + → Acquisto (o Acquisti → Registra documento): fornitore, tipo (fattura, DDT, scontrino), numero e data, poi le righe: articolo, quantità, unità, importo in euro senza IVA, lotto del fornitore e scadenza. Ogni riga diventa un lotto di magazzino. «Leggi l'etichetta» fotografa la confezione e scrive lotto e scadenza (serve il servizio attivo). Un documento può essere «solo storico prezzi»: non carica merce. L'inventario iniziale è la merce già in magazzino quando si comincia.\nLe **fatture elettroniche** si importano dai file XML (Acquisti → Importa fatture): l'app propone fornitore e articoli, ricorda gli abbinamenti e converte le unità (per esempio 1 pezzo = 1,5 kg). Con lo script del bar le fatture arrivano anche dalla posta: appena arrivano l'app le scarica, e in Oggi c'è «N fatture arrivate dalla posta». Finché non si importano non sono negli Acquisti. Si possono leggere anche fatture in PDF.\nCon il servizio attivo **Claude** controlla le righe che l'app non sa ancora abbinare, da solo, appena la fattura arriva dalla posta o si sceglie il file (non serve aprirla): propone l'articolo giusto, oppure un **articolo nuovo** (nome, tipo, unità, confezione, conservazione, allergeni certi: si crea con «Importa fattura», o si sistema con «Modifica»), la conversione per il magazzino, lotto e scadenza scritti nella descrizione, e dice se una riga non è merce (trasporto, cauzioni) o se la fattura non è di merce (bollette, servizi). Le proposte sono segnate «Proposto da Claude: controlla»: si conferma sempre. Quando Claude ha abbinato tutte le righe, nell'elenco la fattura dice «Proposte di Claude»: con il pulsante **Proposte di Claude** si vede il riepilogo di tutte (righe, conversioni, articoli e fornitori nuovi, avvisi) e si importano con un tocco; per cambiare qualcosa si apre la fattura. La risposta di Claude resta sul dispositivo finché la fattura non si importa: riaprendo l'app non si rifà il controllo. L'app avvisa dei **prezzi strani** rispetto all'ultimo acquisto (di solito è una conversione sbagliata) e delle quantità insolite. I PDF che l'app non legge bene li rilegge Claude. Se in Il tuo bar c'è la partita IVA, l'app segnala le fatture intestate a qualcun altro. Dal fornitore successivo in poi l'app ricorda gli abbinamenti confermati e Claude non serve più. Questi controlli non tolgono foto al bar.\n**Riordina con Claude** (Magazzino → Acquistati): Claude propone doppioni da unire (acquisti, lotti e ricette passano all'articolo che resta, l'altro va in archivio), nomi da sistemare, tipo, unità (solo per articoli senza lotti né ricette), confezione, conservazione e allergeni che mancano; si toglie la spunta a quello che non si vuole e si applica.\n\n## Articoli\nMagazzino → Nuovo articolo (o la fotocamera accanto, che parte dalla foto dell'etichetta). Si scrivono nome, tipo (materia prima, rivendita, imballaggio), **Una confezione contiene** (quanto e in che unità: kg, g, litri, ml o pezzi; il magazzino conta in kg, litri o pezzi), allergeni, tracce, conservazione, scorta minima, fornitore abituale. Creando l'articolo si possono scrivere le **Confezioni comprate**: con «Crea e continua» si apre l'acquisto già compilato. Con la foto dell'etichetta Claude compila nome, confezione, ingredienti, allergeni, tracce e conservazione; poi si controlla e si salva.\n\n## Magazzino, scarichi, scadenze\nLe giacenze si calcolano dai lotti: entrano con gli acquisti, escono con le produzioni, le vendite al Banco e gli scarichi. Uno scarico (+ → Scarico, o dal lotto) è una vendita, uno scarto o un uso interno; dal singolo lotto anche una rettifica d'inventario. I lotti scaduti si smaltiscono da Oggi; le operazioni veloci si annullano dall'avviso in basso. I giorni di preavviso delle scadenze si scelgono in Impostazioni → Il tuo bar.\n\n## Prezzi\nAcquisti → Prezzi: lo storico del prezzo al kg, al litro o al pezzo di ogni articolo, con grafico e confronto fra fornitori, i rincari e i cali del periodo e quanto è cambiato il costo delle schede. La soglia dei rincari si sceglie in Impostazioni → Il tuo bar.\n\n## Cercare\nLa lente in alto (sul computer anche il tasto /): si sceglie cosa cercare (lotti prodotti, lotti acquistati, documenti, articoli, schede, fornitori) e il periodo; si cerca per parole, data (21/11) o mese (agosto), anche senza scrivere niente.\n\n## Modificare, eliminare, archiviare\nOgni riga degli elenchi ha **⋮** a sinistra (sulle schede in alto a destra): Modifica, Archivia, Duplica, Elimina. Sul telefono si trascina la riga a sinistra per Modifica ed Elimina; sul computer c'è il tasto destro. Quello che deve restare nello storico non si elimina: un articolo usato in una scheda o con merce già usata, una scheda con lotti prodotti, un documento con lotti usati, un fornitore con documenti. Articoli e schede si possono **archiviare**: spariscono dagli elenchi e restano nello storico. Un articolo con acquisti solo suoi e merce non toccata si elimina insieme a quegli acquisti.\n\n## Assistente\nSe l'assistente è nel piano del bar, si apre dal fumetto in alto o dal +. Gli si chiede a parole quello che si farebbe nell'app: cercare (fatture di agosto, cosa scade, quanta farina c'è), registrare (produzioni, acquisti anche con articoli nuovi, scarichi, rettifiche di giacenza), cambiare (articoli, schede tecniche, lotti, documenti, fornitori, dati del bar), archiviare, unire doppioni, il registro HACCP (temperature, pulizie, giorni di chiusura), aprire una scheda o una sezione, scaricare un PDF. Vede anche le **fatture arrivate dalla posta** e non ancora importate («sono arrivate le fatture?»): le importa con il riepilogo, una per una o tutte insieme, e apre quelle da abbinare a mano. Dei documenti sa quando sono entrati nell'app («le fatture registrate oggi»): la data di un documento è quella della fattura. Per ogni modifica prepara un **riepilogo**: si applica con **Conferma** (o dicendo «sì»), si lascia con **Lascia stare** (o «no»), e dopo si torna indietro con **Annulla**. I pulsanti si accendono quando l'assistente ha finito di rispondere; a mani libere va bene anche il tocco: dice «Fatto» e ti riascolta. «Apri il modulo» lo porta nel modulo, da completare a mano. Più cose chieste insieme si confermano insieme. Se nel frattempo i dati cambiano, il riepilogo si aggiorna e si conferma di nuovo. **Eliminare per sempre** si conferma solo con il tasto rosso, mai a voce. Non tocca servizio, collegamenti, dispositivi, posta, sincronizzazione e backup. La voce che risponde a mani libere si sceglie in Impostazioni → Voce dell’assistente (o toccando la voce in cima alla chat): quella del telefono, oppure una voce neurale (Serena, Paola, Aurora, Leonardo, Giorgio, Riccardo) che si scarica una volta sul dispositivo e poi funziona anche senza rete; «Prova» la fa sentire, «Togli» libera lo spazio, e c’è la velocità.\n**A mani libere**: un tocco sul microfono e l'assistente ascolta, risponde a voce e riascolta; «sì» conferma, «basta» (o «Fine») chiude. Toccando il microfono mentre ascolta si manda subito, mentre parla lo si interrompe.\nSenza l'assistente nel piano c'è la **chat Aiuto** (Impostazioni → Aiuto): risponde su come si usa l'app, senza vedere i dati del bar.\n\n## Registro HACCP\nIl registro di autocontrollo (temperature e pulizie) si importa o si ricopia in Impostazioni → Registro HACCP. Ogni giorno si conferma con un tocco: la scheda si compila con i valori soliti, con nome e ora di chi conferma; le non conformità si segnano come NC con una nota. Il mese si scarica in PDF.\n\n## Impostazioni e dati\n- **Il tuo bar**: nome, indirizzo, partita IVA (compaiono in alto e sui PDF), vendite al Banco o solo scadenze, giorni di avviso, soglia dei rincari, IVA.\n- **Dispositivi del bar**: lo stesso bar su telefono, iPad, computer. Sul dispositivo che ha già il bar: «Mostra il QR» (se manca, fa prima collegare lo script del bar e accende la sincronizzazione). Sul dispositivo nuovo: dal benvenuto «Collega a un bar già avviato», oppure qui «Collega questo dispositivo» → «Inquadra il QR»: la fotocamera si apre dentro l'app (su iPhone e iPad non serve la fotocamera di sistema, che aprirebbe Safari invece dell'app sulla schermata Home). In alternativa «Con il link» e «Incolla il link». Sotto, lo stato della sincronizzazione e l'elenco dei dispositivi.\n- **Servizio e collegamenti**: l'attivazione del servizio (indirizzo e codice del bar, da chi ha installato Barista Flow) e lo script del bar per fatture dalla posta, notifiche e dispositivi.\n- **Dati e backup**: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi). Con lo script del bar telefono, computer e tablet hanno gli stessi dati (vedi Dispositivi del bar).\n- **Aspetto**: tema chiaro, scuro o automatico.\n- **Aiuto**: la chat (l'assistente, o la chat Aiuto se l'assistente non è nel piano), «Chiama l'assistenza» e «Scrivi a Barista Flow».\n\n## Servizio e abbonamento\nLettura delle etichette, controllo delle fatture, assistente e chat Aiuto passano dal servizio di chi ha installato Barista Flow, con un numero di foto e di richieste al mese; l'assistente c'è nei piani che lo comprendono. Se l'abbonamento è in scadenza compare un promemoria in Oggi; se è limitato si fermano lettura con Claude, assistente e fatture dalla posta; se è sospeso l'app va in sola lettura: si vede ed esporta tutto, ma non si registra niente di nuovo. Per pagamenti e problemi: Impostazioni → Aiuto → Chiama l'assistenza.\n";
+const GUIDA = "# Barista Flow: guida per chi lavora al bar\n\nBarista Flow tiene banco e laboratorio di un bar: schede tecniche, lotti di produzione con scadenze e ingredienti, magazzino, acquisti con fatture e DDT, prezzi d'acquisto, registro HACCP. Funziona sul telefono, sull'iPad e sul computer; si installa sulla schermata Home.\n\n## Le sezioni\n- **Oggi**: le cose da fare per urgenza: lotti scaduti da smaltire (con «Smaltisci» o «Smaltisci tutti»), cosa scade oggi e nei prossimi giorni, fatture da importare, articoli sotto la scorta minima («Riordina» apre l'acquisto già compilato), prezzi in aumento, promemoria dell'abbonamento.\n- **Banco** (se in Impostazioni → Il tuo bar le vendite si scaricano al Banco): lo scontrino interno con i prodotti a tasti grandi; si toccano quelli venduti, si preme Invio e il magazzino scarica prima i lotti che scadono prima. L'ultimo scontrino si può annullare. Se le vendite sono impostate su «solo scadenze», il Banco non c'è: dei prodotti fatti si seguono solo le scadenze.\n- **Produzione**: i lotti prodotti e, in alto, le **Schede tecniche**.\n- **Magazzino**: gli articoli acquistati (materie prime, rivendita, imballaggi) e i prodotti fatti, con le giacenze lotto per lotto.\n- **Acquisti**: i documenti (fatture, DDT, scontrini, inventario iniziale), i **Prezzi**, i **Fornitori** e la **Prima nota** (incassi e spese; sul computer ha la sua voce nella barra a sinistra).\n- **HACCP** (se il registro è attivo): il registro di autocontrollo del mese.\n- **Impostazioni** (icona in alto a destra): Il tuo bar, Codice dei lotti, Registro HACCP, Servizio e collegamenti, Dati e backup, Aspetto; in fondo **Aiuto**.\n- Il pulsante **+** apre le registrazioni rapide: produzione, acquisto, incasso del giorno, spesa, scarico, scheda, articolo, fornitore, importa fatture; «Produci di nuovo» propone le produzioni più frequenti.\n- La **lente** in alto cerca in tutta l'app.\n\n## Schede tecniche\nUna scheda ha ricetta e grammature, resa (in pezzi, kg o litri, con il peso di un pezzo), durata in giorni, tipo di scadenza («da consumarsi entro» o «preferibilmente entro»), conservazione, procedimento e prezzo di vendita. Gli ingredienti sono articoli del magazzino o semilavorati (altre schede, per esempio la crema pasticcera). I 14 allergeni si calcolano dagli ingredienti; «Può contenere tracce di» viene dalle etichette degli articoli e da quello che scrivi sulla scheda. L'elenco ingredienti per il cartello è in ordine di peso con gli allergeni in MAIUSCOLO; «Libro ingredienti» li raccoglie tutti. Costo e food cost vengono dai prezzi delle fatture. Una scheda si può duplicare, archiviare (sparisce dai prodotti da produrre) o scaricare in PDF.\n\n## Registrare una produzione\nCon + → Produzione (o «Produci un lotto» dalla scheda): si sceglie la scheda, la quantità fatta, la data. La scadenza si calcola con la durata della scheda e si può cambiare. L'app sceglie i lotti degli ingredienti, prima quelli che scadono prima, e scarta gli scaduti; le quantità si possono cambiare. Il codice del lotto si crea da solo (per esempio BIS-241126-1; come si scrive si sceglie in Impostazioni → Codice dei lotti). Dal lotto si risale a ogni ingrediente, con lotto del fornitore, scadenza e documento d'acquisto; da un lotto del fornitore si vede in quali prodotti è finito (utile per un richiamo). La scheda di produzione del lotto si scarica in PDF.\n\n## Registrare un acquisto\nCon + → Acquisto (o Acquisti → Registra documento): fornitore, tipo (fattura, DDT, scontrino), numero e data, poi le righe: articolo, quantità, unità, importo in euro senza IVA, lotto del fornitore e scadenza. Ogni riga diventa un lotto di magazzino. «Leggi l'etichetta» fotografa la confezione e scrive lotto e scadenza (serve il servizio attivo). Un documento può essere «solo storico prezzi»: non carica merce. L'inventario iniziale è la merce già in magazzino quando si comincia.\nLe **fatture elettroniche** si importano dai file XML (Acquisti → Importa fatture): l'app propone fornitore e articoli, ricorda gli abbinamenti e converte le unità (per esempio 1 pezzo = 1,5 kg). Con lo script del bar le fatture arrivano anche dalla posta: appena arrivano l'app le scarica, e in Oggi c'è «N fatture arrivate dalla posta». Finché non si importano non sono negli Acquisti. Si possono leggere anche fatture in PDF.\nCon il servizio attivo **Claude** controlla le righe che l'app non sa ancora abbinare, da solo, appena la fattura arriva dalla posta o si sceglie il file (non serve aprirla): propone l'articolo giusto, oppure un **articolo nuovo** (nome, tipo, unità, confezione, conservazione, allergeni certi: si crea con «Importa fattura», o si sistema con «Modifica»), la conversione per il magazzino, lotto e scadenza scritti nella descrizione, e dice se una riga non è merce (trasporto, cauzioni) o se la fattura non è di merce (bollette, servizi). Le proposte sono segnate «Proposto da Claude: controlla»: si conferma sempre. Quando Claude ha abbinato tutte le righe, nell'elenco la fattura dice «Proposte di Claude»: con il pulsante **Proposte di Claude** si vede il riepilogo di tutte (righe, conversioni, articoli e fornitori nuovi, avvisi) e si importano con un tocco; per cambiare qualcosa si apre la fattura. La risposta di Claude resta sul dispositivo finché la fattura non si importa: riaprendo l'app non si rifà il controllo. L'app avvisa dei **prezzi strani** rispetto all'ultimo acquisto (di solito è una conversione sbagliata) e delle quantità insolite. I PDF che l'app non legge bene li rilegge Claude. Se in Il tuo bar c'è la partita IVA, l'app segnala le fatture intestate a qualcun altro. Dal fornitore successivo in poi l'app ricorda gli abbinamenti confermati e Claude non serve più. Questi controlli non tolgono foto al bar.\n**Riordina con Claude** (Magazzino → Acquistati): Claude propone doppioni da unire (acquisti, lotti e ricette passano all'articolo che resta, l'altro va in archivio), nomi da sistemare, tipo, unità (solo per articoli senza lotti né ricette), confezione, conservazione e allergeni che mancano; si toglie la spunta a quello che non si vuole e si applica.\n\n## Articoli\nMagazzino → Nuovo articolo (o la fotocamera accanto, che parte dalla foto dell'etichetta). Si scrivono nome, tipo (materia prima, rivendita, imballaggio), **Una confezione contiene** (quanto e in che unità: kg, g, litri, ml o pezzi; il magazzino conta in kg, litri o pezzi), allergeni, tracce, conservazione, scorta minima, fornitore abituale. Creando l'articolo si possono scrivere le **Confezioni comprate**: con «Crea e continua» si apre l'acquisto già compilato. Con la foto dell'etichetta Claude compila nome, confezione, ingredienti, allergeni, tracce e conservazione; poi si controlla e si salva.\n\n## Magazzino, scarichi, scadenze\nLe giacenze si calcolano dai lotti: entrano con gli acquisti, escono con le produzioni, le vendite al Banco e gli scarichi. Uno scarico (+ → Scarico, o dal lotto) è una vendita, uno scarto o un uso interno; dal singolo lotto anche una rettifica d'inventario. I lotti scaduti si smaltiscono da Oggi; le operazioni veloci si annullano dall'avviso in basso. I giorni di preavviso delle scadenze si scelgono in Impostazioni → Il tuo bar.\n\n## Prima nota: incassi e spese\nAcquisti → Prima nota: quanto entra, quanto esce e quanto resta, mese per mese, con gli importi senza IVA. È un quadro per il titolare, non la contabilità: quella resta al commercialista.\n- **Incasso del giorno** (anche da + o da Oggi, dove compare «Incasso di ieri» se manca): il totale della chiusura di cassa, IVA compresa; se si vuole contanti ed elettronico (scritto uno, l'altro è il resto), il non riscosso e i reparti (l'app ripropone quelli dell'ultima volta). «Fotografa la chiusura» fa leggere a Claude lo scontrino di chiusura di fine giornata: totale, contanti, elettronico, reparti e riepilogo IVA; poi si controlla e si salva (serve il servizio attivo e conta come una foto). Un giorno di chiusura si segna con «Quel giorno il bar era chiuso». La mattina il modulo propone ieri, se manca.\n- **Spesa**: bollette, affitto, stipendi, commercialista, riparazioni, commissioni… con la voce, l'importo IVA compresa, l'aliquota (o «Nessuna») e come è stata pagata. Con «Entrata» si registra un'altra entrata che non è l'incasso del giorno (un rinfresco fatturato, un rimborso). Le fatture elettroniche che non sono merce (luce, telefono, affitto) si registrano come spesa da Importa fatture: «Non è merce? Registrala come spesa» (o il pulsante sotto l'avviso di Claude), con imponibile e IVA presi dalla fattura; non entrano in magazzino ed escono dalle fatture da importare.\n- **La merce** sono gli acquisti già registrati (fatture, DDT e scontrini, senza quelli «solo storico prezzi»), alla data del documento. I DDT senza prezzi contano zero finché arriva la fattura: il riquadro lo dice.\n- In alto i quattro numeri del mese (incassi, merce, spese generali, resta), il grafico degli incassi giorno per giorno e i giorni senza incasso da toccare per registrarli; sotto i movimenti giorno per giorno, filtrabili. Ogni riga si apre, si modifica o si elimina (con Annulla).\n- **Esporta in Excel**: un file .xlsx per il commercialista con quattro fogli: Riepilogo mese per mese, Prima nota (tutti i movimenti con totali che seguono i filtri), Incassi giorno per giorno (con contanti, elettronico e reparti) e Spese per voce. Il periodo: il mese, l'anno o due date.\n- Gli incassi si scorporano dall'IVA con le aliquote lette dalla chiusura o, se non ci sono, con l'IVA sulle vendite di Impostazioni → Il tuo bar.\n\n## Prezzi\nAcquisti → Prezzi: lo storico del prezzo al kg, al litro o al pezzo di ogni articolo, con grafico e confronto fra fornitori, i rincari e i cali del periodo e quanto è cambiato il costo delle schede. La soglia dei rincari si sceglie in Impostazioni → Il tuo bar.\n\n## Cercare\nLa lente in alto (sul computer anche il tasto /): si sceglie cosa cercare (lotti prodotti, lotti acquistati, documenti, articoli, schede, fornitori) e il periodo; si cerca per parole, data (21/11) o mese (agosto), anche senza scrivere niente.\n\n## Modificare, eliminare, archiviare\nOgni riga degli elenchi ha **⋮** a sinistra (sulle schede in alto a destra): Modifica, Archivia, Duplica, Elimina. Sul telefono si trascina la riga a sinistra per Modifica ed Elimina; sul computer c'è il tasto destro. Quello che deve restare nello storico non si elimina: un articolo usato in una scheda o con merce già usata, una scheda con lotti prodotti, un documento con lotti usati, un fornitore con documenti. Articoli e schede si possono **archiviare**: spariscono dagli elenchi e restano nello storico. Un articolo con acquisti solo suoi e merce non toccata si elimina insieme a quegli acquisti.\n\n## Assistente\nSe l'assistente è nel piano del bar, si apre dal fumetto in alto o dal +. Gli si chiede a parole quello che si farebbe nell'app: cercare (fatture di agosto, cosa scade, quanta farina c'è), registrare (produzioni, acquisti anche con articoli nuovi, scarichi, rettifiche di giacenza, l'incasso del giorno e le spese della Prima nota), leggere la Prima nota (quanto si è incassato, quanto resta), cambiare (articoli, schede tecniche, lotti, documenti, fornitori, dati del bar), archiviare, unire doppioni, il registro HACCP (temperature, pulizie, giorni di chiusura), aprire una scheda o una sezione, scaricare un PDF. Vede anche le **fatture arrivate dalla posta** e non ancora importate («sono arrivate le fatture?»): le importa con il riepilogo, una per una o tutte insieme, e apre quelle da abbinare a mano. Dei documenti sa quando sono entrati nell'app («le fatture registrate oggi»): la data di un documento è quella della fattura. Per ogni modifica prepara un **riepilogo**: si applica con **Conferma** (o dicendo «sì»), si lascia con **Lascia stare** (o «no»), e dopo si torna indietro con **Annulla**. I pulsanti si accendono quando l'assistente ha finito di rispondere; a mani libere va bene anche il tocco: dice «Fatto» e ti riascolta. «Apri il modulo» lo porta nel modulo, da completare a mano. Più cose chieste insieme si confermano insieme. Se nel frattempo i dati cambiano, il riepilogo si aggiorna e si conferma di nuovo. **Eliminare per sempre** si conferma solo con il tasto rosso, mai a voce. Non tocca servizio, collegamenti, dispositivi, posta, sincronizzazione e backup. La voce che risponde a mani libere si sceglie in Impostazioni → Voce dell’assistente (o toccando la voce in cima alla chat): quella del telefono, oppure una voce neurale (Serena, Paola, Aurora, Leonardo, Giorgio, Riccardo) che si scarica una volta sul dispositivo e poi funziona anche senza rete; «Prova» la fa sentire, «Togli» libera lo spazio, e c’è la velocità.\n**A mani libere**: un tocco sul microfono e l'assistente ascolta, risponde a voce e riascolta; «sì» conferma, «basta» (o «Fine») chiude. Toccando il microfono mentre ascolta si manda subito, mentre parla lo si interrompe.\nSenza l'assistente nel piano c'è la **chat Aiuto** (Impostazioni → Aiuto): risponde su come si usa l'app, senza vedere i dati del bar.\n\n## Registro HACCP\nIl registro di autocontrollo (temperature e pulizie) si importa o si ricopia in Impostazioni → Registro HACCP. Ogni giorno si conferma con un tocco: la scheda si compila con i valori soliti, con nome e ora di chi conferma; le non conformità si segnano come NC con una nota. Il mese si scarica in PDF.\n\n## Impostazioni e dati\n- **Il tuo bar**: nome, indirizzo, partita IVA (compaiono in alto e sui PDF), vendite al Banco o solo scadenze, giorni di avviso, soglia dei rincari, IVA.\n- **Dispositivi del bar**: lo stesso bar su telefono, iPad, computer. Sul dispositivo che ha già il bar: «Mostra il QR» (se manca, fa prima collegare lo script del bar e accende la sincronizzazione). Sul dispositivo nuovo: dal benvenuto «Collega a un bar già avviato», oppure qui «Collega questo dispositivo» → «Inquadra il QR»: la fotocamera si apre dentro l'app (su iPhone e iPad non serve la fotocamera di sistema, che aprirebbe Safari invece dell'app sulla schermata Home). In alternativa «Con il link» e «Incolla il link». Sotto, lo stato della sincronizzazione e l'elenco dei dispositivi.\n- **Servizio e collegamenti**: l'attivazione del servizio (indirizzo e codice del bar, da chi ha installato Barista Flow) e lo script del bar per fatture dalla posta, notifiche e dispositivi.\n- **Dati e backup**: i dati stanno sul dispositivo; si esportano un backup completo e i CSV (giacenze, prezzi). Con lo script del bar telefono, computer e tablet hanno gli stessi dati (vedi Dispositivi del bar).\n- **Aspetto**: tema chiaro, scuro o automatico.\n- **Aiuto**: la chat (l'assistente, o la chat Aiuto se l'assistente non è nel piano), «Chiama l'assistenza» e «Scrivi a Barista Flow».\n\n## Servizio e abbonamento\nLettura delle etichette, controllo delle fatture, assistente e chat Aiuto passano dal servizio di chi ha installato Barista Flow, con un numero di foto e di richieste al mese; l'assistente c'è nei piani che lo comprendono. Se l'abbonamento è in scadenza compare un promemoria in Oggi; se è limitato si fermano lettura con Claude, assistente e fatture dalla posta; se è sospeso l'app va in sola lettura: si vede ed esporta tutto, ma non si registra niente di nuovo. Per pagamenti e problemi: Impostazioni → Aiuto → Chiama l'assistenza.\n";
 const assOn = () => claudeOn() && servCache()?.assistente === true;
 const aiutoOn = () => claudeOn() && !assOn() && servCache()?.aiuto === true;   // la chat Aiuto, dal ponte versione 11
 const assStrumenti = () => [...ASS_STRUMENTI, ...AZI_STRUMENTI];
@@ -6880,7 +7585,8 @@ Come lavori dentro l'app:
 - Non puoi attivare il servizio, collegare dispositivi, impostare lo script della posta, la sincronizzazione, i backup e il codice dei lotti: spiega dove si fa (Impostazioni).
 - Le righe che cominciano con [App] sono note dell'app (cosa è stato confermato, annullato o lasciato stare), non parole della persona. Quello che le note danno per confermato è già scritto nei dati: non chiederne di nuovo la conferma e non riproporlo.
 - Le risposte a volte si ascoltano: frasi brevi, niente tabelle né simboli, niente titoli; elenchi solo se servono.
-- Unità: kg, g, l, ml, pz. Importi e prezzi sono in euro senza IVA.
+- Unità: kg, g, l, ml, pz. Importi e prezzi sono in euro senza IVA, tranne l'incasso del giorno e l'importo di una spesa, che sono IVA compresa (come sulla chiusura di cassa e sulla bolletta).
+- La Prima nota (incassi del giorno, merce, spese generali e quanto resta) si legge con prima_nota; l'incasso di un giorno si registra con registra_incasso, bollette, affitto, stipendi e servizi con registra_spesa. La merce per il bar non è una spesa: sono gli acquisti.
 
 Guida dell'app:
 ${GUIDA}`;
@@ -6922,6 +7628,8 @@ const ASS_STRUMENTI = [
     input_schema: {type: 'object', properties: {documento: {type: 'string', description: 'Numero del documento'}, fornitore: {type: 'string'}, data: AS_DATA}}},
   {name: 'registro_haccp', description: 'Il registro HACCP di un mese (questo, se non c’è): voci, persone e, giorno per giorno, temperature e pulizie confermate (da chi e a che ora), non conformità, giorni chiusi e quelli che mancano.',
     input_schema: {type: 'object', properties: {mese: {type: 'string', description: 'AAAA-MM'}}}},
+  {name: 'prima_nota', description: 'La Prima nota di un periodo (questo mese, se non c’è): incassi con IVA e senza, contanti ed elettronico, reparti, merce comprata (acquisti, senza IVA), spese generali per voce, altre entrate e quanto resta, tutto senza IVA; i giorni senza incasso. Con dettaglio anche i movimenti uno per uno, dal più recente.',
+    input_schema: {type: 'object', properties: {dal: AS_DATA, al: AS_DATA, dettaglio: {type: 'boolean', description: 'true per avere anche i movimenti (al massimo 60)'}}}},
 ];
 
 /* --- un nome detto a voce → la cosa giusta: uguale, poi che comincia così, poi con tutte le parole; se sono più
@@ -7024,6 +7732,24 @@ const ASS_FARE = {
     if (!postaOn()) dati.posta = 'La posta non è collegata: le fatture si caricano da Acquisti → Importa fatture, o si collega lo script del bar.';
     if (xs.length && !feAiOn()) dati.claude = 'Claude non controlla le fatture di questo bar: le righe nuove si abbinano a mano, aprendo la fattura.';
     return {dati, righe: xs.length ? {fatture: xs.map(e => e.key)} : null};
+  },
+  prima_nota: i => {
+    const t = today(), da = isoOk(i.dal) || t.slice(0, 8) + '01', a0 = isoOk(i.al) || (da.slice(0, 7) < t.slice(0, 7) ? pnFine(da.slice(0, 7)) : t), a = a0 < da ? da : a0;   // solo il dal: fino alla fine di quel mese
+    if (daysBetween(da, a) > 800) return {dati: {errore: 'Al massimo due anni alla volta: dividi il periodo.'}};
+    const movs = pnMovimenti(da, a), c = pnConti(movs), manca = pnMancanti(da, a), rr = x => r2(x) || undefined;
+    const dati = {dal: da, al: a, incassi_con_iva: c.incLordo, incassi_senza_iva: c.incNetto, giorni_con_incasso: c.giorni, contanti: rr(c.contanti), elettronico: rr(c.elettronico),
+      reparti_con_iva: Object.keys(c.reparti).length ? Object.entries(c.reparti).sort((x, y) => y[1] - x[1]).map(([reparto, v]) => ({reparto, incasso: r2(v)})) : undefined,
+      merce_senza_iva: c.merce, documenti_senza_prezzi: c.daPrezzare || undefined, spese_generali_senza_iva: c.spese,
+      spese_per_voce: Object.entries(c.voci).sort((x, y) => y[1] - x[1]).map(([v, n]) => ({voce: PN_CATN[v], senza_iva: r2(n)})), altre_entrate_senza_iva: rr(c.entrate),
+      resta_senza_iva: c.resta, giorni_senza_incasso: manca.length ? manca : undefined, iva_sulle_vendite: cfg().iva};
+    if (!S.data.incassi.size) dati.nota = 'Nessun incasso registrato finora: la Prima nota comincia con l’incasso del giorno.';
+    if (i.dettaglio) {
+      dati.movimenti = movs.slice(0, 60).map(m => ({data: m.data, tipo: m.k === 'inc' ? 'incasso' : m.k === 'doc' ? 'merce' : m.entrata ? 'altra entrata' : 'spesa',
+        cosa: m.k === 'inc' ? 'Incasso del giorno' : m.k === 'doc' ? `${fornName(m.d.fornitoreId) || 'Fornitore'}, ${docName(m.d)}` : `${pnSpTitolo(m.s)}${m.entrata ? '' : ' (' + (PN_CATN[m.s.categoria] || 'Altro') + ')'}`,
+        senza_iva: m.netto, con_iva: m.k === 'doc' ? undefined : m.lordo}));
+      if (movs.length > 60) dati.nota_movimenti = `Ne mostro 60 su ${movs.length}, dal più recente: per gli altri restringi il periodo.`;
+    }
+    return {dati};
   },
   registro_haccp: i => {
     const c = hcfg(); if (!c) return {dati: {errore: 'Il registro HACCP non è impostato: si imposta in Impostazioni → Registro HACCP.'}};
@@ -7477,12 +8203,18 @@ const AZI_STRUMENTI = [
       nuovo_tipo: {type: 'string', enum: ['fattura', 'ddt', 'scontrino']}, fattura_collegata: {type: 'string'}, note: {type: 'string'},
       righe_cambia: {type: 'array', items: {type: 'object', properties: {articolo: {type: 'string'}, lotto: {type: 'string', description: 'Il lotto della riga, se l’articolo è su più righe'}, quantita: {type: 'number'}, unita: AZI_U, importo: {type: 'number'}, nuovo_lotto: {type: 'string'}, scadenza: AZI_D}, required: ['articolo']}},
       righe_aggiungi: {type: 'array', items: AZI_RIGA}, righe_togli: {type: 'array', items: {type: 'object', properties: {articolo: {type: 'string'}, lotto: {type: 'string'}}, required: ['articolo']}}}}},
+  {name: 'registra_incasso', description: 'Prepara l’incasso di un giorno nella Prima nota (ieri o oggi, come dice la persona): il totale della chiusura di cassa IVA compresa, e se li dice contanti, elettronico (carte e POS), non riscosso e i reparti. Con chiuso vero segna invece che quel giorno il bar era chiuso. Se il giorno ha già un incasso, lo sostituisce.',
+    input_schema: {type: 'object', properties: {data: AZI_D, totale: {type: 'number', description: 'Euro, IVA compresa'}, contanti: {type: 'number'}, elettronico: {type: 'number'}, non_riscosso: {type: 'number'},
+      reparti: {type: 'array', items: {type: 'object', properties: {nome: {type: 'string'}, importo: {type: 'number'}}, required: ['nome', 'importo']}}, chiuso: {type: 'boolean'}, note: {type: 'string'}}}},
+  {name: 'registra_spesa', description: 'Prepara una spesa generale nella Prima nota (bolletta, affitto, stipendi, commercialista, riparazione, commissioni…), o un’altra entrata che non è l’incasso del giorno (entrata vero). Non per la merce: quella è un acquisto (registra_acquisto). L’importo è quello pagato, IVA compresa; iva è l’aliquota compresa (0 se non c’è o non si sa).',
+    input_schema: {type: 'object', properties: {data: AZI_D, descrizione: {type: 'string'}, voce: {type: 'string', enum: PN_CAT.map(([v]) => v)}, importo: {type: 'number', description: 'Euro, IVA compresa'}, iva: {type: 'number', enum: PN_IVA},
+      pagamento: {type: 'string', enum: PN_PAG.map(([v]) => v)}, entrata: {type: 'boolean', description: 'Vero per un’altra entrata'}, fornitore: {type: 'string', description: 'Chi ha fatto la fattura, se c’è'}, numero: {type: 'string', description: 'Numero della fattura'}, note: {type: 'string'}}, required: ['descrizione', 'importo']}},
   {name: 'archivia', description: 'Prepara l’archiviazione di un articolo o di una scheda (sparisce dagli elenchi e resta nello storico), o il ripristino.',
     input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['articolo', 'scheda']}, nome: {type: 'string'}, ripristina: {type: 'boolean'}}, required: ['cosa', 'nome']}},
   {name: 'unisci_articoli', description: 'Prepara l’unione di due articoli doppioni con la stessa unità: acquisti, lotti, ricette e abbinamenti delle fatture passano a quello che resta; l’altro va in archivio.',
     input_schema: {type: 'object', properties: {togli: {type: 'string', description: 'Il doppione da unire'}, tieni: {type: 'string', description: 'L’articolo che resta'}}, required: ['togli', 'tieni']}},
-  {name: 'elimina', description: 'Prepara l’eliminazione per sempre, solo se la persona lo chiede: un documento d’acquisto, un lotto prodotto, uno scarico, un articolo, una scheda o un fornitore. Si conferma solo con il tasto rosso «Elimina per sempre», non a voce. Quello che resta nello storico non si elimina: se si può, proponi l’archivio.',
-    input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['documento', 'lotto', 'scarico', 'articolo', 'scheda', 'fornitore']}, nome: {type: 'string', description: 'Articolo, scheda o fornitore; per uno scarico, cosa è stato scaricato'},
+  {name: 'elimina', description: 'Prepara l’eliminazione per sempre, solo se la persona lo chiede: un documento d’acquisto, un lotto prodotto, uno scarico, un articolo, una scheda, un fornitore, l’incasso di un giorno o una spesa della Prima nota (per la spesa: descrizione in nome, e la data se serve). Si conferma solo con il tasto rosso «Elimina per sempre», non a voce. Quello che resta nello storico non si elimina: se si può, proponi l’archivio.',
+    input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['documento', 'lotto', 'scarico', 'articolo', 'scheda', 'fornitore', 'incasso', 'spesa']}, nome: {type: 'string', description: 'Articolo, scheda o fornitore; per uno scarico, cosa è stato scaricato; per una spesa, la descrizione'},
       documento: {type: 'string', description: 'Numero del documento'}, fornitore: {type: 'string'}, data: AZI_D, lotto: {type: 'string', description: 'Codice del lotto prodotto'}, motivo: {type: 'string', enum: ['vendita', 'scarto', 'uso'], description: 'Per uno scarico'}}, required: ['cosa']}},
   {name: 'haccp_temperature', description: 'Prepara le temperature del registro HACCP di un giorno (oggi se non c’è la data): ogni voce prende il valore solito; scrivi solo quelle diverse, quelle spente o riaccese, e per ogni valore fuori limite cosa è stato fatto.',
     input_schema: {type: 'object', properties: {data: AZI_D, chi: {type: 'string', description: 'Chi ha controllato'}, valori: {type: 'array', items: {type: 'object', properties: {voce: {type: 'string'}, gradi: {type: 'number'}}, required: ['voce', 'gradi']}},
@@ -7498,7 +8230,7 @@ const AZI_STRUMENTI = [
     input_schema: {type: 'object', properties: {fattura: {type: 'string', description: 'Numero della fattura'}, fornitore: {type: 'string'}, data: AZI_D}}},
   {name: 'apri', description: 'Apre una sezione dell’app o la scheda di qualcosa: articolo, scheda tecnica, lotto, documento, fornitore, prezzi di un articolo, l’elenco delle fatture da importare o una di loro (per abbinare le righe a mano). Non cambia niente.',
     input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['sezione', 'articolo', 'scheda', 'lotto', 'documento', 'fornitore', 'prezzi', 'fatture_da_importare', 'fattura_da_importare']},
-      sezione: {type: 'string', enum: ['oggi', 'banco', 'produzione', 'schede', 'magazzino', 'acquisti', 'prezzi', 'fornitori', 'haccp', 'impostazioni']}, nome: {type: 'string', description: 'Il nome, il codice del lotto o il numero del documento'}, fornitore: {type: 'string'}, data: AZI_D}, required: ['cosa']}},
+      sezione: {type: 'string', enum: ['oggi', 'banco', 'produzione', 'schede', 'magazzino', 'acquisti', 'prezzi', 'fornitori', 'primanota', 'haccp', 'impostazioni']}, nome: {type: 'string', description: 'Il nome, il codice del lotto o il numero del documento'}, fornitore: {type: 'string'}, data: AZI_D}, required: ['cosa']}},
   {name: 'scarica', description: 'Prepara il pulsante per scaricare: la scheda tecnica di un prodotto, la scheda di produzione di un lotto, il registro HACCP di un mese.',
     input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['scheda_tecnica', 'scheda_produzione', 'registro_haccp']}, nome: {type: 'string', description: 'Per la scheda tecnica'}, lotto: {type: 'string', description: 'Codice del lotto prodotto'}, mese: {type: 'string', description: 'AAAA-MM'}}, required: ['cosa']}},
 ];
@@ -7967,7 +8699,20 @@ const AZI_FARE = {
       if (e.no) throw aziNo(e.no);
       return aziPronta({elimina: true, titolo: `Fornitore «${f.nome}»`, righe: ['Nessun documento d’acquisto collegato'], ops: e.ops});
     }
-    throw aziNo('Cosa eliminare: documento, lotto, scarico, articolo, scheda o fornitore.');
+    if (i.cosa === 'incasso') {
+      const iso = validIso(i.data) ? i.data : ''; if (!iso) throw aziNo('Di quale giorno è l’incasso? Serve la data.');
+      const x = S.data.incassi.get(iso); if (!x) throw aziNo(`Nessun incasso registrato ${aziGiorno(iso)}.`);
+      return aziPronta({elimina: true, titolo: x.chiuso ? `Giorno di chiusura nella Prima nota: ${aziGiorno(iso)}` : `Incasso ${pnDiGiorno(iso)}: ${EUR(+x.totale)}`, righe: ['Esce dalla Prima nota'], ops: [{col: 'incassi', id: iso, doc: null}]});
+    }
+    if (i.cosa === 'spesa') {
+      const parole = norm(i.nome || '').split(/\s+/).filter(Boolean), iso = validIso(i.data) ? i.data : '';
+      const xs = [...S.data.spese.values()].filter(s => (!iso || s.data === iso) && parole.every(w => norm(`${s.descrizione || ''} ${s.fornitore?.nome || ''} ${PN_CATN[s.categoria] || ''}`).includes(w)))
+        .sort((a, b) => String(b.data).localeCompare(String(a.data)));
+      const desc = s => `${pnSpTitolo(s)}, ${EUR(+s.importo)} ${aziGiorno(s.data)}`;
+      if (xs.length !== 1) throw aziNo(xs.length ? 'Più spese corrispondono: chiedi quale (data o importo).' : 'Nessuna spesa così nella Prima nota.', {candidati: xs.slice(0, 8).map(desc)});
+      return aziPronta({elimina: true, titolo: `${xs[0].verso === 'entrata' ? 'Entrata' : 'Spesa'}: ${pnSpTitolo(xs[0])}`, righe: [aziNomeOk(desc(xs[0])), 'Esce dalla Prima nota'], ops: [{col: 'spese', id: xs[0].id, doc: null}]});
+    }
+    throw aziNo('Cosa eliminare: documento, lotto, scarico, articolo, scheda, fornitore, incasso o spesa.');
   },
   haccp_temperature: i => {
     const {c, iso} = aziHcGiorno(i);
@@ -8002,6 +8747,38 @@ const AZI_FARE = {
       righe: [quante ? `${quante === c.pulizie.length ? 'Tutte le voci' : quante === 1 ? '1 voce' : quante + ' voci'} conformi (C)` : '', ...c.pulizie.filter(v => nc[v.id]).map(v => `${hcNome(v)}, NC: ${nc[v.id]}`), `Firma: ${chi}`],
       avvisi: [x ? `Corregge la registrazione di ${x.chi} delle ${hcOra(x.t)}: resta segnata anche la prima conferma.` : ''], ls: [['bf-haccp-chi', chi]],
       ops: aziHcOps(iso, 'pul', {chi, t: Date.now(), nc}, chi, c, null)});
+  },
+  registra_incasso: i => {
+    const t = today(), iso = validIso(i.data) ? i.data : t, quando = aziGiorno(iso, t), prima = S.data.incassi.get(iso);
+    if (iso > t) throw aziNo('L’incasso si registra per oggi o per un giorno passato.');
+    const era = prima ? (prima.chiuso ? 'segnato come giorno di chiusura' : `${EUR(+prima.totale)}`) : '', avvisi = prima ? [`Sostituisce quello già registrato (${era})`] : [];
+    if (i.chiuso === true) return aziPronta({titolo: `Giorno di chiusura nella Prima nota: ${quando}`, righe: ['Quel giorno non manca l’incasso: il bar era chiuso'], avvisi, ops: [{col: 'incassi', id: iso, doc: {data: iso, chiuso: true, note: aziT(i.note, 300), fonte: 'assistente', t: Date.now(), creato: prima?.creato || Date.now()}}]});
+    const eur = (v, n) => { if (v == null || v === '') return null; const x = +v; if (!isFinite(x) || x < 0 || x > 1e6) throw aziNo(`${n}: l’importo non va bene.`); return r2(x); };
+    const tot = eur(i.totale, 'Totale'); if (!(tot > 0)) throw aziNo('Manca il totale della giornata, IVA compresa: chiedilo.');
+    let ct = eur(i.contanti, 'Contanti'), el = eur(i.elettronico, 'Elettronico'); const nr = eur(i.non_riscosso, 'Non riscosso') || 0;
+    if ((ct || 0) + (el || 0) + nr > tot + .01) throw aziNo('Contanti, elettronico e non riscosso superano il totale: chiedi i numeri giusti.');
+    if (ct != null && el == null) el = r2(tot - ct - nr); else if (el != null && ct == null) ct = r2(tot - el - nr);   // il resto
+    const reps = aziArr(i.reparti).map(r => ({nome: aziNomeOk(aziT(r?.nome, 40)), importo: eur(r?.importo, 'Reparto')})).filter(r => r.nome && r.importo != null);
+    const sr = r2(reps.reduce((s, r) => s + r.importo, 0));
+    if (reps.length && Math.abs(sr - tot) > .01) avvisi.push(`I reparti fanno ${EUR(sr)}, il totale è ${EUR(tot)}`);
+    const doc = {data: iso, totale: tot, ...(ct != null ? {contanti: ct} : {}), ...(el != null ? {elettronico: el} : {}), ...(nr ? {nonRiscosso: nr} : {}), ...(reps.length ? {reparti: reps} : {}),
+      note: aziT(i.note, 300), fonte: 'assistente', t: Date.now(), creato: prima?.creato || Date.now()};
+    return aziPronta({titolo: `Incasso ${pnDiGiorno(iso)}: ${EUR(tot)} IVA compresa`, righe: [ct != null ? `Contanti ${EUR(ct)}, elettronico ${EUR(el)}${nr ? `, non riscosso ${EUR(nr)}` : ''}` : '',
+      reps.length ? `Reparti: ${reps.map(r => `${r.nome} ${EUR(r.importo)}`).join(', ')}` : '', `Senza IVA ${EUR(pnSenzaIva(doc))}`, doc.note ? `Note: ${doc.note}` : ''], avvisi, ops: [{col: 'incassi', id: iso, doc}]});
+  },
+  registra_spesa: i => {
+    const t = today(), iso = validIso(i.data) ? i.data : t, entrata = i.entrata === true;
+    if (iso > addDays(t, 366)) throw aziNo('La data è troppo avanti.');
+    const imp = +i.importo; if (!(imp > 0) || imp > 1e6) throw aziNo('Manca l’importo pagato, IVA compresa: chiedilo.');
+    const descr = aziNomeOk(aziT(i.descrizione, 120)); if (!descr) throw aziNo('Manca la descrizione: chiedi che spesa è.');
+    const al = PN_IVA.includes(+i.iva) ? +i.iva : 0, voce = PN_CATN[i.voce] ? i.voce : 'altro', forn = aziT(i.fornitore, 80);
+    const doc = {data: iso, verso: entrata ? 'entrata' : 'uscita', descrizione: descr, ...(entrata ? {} : {categoria: voce}), importo: r2(imp), aliquota: al, pagamento: PN_PAGN[i.pagamento] ? i.pagamento : '',
+      note: aziT(i.note, 300), ...(forn ? {fornitore: {nome: forn, piva: ''}} : {}), ...(aziT(i.numero, 40) ? {numero: aziT(i.numero, 40)} : {}), creato: Date.now()};
+    const netto = pnSpNetto(doc), simili = [...S.data.spese.values()].filter(s => s.data === iso && Math.abs(+s.importo - doc.importo) < .01);
+    return aziPronta({titolo: `${entrata ? 'Entrata' : 'Spesa'} ${aziGiorno(iso, t)}: ${descr}, ${EUR(doc.importo)}`, righe: [entrata ? 'Altra entrata nella Prima nota' : `Voce: ${PN_CATN[voce]}`,
+      al ? `IVA ${al}% compresa: senza IVA ${EUR(netto)}` : 'Senza IVA indicata: conta tutto l’importo', doc.pagamento ? `${entrata ? 'Incassata' : 'Pagata'} con: ${PN_PAGN[doc.pagamento].toLowerCase()}` : '',
+      forn ? `Fornitore: ${forn}${doc.numero ? `, fattura n. ${doc.numero}` : ''}` : '', doc.note ? `Note: ${doc.note}` : ''],
+      avvisi: [simili.length ? `${aziNomeOk(aziGiorno(iso, t))} c’è già una spesa di ${EUR(doc.importo)}: ${pnSpTitolo(simili[0])}` : ''], ops: [{col: 'spese', id: uid(), doc}]});
   },
   haccp_giorno_chiuso: i => {
     const c = hcfg(); if (!c || !hcOn()) throw aziNo('Il registro HACCP non è impostato: si imposta in Impostazioni → Registro HACCP.');
@@ -8071,10 +8848,10 @@ const AZI_FARE = {
 AZI_FARE.apri.libero = AZI_FARE.scarica.libero = true;   // non cambiano i dati: si usano anche in sola lettura
 
 /* --- apri: dove andare --- */
-const AZI_SEZ = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: 'Prezzi', fornitori: 'Fornitori', haccp: 'Registro HACCP', impostazioni: 'Impostazioni'};
+const AZI_SEZ = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: 'Prezzi', fornitori: 'Fornitori', primanota: 'Prima nota', haccp: 'Registro HACCP', impostazioni: 'Impostazioni'};
 function aziApri(i) {
   if (i.cosa === 'sezione') {
-    const s = AZI_SEZ[i.sezione] ? i.sezione : ''; if (!s) throw aziNo('Quale sezione? oggi, banco, produzione, schede, magazzino, acquisti, prezzi, fornitori, haccp o impostazioni.');
+    const s = AZI_SEZ[i.sezione] ? i.sezione : ''; if (!s) throw aziNo('Quale sezione? oggi, banco, produzione, schede, magazzino, acquisti, prezzi, fornitori, primanota, haccp o impostazioni.');
     if (s === 'banco' && !vendite()) throw aziNo('Il Banco è spento: le vendite non si scaricano (Impostazioni → Il tuo bar).');
     if (s === 'haccp' && !hcOn()) throw aziNo('Il registro HACCP non è attivo: si imposta in Impostazioni → Registro HACCP.');
     return {k: 'sez', id: s, etichetta: AZI_SEZ[s]};
@@ -9891,6 +10668,39 @@ function buildSample(T = today()) {
   for (const d of docList) { const {id, _f, _urg, ...v} = d; out.documenti[id] = {...v, ...E}; }
   for (const [id, p] of Object.entries(prods)) out.produzioni[id] = {...p, ...E};
   for (const [id, m] of Object.entries(movs)) out.movimenti[id] = {...m, ...E};
+
+  // la Prima nota: l'incasso di ogni giorno passato della finestra (quasi sempre letto dalla foto della chiusura) e le spese
+  // generali del periodo, con fornitori di fantasia. Nel fine settimana si incassa di più.
+  const cent = v => Math.round(v * 100) / 100, REP = [['Caffetteria', .37], ['Pasticceria', .33], ['Bevande', .17], ['Salato', 0]];
+  out.incassi = {}; out.spese = {};
+  for (let d = W; d < T; d = addDays(d, 1)) {
+    const we = [0, 6].includes(dow(d)), tot = cent((we ? 660 : 440) * (.86 + h('inc', d) * .28));
+    const el = cent(tot * (.4 + h('el', d) * .18));
+    let resto = tot;
+    const reparti = REP.map(([nome, q], i) => { const v = i === REP.length - 1 ? cent(resto) : cent(tot * q * (.9 + h('rep', d, i) * .2)); resto -= v; return {nome, importo: v}; });
+    out.incassi[d] = {data: d, totale: tot, contanti: cent(tot - el), elettronico: el, reparti, documenti: Math.round(tot / (3.6 + h('doc', d))), note: '',
+      fonte: h('fonte', d) < .8 ? 'foto' : 'mano', t: ts(d, 21, 10), creato: ts(d, 21, 10), ...E};
+  }
+  const SPESE = [
+    [2, {descrizione: 'Consulenza e tenuta della contabilità', categoria: 'servizi', imponibile: 250, al: 22, pagamento: 'bonifico', fornitore: 'Studio Conti e Associati', fattura: true}],
+    [4, {descrizione: 'Disinfestazione periodica', categoria: 'servizi', imponibile: 80, al: 22, pagamento: 'bonifico', fornitore: 'Igiene Ambiente Sud', fattura: true}],
+    [6, {descrizione: 'Affitto del locale', categoria: 'affitto', importo: 1200, al: 0, pagamento: 'bonifico', note: 'Canone del mese'}],
+    [7, {descrizione: 'Stipendi del mese', categoria: 'personale', importo: 2650, al: 0, pagamento: 'bonifico', note: 'Netti in busta paga; i contributi a parte'}],
+    [9, {descrizione: 'Linea fissa e fibra del bar', categoria: 'telefono', imponibile: 40.9, al: 22, pagamento: 'carta', fornitore: 'Rete Mediterranea Telecomunicazioni', fattura: true}],
+    [12, {descrizione: 'Bolletta della luce', categoria: 'utenze', imponibile: 398.6, al: 22, pagamento: 'bonifico', fornitore: 'Energia Chiara', fattura: true}],
+    [15, {descrizione: 'Riparazione della macchina del caffè', categoria: 'manutenzione', imponibile: 110, al: 22, pagamento: 'contanti', fornitore: 'Espresso Service Assistenza', fattura: true}],
+    [18, {descrizione: 'Bolletta del gas', categoria: 'utenze', imponibile: 108.5, al: 22, pagamento: 'bonifico', fornitore: 'Energia Chiara', fattura: true}],
+    [20, {descrizione: 'Commissioni del POS', categoria: 'banca', importo: 38.6, al: 0, pagamento: 'altro'}],
+    [22, {descrizione: 'Rinfresco su ordinazione per una festa', verso: 'entrata', imponibile: 345.45, al: 10, pagamento: 'bonifico'}],
+    [24, {descrizione: 'Bolletta dell’acqua', categoria: 'utenze', imponibile: 58.9, al: 10, pagamento: 'bonifico', fornitore: 'Acque del Borgo', fattura: true}]
+  ];
+  SPESE.forEach(([off, s], i) => {
+    const d = addDays(W, off); if (d >= T) return;
+    const iva = s.imponibile != null ? cent(s.imponibile * s.al / 100) : null, importo = s.imponibile != null ? cent(s.imponibile + iva) : s.importo;
+    out.spese['es-sp-' + (i + 1)] = {data: d, verso: s.verso || 'uscita', descrizione: s.descrizione, ...(s.categoria ? {categoria: s.categoria} : {}), importo,
+      ...(s.fattura ? {imponibile: s.imponibile, iva} : {aliquota: s.al}), pagamento: s.pagamento, note: s.note || '',
+      ...(s.fornitore ? {fornitore: {nome: s.fornitore, piva: ''}, numero: `${1 + Math.floor(doy(d) * 1.7 + h('nsp', i) * 9)}/${d.slice(0, 4)}`} : {}), creato: ts(d, 18, 30), ...E};
+  });
   return out;
 }
 
@@ -9998,17 +10808,17 @@ function sheetProva() {
 }
 
 /* ---------- file scaricabili ---------- */
-const MIME = {pdf: 'application/pdf', html: 'text/html', csv: 'text/csv', json: 'application/json'};
+const MIME = {pdf: 'application/pdf', html: 'text/html', csv: 'text/csv', json: 'application/json', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 async function saveFile(filename, data) {
   filename = filename.replace(/[\\/:*?"<>|]+/g, '-');
   if (S.mode === 'local') {
     const type = MIME[filename.split('.').pop().toLowerCase()] || 'application/octet-stream', blob = new Blob([data], {type});
-    // su iPhone e iPad il PDF passa dal foglio di condivisione (Salva su File, Stampa, Mail, WhatsApp): dall'app
-    // aggiunta alla schermata Home un download diretto si aprirebbe in un riquadro senza uscita
-    if (type === 'application/pdf' && notifIos() && navigator.canShare) {
+    // su iPhone e iPad il PDF e il file Excel passano dal foglio di condivisione (Salva su File, Stampa, Mail, WhatsApp):
+    // dall'app aggiunta alla schermata Home un download diretto si aprirebbe in un riquadro senza uscita
+    if ((type === 'application/pdf' || type === MIME.xlsx) && notifIos() && navigator.canShare) {
       const file = new File([blob], filename, {type});
       if (navigator.canShare({files: [file]})) {
-        try { await navigator.share({files: [file], title: filename.replace(/\.pdf$/i, '')}); return; }
+        try { await navigator.share({files: [file], title: filename.replace(/\.(pdf|xlsx)$/i, '')}); return; }
         catch (e) { if (e?.name === 'AbortError') return; }
       }
     }
@@ -10130,6 +10940,19 @@ const ACT = {
   // dalla fotocamera del Magazzino: il modulo dell'articolo nuovo e subito la foto (nello stesso tocco, come vuole Safari)
   'new-art-foto': () => { if (!guard()) return; formArticolo(); $('.sheet-wrap:last-child input[data-file=etichetta-art]')?.click(); },
   'new-forn': () => { if (guard()) formFornitore(); },
+  // Prima nota: incassi del giorno, spese e altre entrate, il mese, l'Excel
+  'new-incasso': b => { if (guard()) formIncasso(b.dataset.d || null); },
+  'open-incasso': b => formIncasso(b.dataset.id),
+  'del-incasso': b => pnElimina('incassi', b.dataset.id),
+  'new-spesa': () => { if (guard()) formSpesa(); },
+  'open-spesa': b => formSpesa(b.dataset.id),
+  'del-spesa': b => pnElimina('spese', b.dataset.id),
+  'pn-mese': b => { UI.pnMese = hcMeseSposta(pnMese(), +b.dataset.d); renderMain(); },
+  'pn-excel': () => sheetPnExcel(),
+  'pn-rep-add': b => { const o = sheetOf(b); if (!o?.st?.reparti) return; o.st.reparti.push({nome: '', importo: ''}); o.dirty = true; paintSheet(o); $$('.pn-rep input', o.el).at(-2)?.focus(); },
+  'pn-rep-via': b => { const o = sheetOf(b); if (!o?.st?.reparti) return; o.st.reparti.splice(+b.dataset.i, 1); o.dirty = true; paintSheet(o); },
+  'pn-aliquote-via': b => { const o = sheetOf(b); if (!o?.st) return; o.st.aliquote = []; o.dirty = true; paintSheet(o); },
+  'pn-spesa-fe': b => { const o = sheetOf(b); if (o?.entry) pnSpesaDaFattura(o.entry, o); },
   'open-lotto': b => sheetLotto(b.dataset.id),
   'open-acq': b => sheetLottoAcq(b.dataset.id),
   'open-ric': b => sheetScheda(b.dataset.id),
@@ -10390,6 +11213,8 @@ const AZ = {   // per ogni tipo: il nome e le voci [azione, etichetta, icona, cl
   doc: id => { const d = S.data.documenti.get(id); return d && {nome: docName(d), voci: [['edit-doc', 'Modifica', IC.pen], ['del-doc', 'Elimina', IC.trash, 'dan']]}; },
   prod: id => { const l = drv().prod.get(id); return l && {nome: `${lotName(l)}, lotto ${l.p.lotto}`, voci: [['edit-prod', 'Modifica', IC.pen], ['del-prod', 'Elimina', IC.trash, 'dan']]}; },
   forn: id => { const f = S.data.fornitori.get(id); return f && {nome: f.nome, voci: [['open-forn', 'Modifica', IC.pen], ['del-forn', 'Elimina', IC.trash, 'dan']]}; },
+  inc: id => { const x = S.data.incassi.get(id); return x && {nome: x.chiuso ? `Giorno di chiusura ${pnDiGiorno(id)}` : `Incasso ${pnDiGiorno(id)}`, voci: [['open-incasso', 'Modifica', IC.pen], ['del-incasso', 'Elimina', IC.trash, 'dan']]}; },
+  sp: id => { const s = S.data.spese.get(id); return s && {nome: pnSpTitolo(s), voci: [['open-spesa', 'Modifica', IC.pen], ['del-spesa', 'Elimina', IC.trash, 'dan']]}; },
 };
 function apriAzioni(k, id) {
   const v = AZ[k]?.(id); if (!v) return;
@@ -10527,6 +11352,7 @@ function onFile(t) {
   else if (t.dataset.file === 'fe') { const o = sheetOf(t); if (o) feAddFiles(o, files); }
   else if (t.dataset.file === 'etichetta') { const o = sheetOf(t); if (o) claudeLeggi(o, {...t.dataset}, files); }
   else if (t.dataset.file === 'etichetta-art') { const o = sheetOf(t); if (o) claudeLeggiArt(o, files); }
+  else if (t.dataset.file === 'chiusura') { const o = sheetOf(t); if (o) pnLeggiChiusura(o, files); }
   else if (t.dataset.file === 'haccp') hcImporta(files[0]);
 }
 async function saveCfg(f) {

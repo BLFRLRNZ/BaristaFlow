@@ -144,7 +144,7 @@ with sync_playwright() as p:
     b0, b1 = c[0], c[1]
     check(len(c) == 2 and b0["cosa"] == "assistente" and b0["codice"] == "BF-7KQ3-M9XT" and b0["domanda"] is True and b1["domanda"] is False, "due giri: solo il primo conta come domanda")
     nomi = [s["name"] for s in b0["strumenti"]]
-    check(nomi[:8] == ["cerca", "giacenze", "scadenze", "prezzi", "scheda", "fatture_da_importare", "documento", "registro_haccp"] and "registra_produzione" in nomi and "importa_fattura" in nomi and all(s["input_schema"]["type"] == "object" for s in b0["strumenti"]), f"gli strumenti dell'app: {nomi}")
+    check(nomi[:8] == ["cerca", "giacenze", "scadenze", "prezzi", "scheda", "fatture_da_importare", "documento", "registro_haccp"] and nomi[8] == "prima_nota" and "registra_produzione" in nomi and "importa_fattura" in nomi and "registra_incasso" in nomi and all(s["input_schema"]["type"] == "object" for s in b0["strumenti"]), f"gli strumenti dell'app: {nomi}")
     check("Oggi è martedì 24 novembre 2026 (2026-11-24)" in b0["sistema"] and "Il bar si chiama Bar di prova" in b0["sistema"] and "Guida dell'app" in b0["sistema"] and "Registrare una produzione" in b0["sistema"], "le istruzioni: oggi, il bar e la guida dell'app")
     check(b0["messaggi"] == [{"role": "user", "content": "Registrami una produzione di 1,5 kg di biscotti"}], "la domanda come l'ha scritta")
     r = risultati(b1)[0]

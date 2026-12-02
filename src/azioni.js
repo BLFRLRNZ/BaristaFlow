@@ -180,12 +180,18 @@ const AZI_STRUMENTI = [
       nuovo_tipo: {type: 'string', enum: ['fattura', 'ddt', 'scontrino']}, fattura_collegata: {type: 'string'}, note: {type: 'string'},
       righe_cambia: {type: 'array', items: {type: 'object', properties: {articolo: {type: 'string'}, lotto: {type: 'string', description: 'Il lotto della riga, se l’articolo è su più righe'}, quantita: {type: 'number'}, unita: AZI_U, importo: {type: 'number'}, nuovo_lotto: {type: 'string'}, scadenza: AZI_D}, required: ['articolo']}},
       righe_aggiungi: {type: 'array', items: AZI_RIGA}, righe_togli: {type: 'array', items: {type: 'object', properties: {articolo: {type: 'string'}, lotto: {type: 'string'}}, required: ['articolo']}}}}},
+  {name: 'registra_incasso', description: 'Prepara l’incasso di un giorno nella Prima nota (ieri o oggi, come dice la persona): il totale della chiusura di cassa IVA compresa, e se li dice contanti, elettronico (carte e POS), non riscosso e i reparti. Con chiuso vero segna invece che quel giorno il bar era chiuso. Se il giorno ha già un incasso, lo sostituisce.',
+    input_schema: {type: 'object', properties: {data: AZI_D, totale: {type: 'number', description: 'Euro, IVA compresa'}, contanti: {type: 'number'}, elettronico: {type: 'number'}, non_riscosso: {type: 'number'},
+      reparti: {type: 'array', items: {type: 'object', properties: {nome: {type: 'string'}, importo: {type: 'number'}}, required: ['nome', 'importo']}}, chiuso: {type: 'boolean'}, note: {type: 'string'}}}},
+  {name: 'registra_spesa', description: 'Prepara una spesa generale nella Prima nota (bolletta, affitto, stipendi, commercialista, riparazione, commissioni…), o un’altra entrata che non è l’incasso del giorno (entrata vero). Non per la merce: quella è un acquisto (registra_acquisto). L’importo è quello pagato, IVA compresa; iva è l’aliquota compresa (0 se non c’è o non si sa).',
+    input_schema: {type: 'object', properties: {data: AZI_D, descrizione: {type: 'string'}, voce: {type: 'string', enum: PN_CAT.map(([v]) => v)}, importo: {type: 'number', description: 'Euro, IVA compresa'}, iva: {type: 'number', enum: PN_IVA},
+      pagamento: {type: 'string', enum: PN_PAG.map(([v]) => v)}, entrata: {type: 'boolean', description: 'Vero per un’altra entrata'}, fornitore: {type: 'string', description: 'Chi ha fatto la fattura, se c’è'}, numero: {type: 'string', description: 'Numero della fattura'}, note: {type: 'string'}}, required: ['descrizione', 'importo']}},
   {name: 'archivia', description: 'Prepara l’archiviazione di un articolo o di una scheda (sparisce dagli elenchi e resta nello storico), o il ripristino.',
     input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['articolo', 'scheda']}, nome: {type: 'string'}, ripristina: {type: 'boolean'}}, required: ['cosa', 'nome']}},
   {name: 'unisci_articoli', description: 'Prepara l’unione di due articoli doppioni con la stessa unità: acquisti, lotti, ricette e abbinamenti delle fatture passano a quello che resta; l’altro va in archivio.',
     input_schema: {type: 'object', properties: {togli: {type: 'string', description: 'Il doppione da unire'}, tieni: {type: 'string', description: 'L’articolo che resta'}}, required: ['togli', 'tieni']}},
-  {name: 'elimina', description: 'Prepara l’eliminazione per sempre, solo se la persona lo chiede: un documento d’acquisto, un lotto prodotto, uno scarico, un articolo, una scheda o un fornitore. Si conferma solo con il tasto rosso «Elimina per sempre», non a voce. Quello che resta nello storico non si elimina: se si può, proponi l’archivio.',
-    input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['documento', 'lotto', 'scarico', 'articolo', 'scheda', 'fornitore']}, nome: {type: 'string', description: 'Articolo, scheda o fornitore; per uno scarico, cosa è stato scaricato'},
+  {name: 'elimina', description: 'Prepara l’eliminazione per sempre, solo se la persona lo chiede: un documento d’acquisto, un lotto prodotto, uno scarico, un articolo, una scheda, un fornitore, l’incasso di un giorno o una spesa della Prima nota (per la spesa: descrizione in nome, e la data se serve). Si conferma solo con il tasto rosso «Elimina per sempre», non a voce. Quello che resta nello storico non si elimina: se si può, proponi l’archivio.',
+    input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['documento', 'lotto', 'scarico', 'articolo', 'scheda', 'fornitore', 'incasso', 'spesa']}, nome: {type: 'string', description: 'Articolo, scheda o fornitore; per uno scarico, cosa è stato scaricato; per una spesa, la descrizione'},
       documento: {type: 'string', description: 'Numero del documento'}, fornitore: {type: 'string'}, data: AZI_D, lotto: {type: 'string', description: 'Codice del lotto prodotto'}, motivo: {type: 'string', enum: ['vendita', 'scarto', 'uso'], description: 'Per uno scarico'}}, required: ['cosa']}},
   {name: 'haccp_temperature', description: 'Prepara le temperature del registro HACCP di un giorno (oggi se non c’è la data): ogni voce prende il valore solito; scrivi solo quelle diverse, quelle spente o riaccese, e per ogni valore fuori limite cosa è stato fatto.',
     input_schema: {type: 'object', properties: {data: AZI_D, chi: {type: 'string', description: 'Chi ha controllato'}, valori: {type: 'array', items: {type: 'object', properties: {voce: {type: 'string'}, gradi: {type: 'number'}}, required: ['voce', 'gradi']}},
@@ -201,7 +207,7 @@ const AZI_STRUMENTI = [
     input_schema: {type: 'object', properties: {fattura: {type: 'string', description: 'Numero della fattura'}, fornitore: {type: 'string'}, data: AZI_D}}},
   {name: 'apri', description: 'Apre una sezione dell’app o la scheda di qualcosa: articolo, scheda tecnica, lotto, documento, fornitore, prezzi di un articolo, l’elenco delle fatture da importare o una di loro (per abbinare le righe a mano). Non cambia niente.',
     input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['sezione', 'articolo', 'scheda', 'lotto', 'documento', 'fornitore', 'prezzi', 'fatture_da_importare', 'fattura_da_importare']},
-      sezione: {type: 'string', enum: ['oggi', 'banco', 'produzione', 'schede', 'magazzino', 'acquisti', 'prezzi', 'fornitori', 'haccp', 'impostazioni']}, nome: {type: 'string', description: 'Il nome, il codice del lotto o il numero del documento'}, fornitore: {type: 'string'}, data: AZI_D}, required: ['cosa']}},
+      sezione: {type: 'string', enum: ['oggi', 'banco', 'produzione', 'schede', 'magazzino', 'acquisti', 'prezzi', 'fornitori', 'primanota', 'haccp', 'impostazioni']}, nome: {type: 'string', description: 'Il nome, il codice del lotto o il numero del documento'}, fornitore: {type: 'string'}, data: AZI_D}, required: ['cosa']}},
   {name: 'scarica', description: 'Prepara il pulsante per scaricare: la scheda tecnica di un prodotto, la scheda di produzione di un lotto, il registro HACCP di un mese.',
     input_schema: {type: 'object', properties: {cosa: {type: 'string', enum: ['scheda_tecnica', 'scheda_produzione', 'registro_haccp']}, nome: {type: 'string', description: 'Per la scheda tecnica'}, lotto: {type: 'string', description: 'Codice del lotto prodotto'}, mese: {type: 'string', description: 'AAAA-MM'}}, required: ['cosa']}},
 ];
@@ -670,7 +676,20 @@ const AZI_FARE = {
       if (e.no) throw aziNo(e.no);
       return aziPronta({elimina: true, titolo: `Fornitore «${f.nome}»`, righe: ['Nessun documento d’acquisto collegato'], ops: e.ops});
     }
-    throw aziNo('Cosa eliminare: documento, lotto, scarico, articolo, scheda o fornitore.');
+    if (i.cosa === 'incasso') {
+      const iso = validIso(i.data) ? i.data : ''; if (!iso) throw aziNo('Di quale giorno è l’incasso? Serve la data.');
+      const x = S.data.incassi.get(iso); if (!x) throw aziNo(`Nessun incasso registrato ${aziGiorno(iso)}.`);
+      return aziPronta({elimina: true, titolo: x.chiuso ? `Giorno di chiusura nella Prima nota: ${aziGiorno(iso)}` : `Incasso ${pnDiGiorno(iso)}: ${EUR(+x.totale)}`, righe: ['Esce dalla Prima nota'], ops: [{col: 'incassi', id: iso, doc: null}]});
+    }
+    if (i.cosa === 'spesa') {
+      const parole = norm(i.nome || '').split(/\s+/).filter(Boolean), iso = validIso(i.data) ? i.data : '';
+      const xs = [...S.data.spese.values()].filter(s => (!iso || s.data === iso) && parole.every(w => norm(`${s.descrizione || ''} ${s.fornitore?.nome || ''} ${PN_CATN[s.categoria] || ''}`).includes(w)))
+        .sort((a, b) => String(b.data).localeCompare(String(a.data)));
+      const desc = s => `${pnSpTitolo(s)}, ${EUR(+s.importo)} ${aziGiorno(s.data)}`;
+      if (xs.length !== 1) throw aziNo(xs.length ? 'Più spese corrispondono: chiedi quale (data o importo).' : 'Nessuna spesa così nella Prima nota.', {candidati: xs.slice(0, 8).map(desc)});
+      return aziPronta({elimina: true, titolo: `${xs[0].verso === 'entrata' ? 'Entrata' : 'Spesa'}: ${pnSpTitolo(xs[0])}`, righe: [aziNomeOk(desc(xs[0])), 'Esce dalla Prima nota'], ops: [{col: 'spese', id: xs[0].id, doc: null}]});
+    }
+    throw aziNo('Cosa eliminare: documento, lotto, scarico, articolo, scheda, fornitore, incasso o spesa.');
   },
   haccp_temperature: i => {
     const {c, iso} = aziHcGiorno(i);
@@ -705,6 +724,38 @@ const AZI_FARE = {
       righe: [quante ? `${quante === c.pulizie.length ? 'Tutte le voci' : quante === 1 ? '1 voce' : quante + ' voci'} conformi (C)` : '', ...c.pulizie.filter(v => nc[v.id]).map(v => `${hcNome(v)}, NC: ${nc[v.id]}`), `Firma: ${chi}`],
       avvisi: [x ? `Corregge la registrazione di ${x.chi} delle ${hcOra(x.t)}: resta segnata anche la prima conferma.` : ''], ls: [['bf-haccp-chi', chi]],
       ops: aziHcOps(iso, 'pul', {chi, t: Date.now(), nc}, chi, c, null)});
+  },
+  registra_incasso: i => {
+    const t = today(), iso = validIso(i.data) ? i.data : t, quando = aziGiorno(iso, t), prima = S.data.incassi.get(iso);
+    if (iso > t) throw aziNo('L’incasso si registra per oggi o per un giorno passato.');
+    const era = prima ? (prima.chiuso ? 'segnato come giorno di chiusura' : `${EUR(+prima.totale)}`) : '', avvisi = prima ? [`Sostituisce quello già registrato (${era})`] : [];
+    if (i.chiuso === true) return aziPronta({titolo: `Giorno di chiusura nella Prima nota: ${quando}`, righe: ['Quel giorno non manca l’incasso: il bar era chiuso'], avvisi, ops: [{col: 'incassi', id: iso, doc: {data: iso, chiuso: true, note: aziT(i.note, 300), fonte: 'assistente', t: Date.now(), creato: prima?.creato || Date.now()}}]});
+    const eur = (v, n) => { if (v == null || v === '') return null; const x = +v; if (!isFinite(x) || x < 0 || x > 1e6) throw aziNo(`${n}: l’importo non va bene.`); return r2(x); };
+    const tot = eur(i.totale, 'Totale'); if (!(tot > 0)) throw aziNo('Manca il totale della giornata, IVA compresa: chiedilo.');
+    let ct = eur(i.contanti, 'Contanti'), el = eur(i.elettronico, 'Elettronico'); const nr = eur(i.non_riscosso, 'Non riscosso') || 0;
+    if ((ct || 0) + (el || 0) + nr > tot + .01) throw aziNo('Contanti, elettronico e non riscosso superano il totale: chiedi i numeri giusti.');
+    if (ct != null && el == null) el = r2(tot - ct - nr); else if (el != null && ct == null) ct = r2(tot - el - nr);   // il resto
+    const reps = aziArr(i.reparti).map(r => ({nome: aziNomeOk(aziT(r?.nome, 40)), importo: eur(r?.importo, 'Reparto')})).filter(r => r.nome && r.importo != null);
+    const sr = r2(reps.reduce((s, r) => s + r.importo, 0));
+    if (reps.length && Math.abs(sr - tot) > .01) avvisi.push(`I reparti fanno ${EUR(sr)}, il totale è ${EUR(tot)}`);
+    const doc = {data: iso, totale: tot, ...(ct != null ? {contanti: ct} : {}), ...(el != null ? {elettronico: el} : {}), ...(nr ? {nonRiscosso: nr} : {}), ...(reps.length ? {reparti: reps} : {}),
+      note: aziT(i.note, 300), fonte: 'assistente', t: Date.now(), creato: prima?.creato || Date.now()};
+    return aziPronta({titolo: `Incasso ${pnDiGiorno(iso)}: ${EUR(tot)} IVA compresa`, righe: [ct != null ? `Contanti ${EUR(ct)}, elettronico ${EUR(el)}${nr ? `, non riscosso ${EUR(nr)}` : ''}` : '',
+      reps.length ? `Reparti: ${reps.map(r => `${r.nome} ${EUR(r.importo)}`).join(', ')}` : '', `Senza IVA ${EUR(pnSenzaIva(doc))}`, doc.note ? `Note: ${doc.note}` : ''], avvisi, ops: [{col: 'incassi', id: iso, doc}]});
+  },
+  registra_spesa: i => {
+    const t = today(), iso = validIso(i.data) ? i.data : t, entrata = i.entrata === true;
+    if (iso > addDays(t, 366)) throw aziNo('La data è troppo avanti.');
+    const imp = +i.importo; if (!(imp > 0) || imp > 1e6) throw aziNo('Manca l’importo pagato, IVA compresa: chiedilo.');
+    const descr = aziNomeOk(aziT(i.descrizione, 120)); if (!descr) throw aziNo('Manca la descrizione: chiedi che spesa è.');
+    const al = PN_IVA.includes(+i.iva) ? +i.iva : 0, voce = PN_CATN[i.voce] ? i.voce : 'altro', forn = aziT(i.fornitore, 80);
+    const doc = {data: iso, verso: entrata ? 'entrata' : 'uscita', descrizione: descr, ...(entrata ? {} : {categoria: voce}), importo: r2(imp), aliquota: al, pagamento: PN_PAGN[i.pagamento] ? i.pagamento : '',
+      note: aziT(i.note, 300), ...(forn ? {fornitore: {nome: forn, piva: ''}} : {}), ...(aziT(i.numero, 40) ? {numero: aziT(i.numero, 40)} : {}), creato: Date.now()};
+    const netto = pnSpNetto(doc), simili = [...S.data.spese.values()].filter(s => s.data === iso && Math.abs(+s.importo - doc.importo) < .01);
+    return aziPronta({titolo: `${entrata ? 'Entrata' : 'Spesa'} ${aziGiorno(iso, t)}: ${descr}, ${EUR(doc.importo)}`, righe: [entrata ? 'Altra entrata nella Prima nota' : `Voce: ${PN_CATN[voce]}`,
+      al ? `IVA ${al}% compresa: senza IVA ${EUR(netto)}` : 'Senza IVA indicata: conta tutto l’importo', doc.pagamento ? `${entrata ? 'Incassata' : 'Pagata'} con: ${PN_PAGN[doc.pagamento].toLowerCase()}` : '',
+      forn ? `Fornitore: ${forn}${doc.numero ? `, fattura n. ${doc.numero}` : ''}` : '', doc.note ? `Note: ${doc.note}` : ''],
+      avvisi: [simili.length ? `${aziNomeOk(aziGiorno(iso, t))} c’è già una spesa di ${EUR(doc.importo)}: ${pnSpTitolo(simili[0])}` : ''], ops: [{col: 'spese', id: uid(), doc}]});
   },
   haccp_giorno_chiuso: i => {
     const c = hcfg(); if (!c || !hcOn()) throw aziNo('Il registro HACCP non è impostato: si imposta in Impostazioni → Registro HACCP.');
@@ -774,10 +825,10 @@ const AZI_FARE = {
 AZI_FARE.apri.libero = AZI_FARE.scarica.libero = true;   // non cambiano i dati: si usano anche in sola lettura
 
 /* --- apri: dove andare --- */
-const AZI_SEZ = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: 'Prezzi', fornitori: 'Fornitori', haccp: 'Registro HACCP', impostazioni: 'Impostazioni'};
+const AZI_SEZ = {oggi: 'Oggi', banco: 'Banco', produzione: 'Produzione', schede: 'Schede tecniche', magazzino: 'Magazzino', acquisti: 'Acquisti', prezzi: 'Prezzi', fornitori: 'Fornitori', primanota: 'Prima nota', haccp: 'Registro HACCP', impostazioni: 'Impostazioni'};
 function aziApri(i) {
   if (i.cosa === 'sezione') {
-    const s = AZI_SEZ[i.sezione] ? i.sezione : ''; if (!s) throw aziNo('Quale sezione? oggi, banco, produzione, schede, magazzino, acquisti, prezzi, fornitori, haccp o impostazioni.');
+    const s = AZI_SEZ[i.sezione] ? i.sezione : ''; if (!s) throw aziNo('Quale sezione? oggi, banco, produzione, schede, magazzino, acquisti, prezzi, fornitori, primanota, haccp o impostazioni.');
     if (s === 'banco' && !vendite()) throw aziNo('Il Banco è spento: le vendite non si scaricano (Impostazioni → Il tuo bar).');
     if (s === 'haccp' && !hcOn()) throw aziNo('Il registro HACCP non è attivo: si imposta in Impostazioni → Registro HACCP.');
     return {k: 'sez', id: s, etichetta: AZI_SEZ[s]};

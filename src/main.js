@@ -1,15 +1,15 @@
 /* ---------- file scaricabili ---------- */
-const MIME = {pdf: 'application/pdf', html: 'text/html', csv: 'text/csv', json: 'application/json'};
+const MIME = {pdf: 'application/pdf', html: 'text/html', csv: 'text/csv', json: 'application/json', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 async function saveFile(filename, data) {
   filename = filename.replace(/[\\/:*?"<>|]+/g, '-');
   if (S.mode === 'local') {
     const type = MIME[filename.split('.').pop().toLowerCase()] || 'application/octet-stream', blob = new Blob([data], {type});
-    // su iPhone e iPad il PDF passa dal foglio di condivisione (Salva su File, Stampa, Mail, WhatsApp): dall'app
-    // aggiunta alla schermata Home un download diretto si aprirebbe in un riquadro senza uscita
-    if (type === 'application/pdf' && notifIos() && navigator.canShare) {
+    // su iPhone e iPad il PDF e il file Excel passano dal foglio di condivisione (Salva su File, Stampa, Mail, WhatsApp):
+    // dall'app aggiunta alla schermata Home un download diretto si aprirebbe in un riquadro senza uscita
+    if ((type === 'application/pdf' || type === MIME.xlsx) && notifIos() && navigator.canShare) {
       const file = new File([blob], filename, {type});
       if (navigator.canShare({files: [file]})) {
-        try { await navigator.share({files: [file], title: filename.replace(/\.pdf$/i, '')}); return; }
+        try { await navigator.share({files: [file], title: filename.replace(/\.(pdf|xlsx)$/i, '')}); return; }
         catch (e) { if (e?.name === 'AbortError') return; }
       }
     }
@@ -131,6 +131,19 @@ const ACT = {
   // dalla fotocamera del Magazzino: il modulo dell'articolo nuovo e subito la foto (nello stesso tocco, come vuole Safari)
   'new-art-foto': () => { if (!guard()) return; formArticolo(); $('.sheet-wrap:last-child input[data-file=etichetta-art]')?.click(); },
   'new-forn': () => { if (guard()) formFornitore(); },
+  // Prima nota: incassi del giorno, spese e altre entrate, il mese, l'Excel
+  'new-incasso': b => { if (guard()) formIncasso(b.dataset.d || null); },
+  'open-incasso': b => formIncasso(b.dataset.id),
+  'del-incasso': b => pnElimina('incassi', b.dataset.id),
+  'new-spesa': () => { if (guard()) formSpesa(); },
+  'open-spesa': b => formSpesa(b.dataset.id),
+  'del-spesa': b => pnElimina('spese', b.dataset.id),
+  'pn-mese': b => { UI.pnMese = hcMeseSposta(pnMese(), +b.dataset.d); renderMain(); },
+  'pn-excel': () => sheetPnExcel(),
+  'pn-rep-add': b => { const o = sheetOf(b); if (!o?.st?.reparti) return; o.st.reparti.push({nome: '', importo: ''}); o.dirty = true; paintSheet(o); $$('.pn-rep input', o.el).at(-2)?.focus(); },
+  'pn-rep-via': b => { const o = sheetOf(b); if (!o?.st?.reparti) return; o.st.reparti.splice(+b.dataset.i, 1); o.dirty = true; paintSheet(o); },
+  'pn-aliquote-via': b => { const o = sheetOf(b); if (!o?.st) return; o.st.aliquote = []; o.dirty = true; paintSheet(o); },
+  'pn-spesa-fe': b => { const o = sheetOf(b); if (o?.entry) pnSpesaDaFattura(o.entry, o); },
   'open-lotto': b => sheetLotto(b.dataset.id),
   'open-acq': b => sheetLottoAcq(b.dataset.id),
   'open-ric': b => sheetScheda(b.dataset.id),
@@ -391,6 +404,8 @@ const AZ = {   // per ogni tipo: il nome e le voci [azione, etichetta, icona, cl
   doc: id => { const d = S.data.documenti.get(id); return d && {nome: docName(d), voci: [['edit-doc', 'Modifica', IC.pen], ['del-doc', 'Elimina', IC.trash, 'dan']]}; },
   prod: id => { const l = drv().prod.get(id); return l && {nome: `${lotName(l)}, lotto ${l.p.lotto}`, voci: [['edit-prod', 'Modifica', IC.pen], ['del-prod', 'Elimina', IC.trash, 'dan']]}; },
   forn: id => { const f = S.data.fornitori.get(id); return f && {nome: f.nome, voci: [['open-forn', 'Modifica', IC.pen], ['del-forn', 'Elimina', IC.trash, 'dan']]}; },
+  inc: id => { const x = S.data.incassi.get(id); return x && {nome: x.chiuso ? `Giorno di chiusura ${pnDiGiorno(id)}` : `Incasso ${pnDiGiorno(id)}`, voci: [['open-incasso', 'Modifica', IC.pen], ['del-incasso', 'Elimina', IC.trash, 'dan']]}; },
+  sp: id => { const s = S.data.spese.get(id); return s && {nome: pnSpTitolo(s), voci: [['open-spesa', 'Modifica', IC.pen], ['del-spesa', 'Elimina', IC.trash, 'dan']]}; },
 };
 function apriAzioni(k, id) {
   const v = AZ[k]?.(id); if (!v) return;
@@ -528,6 +543,7 @@ function onFile(t) {
   else if (t.dataset.file === 'fe') { const o = sheetOf(t); if (o) feAddFiles(o, files); }
   else if (t.dataset.file === 'etichetta') { const o = sheetOf(t); if (o) claudeLeggi(o, {...t.dataset}, files); }
   else if (t.dataset.file === 'etichetta-art') { const o = sheetOf(t); if (o) claudeLeggiArt(o, files); }
+  else if (t.dataset.file === 'chiusura') { const o = sheetOf(t); if (o) pnLeggiChiusura(o, files); }
   else if (t.dataset.file === 'haccp') hcImporta(files[0]);
 }
 async function saveCfg(f) {

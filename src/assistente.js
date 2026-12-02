@@ -36,7 +36,8 @@ Come lavori dentro l'app:
 - Non puoi attivare il servizio, collegare dispositivi, impostare lo script della posta, la sincronizzazione, i backup e il codice dei lotti: spiega dove si fa (Impostazioni).
 - Le righe che cominciano con [App] sono note dell'app (cosa è stato confermato, annullato o lasciato stare), non parole della persona. Quello che le note danno per confermato è già scritto nei dati: non chiederne di nuovo la conferma e non riproporlo.
 - Le risposte a volte si ascoltano: frasi brevi, niente tabelle né simboli, niente titoli; elenchi solo se servono.
-- Unità: kg, g, l, ml, pz. Importi e prezzi sono in euro senza IVA.
+- Unità: kg, g, l, ml, pz. Importi e prezzi sono in euro senza IVA, tranne l'incasso del giorno e l'importo di una spesa, che sono IVA compresa (come sulla chiusura di cassa e sulla bolletta).
+- La Prima nota (incassi del giorno, merce, spese generali e quanto resta) si legge con prima_nota; l'incasso di un giorno si registra con registra_incasso, bollette, affitto, stipendi e servizi con registra_spesa. La merce per il bar non è una spesa: sono gli acquisti.
 
 Guida dell'app:
 ${GUIDA}`;
@@ -78,6 +79,8 @@ const ASS_STRUMENTI = [
     input_schema: {type: 'object', properties: {documento: {type: 'string', description: 'Numero del documento'}, fornitore: {type: 'string'}, data: AS_DATA}}},
   {name: 'registro_haccp', description: 'Il registro HACCP di un mese (questo, se non c’è): voci, persone e, giorno per giorno, temperature e pulizie confermate (da chi e a che ora), non conformità, giorni chiusi e quelli che mancano.',
     input_schema: {type: 'object', properties: {mese: {type: 'string', description: 'AAAA-MM'}}}},
+  {name: 'prima_nota', description: 'La Prima nota di un periodo (questo mese, se non c’è): incassi con IVA e senza, contanti ed elettronico, reparti, merce comprata (acquisti, senza IVA), spese generali per voce, altre entrate e quanto resta, tutto senza IVA; i giorni senza incasso. Con dettaglio anche i movimenti uno per uno, dal più recente.',
+    input_schema: {type: 'object', properties: {dal: AS_DATA, al: AS_DATA, dettaglio: {type: 'boolean', description: 'true per avere anche i movimenti (al massimo 60)'}}}},
 ];
 
 /* --- un nome detto a voce → la cosa giusta: uguale, poi che comincia così, poi con tutte le parole; se sono più
@@ -180,6 +183,24 @@ const ASS_FARE = {
     if (!postaOn()) dati.posta = 'La posta non è collegata: le fatture si caricano da Acquisti → Importa fatture, o si collega lo script del bar.';
     if (xs.length && !feAiOn()) dati.claude = 'Claude non controlla le fatture di questo bar: le righe nuove si abbinano a mano, aprendo la fattura.';
     return {dati, righe: xs.length ? {fatture: xs.map(e => e.key)} : null};
+  },
+  prima_nota: i => {
+    const t = today(), da = isoOk(i.dal) || t.slice(0, 8) + '01', a0 = isoOk(i.al) || (da.slice(0, 7) < t.slice(0, 7) ? pnFine(da.slice(0, 7)) : t), a = a0 < da ? da : a0;   // solo il dal: fino alla fine di quel mese
+    if (daysBetween(da, a) > 800) return {dati: {errore: 'Al massimo due anni alla volta: dividi il periodo.'}};
+    const movs = pnMovimenti(da, a), c = pnConti(movs), manca = pnMancanti(da, a), rr = x => r2(x) || undefined;
+    const dati = {dal: da, al: a, incassi_con_iva: c.incLordo, incassi_senza_iva: c.incNetto, giorni_con_incasso: c.giorni, contanti: rr(c.contanti), elettronico: rr(c.elettronico),
+      reparti_con_iva: Object.keys(c.reparti).length ? Object.entries(c.reparti).sort((x, y) => y[1] - x[1]).map(([reparto, v]) => ({reparto, incasso: r2(v)})) : undefined,
+      merce_senza_iva: c.merce, documenti_senza_prezzi: c.daPrezzare || undefined, spese_generali_senza_iva: c.spese,
+      spese_per_voce: Object.entries(c.voci).sort((x, y) => y[1] - x[1]).map(([v, n]) => ({voce: PN_CATN[v], senza_iva: r2(n)})), altre_entrate_senza_iva: rr(c.entrate),
+      resta_senza_iva: c.resta, giorni_senza_incasso: manca.length ? manca : undefined, iva_sulle_vendite: cfg().iva};
+    if (!S.data.incassi.size) dati.nota = 'Nessun incasso registrato finora: la Prima nota comincia con l’incasso del giorno.';
+    if (i.dettaglio) {
+      dati.movimenti = movs.slice(0, 60).map(m => ({data: m.data, tipo: m.k === 'inc' ? 'incasso' : m.k === 'doc' ? 'merce' : m.entrata ? 'altra entrata' : 'spesa',
+        cosa: m.k === 'inc' ? 'Incasso del giorno' : m.k === 'doc' ? `${fornName(m.d.fornitoreId) || 'Fornitore'}, ${docName(m.d)}` : `${pnSpTitolo(m.s)}${m.entrata ? '' : ' (' + (PN_CATN[m.s.categoria] || 'Altro') + ')'}`,
+        senza_iva: m.netto, con_iva: m.k === 'doc' ? undefined : m.lordo}));
+      if (movs.length > 60) dati.nota_movimenti = `Ne mostro 60 su ${movs.length}, dal più recente: per gli altri restringi il periodo.`;
+    }
+    return {dati};
   },
   registro_haccp: i => {
     const c = hcfg(); if (!c) return {dati: {errore: 'Il registro HACCP non è impostato: si imposta in Impostazioni → Registro HACCP.'}};

@@ -282,7 +282,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     pg.goto(URL + "#impostazioni/haccp"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_timeout(300)
     side = [x.strip() for x in pg.locator("#tabs a:visible").all_inner_texts()]
-    check(side == ["Oggi", "Banco", "Produzione", "Magazzino", "Acquisti", "Impostazioni"], f"sul computer, senza registro, niente HACCP {side}")
+    check(side == ["Oggi", "Banco", "Produzione", "Magazzino", "Acquisti", "Prima nota", "Impostazioni"], f"sul computer, senza registro, niente HACCP {side}")
     pg.locator("#haccp-set [data-act=hc-nuovo]", has_text="Ricopia a mano le schede").click(); pg.wait_for_timeout(500)
     r0 = reg(pg)
     check(r0 and r0["pulizie"] == [] and r0["temperature"] == [] and toast(pg) == "Ricopia le colonne di ogni scheda come sono sulla carta, nello stesso ordine." and T(top(pg).locator(".sh-title, h2").first.inner_text()) == "Voci del registro HACCP",
@@ -293,7 +293,7 @@ with sync_playwright() as p:
     check("Le voci sono diverse" not in T(top(pg).inner_text()), "sopra un registro vuoto il file non avvisa di niente")
     top(pg).locator('[data-act=ask][data-v="1"]').click(); pg.wait_for_timeout(400)
     side = [x.strip() for x in pg.locator("#tabs a:visible").all_inner_texts()]
-    check(side == ["Oggi", "Banco", "Produzione", "Magazzino", "Acquisti", "HACCP", "Impostazioni"] and toast(pg) == "Registro HACCP impostato: lo trovi nella sezione HACCP.", f"con il registro, HACCP nella barra laterale {side}")
+    check(side == ["Oggi", "Banco", "Produzione", "Magazzino", "Acquisti", "Prima nota", "HACCP", "Impostazioni"] and toast(pg) == "Registro HACCP impostato: lo trovi nella sezione HACCP.", f"con il registro, HACCP nella barra laterale {side}")
     pg.locator("#tabs a[data-tab=haccp]").click(); pg.wait_for_selector("#v-haccp"); pg.wait_for_timeout(400)
     check(pg.locator("#tabs a[data-tab=haccp][aria-current=page]").count() == 1 and pg.locator("#hc-sez").count() == 1, "la sezione si apre ed è evidenziata")
     foto(pg, "11-computer.png")

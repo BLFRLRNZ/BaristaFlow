@@ -111,7 +111,13 @@ function feParse(text, file) {
           lotto: (lot && (tx(lot, 'RiferimentoTesto') || tx(lot, 'RiferimentoNumero'))) || feLotto(descr),
           scadenza: (sca && (feData(tx(sca, 'RiferimentoData')) || feData(tx(sca, 'RiferimentoTesto')))) || feScadTxt(descr)};
       });
-    return {file, part: bi, sempl, forn, cliente, tipo: tx(G, 'TipoDocumento'), numero: tx(G, 'Numero'), data: tx(G, 'Data').slice(0, 10), totale: num(tx(G, 'ImportoTotaleDocumento')),
+    // il riepilogo IVA: imponibile e imposta esatti, per registrare come spesa una fattura che non è merce
+    const riep = sempl ? [] : kids(q(B, 'DatiBeniServizi'), 'DatiRiepilogo').map(R => ({aliquota: num(tx(R, 'AliquotaIVA')) || 0, imponibile: num(tx(R, 'ImponibileImporto')) || 0, imposta: num(tx(R, 'Imposta')) || 0}));
+    const lordo = sempl ? kids(B, 'DatiBeniServizi').reduce((s, L) => s + (num(tx(L, 'Importo')) || 0), 0) : 0;   // nella semplificata l'importo comprende l'IVA
+    const impS = sempl ? kids(B, 'DatiBeniServizi').reduce((s, L) => { const i = num(tx(L, 'Importo')) || 0, im = num(tx(L, 'DatiIVA/Imposta')), al = num(tx(L, 'DatiIVA/Aliquota')); return s + (im != null ? im : al ? i - i / (1 + al / 100) : 0); }, 0) : 0;
+    const cent = v => Math.round(v * 100) / 100;
+    const iva = riep.length ? {imponibile: cent(riep.reduce((s, r) => s + r.imponibile, 0)), imposta: cent(riep.reduce((s, r) => s + r.imposta, 0)), aliquote: riep} : sempl && lordo ? {imponibile: cent(lordo - impS), imposta: cent(impS)} : {};
+    return {file, part: bi, sempl, forn, cliente, tipo: tx(G, 'TipoDocumento'), numero: tx(G, 'Numero'), data: tx(G, 'Data').slice(0, 10), totale: num(tx(G, 'ImportoTotaleDocumento')), ...iva,
       ddt: kids(q(B, 'DatiGenerali'), 'DatiDDT').map(d => ({numero: tx(d, 'NumeroDDT'), data: tx(d, 'DataDDT').slice(0, 10)})), righe};
   });
   return {fatture};
@@ -522,6 +528,7 @@ function feCopri(ddts, items) {
 }
 function feStatus(e) {
   if (e.err) return {k: 'err', txt: e.err[0].toUpperCase() + e.err.slice(1)};
+  if (e.spesa) return {k: 'done', txt: 'Registrata come spesa'};
   if (e.done) return {k: 'done', txt: 'Importata'};
   if (e.scartata) return {k: 'skip', txt: 'Non importata'};
   const f = e.f;
@@ -530,6 +537,7 @@ function feStatus(e) {
   if (e.ai?.stato === 'attesa') return {k: 'check', txt: e.ai.pdf ? 'Claude rilegge il PDF…' : 'Claude la sta controllando…'};
   if (f.pdf && !f.righe.length) return feAiOn() ? {k: 'check', txt: 'Righe da rileggere con Claude: aprila'} : {k: 'err', txt: 'Righe non riconosciute nel PDF: registrala a mano'};
   if (!FE_TIPI.includes(f.tipo)) return {k: 'skip', txt: `Documento ${f.tipo || 'senza tipo'}: non si carica`};
+  if (pnSpesaDi(e.key)) return {k: 'dup', txt: 'Già registrata come spesa'};
   const fid = feFornOf(f);
   if (feDup(f, fid)) return {k: 'dup', txt: 'Già importata'};
   if (feIntestata(f) === false) return {k: 'check', txt: f.pdf ? 'Da controllare: non trovo la partita IVA del bar' : `Intestata a ${f.cliente?.nome || 'un altro'}, non al bar`};
@@ -917,7 +925,7 @@ function sheetFattura(e) {
     if (ai.stato === 'attesa') return `<p class="note fe-ai">${IC.chat}<span>${ai.pdf ? 'Claude rilegge il PDF…' : 'Claude controlla le righe nuove…'}</span></p>`;
     if (ai.stato === 'errore') return `<p class="note warn fe-ai">${IC.alert}<span>${esc(ai.errore)} Intanto puoi abbinare le righe a mano.</span></p>`;
     const n = st.righe.filter(x => x.ai).length, d = ai.documento || {};
-    return `${d.merce === false ? `<p class="note warn fe-ai">${IC.alert}<span>Per Claude questa non è una fattura di merce${d.nota ? ': ' + esc(String(d.nota).replace(/\.$/, '')) : ''}. Se non va in magazzino, ${e.posta ? 'tocca «Non importare»' : 'non importarla'}.</span></p>` : ''}${
+    return `${d.merce === false ? `<div class="note warn fe-ai pn-fe">${IC.alert}<span>Per Claude questa non è una fattura di merce${d.nota ? ': ' + esc(String(d.nota).replace(/\.$/, '')) : ''}. Se non va in magazzino, registrala come spesa nella Prima nota.${S.ro ? '' : `<button type="button" class="btn sm pri" data-act="pn-spesa-fe">${IC.card}Registra come spesa</button>`}</span></div>` : ''}${
       ai.tenute ? `<p class="note fe-ai">${IC.info}<span>Claude ha riletto il PDF, ma le righe lette dall’app tornano meglio: abbinale tu.</span></p>`
       : n ? `<p class="note fe-ai">${IC.chat}<span>${ai.riletto ? 'Righe rilette da Claude dal PDF. ' : ''}Claude ha proposto ${n === 1 ? 'una riga' : n + ' righe'}: controlla articoli e conversioni prima di importare.${st.righe.some(x => x.a === '__ai') ? ' Gli articoli nuovi si creano con «Importa fattura».' : ''}</span></p>` : ''}`;
   };
@@ -939,6 +947,7 @@ function sheetFattura(e) {
           ${ddts.length ? `<label class="chk"><input type="checkbox" data-k="solo" ${st.solo ? 'checked' : ''}>${man.length ? 'La merce dei DDT registrati è già in magazzino: completa i loro prezzi senza caricarla di nuovo' : 'La merce è già in magazzino con i DDT: completa i loro prezzi senza caricarla di nuovo'}</label>` : ''}
           ${st.solo && man.length ? `<label class="chk"><input type="checkbox" data-k="carica" ${st.carica ? 'checked' : ''}>Carica in magazzino con questa fattura la merce ${man.length === 1 ? 'del DDT che manca' : 'dei DDT che mancano'}</label>
             <p class="hint" style="margin:-4px 0 14px">${st.carica ? 'Entra solo quello che i DDT registrati non coprono: lo vedi riga per riga.' : 'Senza spunta quella merce finisce solo nello storico prezzi: va bene solo se l’hai già caricata in un altro modo.'}</p>` : ''}` : ''}
+        ${e.ai?.documento?.merce === false || S.ro ? '' : `<p class="pn-fe-link"><button type="button" class="lnk" data-act="pn-spesa-fe">Non è merce? Registrala come spesa</button><span class="hint"> Luce, telefono, affitto, servizi: vanno nella Prima nota, non in magazzino.</span></p>`}
         <h3>Righe della fattura</h3><p class="hint" style="margin:-4px 0 10px">Abbina ogni riga a un tuo articolo e controlla la conversione: per esempio «1 CT = 24 pezzi». L'app se lo ricorda per le prossime fatture di questo fornitore.</p>
         ${f.righe.map((r, i) => lineHTML(r, i, cv)).join('')}
         ${pdf ? `<p class="hint" id="fe-sum">${esc(sumTxt())}</p>

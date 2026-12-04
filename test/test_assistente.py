@@ -28,6 +28,9 @@ def coerente(msg):   # come messaggiOk_ del ponte, più: ogni risultato risponde
         if isinstance(m["content"], list):
             ids = {b["id"] for b in msg[i - 1]["content"] if isinstance(msg[i - 1]["content"], list) and b["type"] == "tool_use"} if i else set()
             for b in m["content"]:
+                if b["type"] in ("thinking", "redacted_thinking"):   # il ragionamento di Claude: solo suo, com'era (con la firma)
+                    if m["role"] != "assistant" or not (b.get("signature") or b.get("data")): return False
+                    continue
                 if b["type"] not in ("text", "tool_use", "tool_result"): return False
                 if b["type"] == "tool_result" and b["tool_use_id"] not in ids: return False
     return True
@@ -246,6 +249,21 @@ with sync_playwright() as p:
     c = chiedi(pg, "E adesso?", risposta(testo("Eccomi.")))
     last = c[0]["messaggi"][-1]
     check(c[0]["domanda"] is True and last["role"] == "user" and last["content"][-1] == {"type": "text", "text": "E adesso?"} and last["content"][0]["type"] == "tool_result" and "Eccomi." in ultima(pg), "la domanda dopo si aggiunge ai risultati rimasti: niente errori")
+
+    # 9b. il ragionamento di Claude (ponte 15, impegno medio): torna al ponte com'era con il risultato dello strumento,
+    #     non si vede nella chat, e finita la risposta non si rimanda più
+    PENSA = {"type": "thinking", "thinking": "", "signature": "EqQBCkgIBxABGAIiQFirmaDiProva0123"}
+    NASCOSTO = {"type": "redacted_thinking", "data": "EmwKAhgBEgy3vaCifrato0123"}
+    c = chiedi(pg, "Quanta farina mi resta?", risposta(PENSA, NASCOSTO, testo("Guardo le giacenze."), usa("giacenze", testo="farina")), risposta(testo("Ne hai 12 kg.")))
+    giro2 = c[1]["messaggi"] if len(c) == 2 else []
+    check(len(c) == 2 and giro2[-2]["role"] == "assistant" and giro2[-2]["content"][:2] == [PENSA, NASCOSTO] and giro2[-2]["content"][3]["type"] == "tool_use",
+          "il ragionamento di Claude torna al ponte com’era, con il risultato dello strumento: il piano passa al giro dopo")
+    risposta_vista = T(chat(pg).locator(".ass-ai").last.inner_text())
+    check("Guardo le giacenze." in risposta_vista and "Ne hai 12 kg." in risposta_vista and "EqQB" not in chat(pg).inner_text(), "nella chat il ragionamento non si vede")
+    c = chiedi(pg, "E di zucchero?", risposta(testo("Ne hai 5 kg.")))
+    check(c and not any(b.get("type") in ("thinking", "redacted_thinking") for m in c[0]["messaggi"] if isinstance(m["content"], list) for b in m["content"])
+          and any(m["role"] == "assistant" and isinstance(m["content"], list) and any(b.get("text") == "Guardo le giacenze." for b in m["content"]) for m in c[0]["messaggi"]),
+          "finita la risposta il ragionamento si toglie: alla domanda dopo va la conversazione senza")
 
     # 10. Maiuscolo+Invio va a capo; «Nuova conversazione» ricomincia
     q = pg.locator("#ass-q"); q.fill("prima riga"); q.press("Shift+Enter"); q.type("seconda")

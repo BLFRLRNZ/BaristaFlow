@@ -240,6 +240,13 @@ function assStoria() {
 }
 /* sì, no, annulla: con un riepilogo in attesa (o appena fatto) li fa l'app, senza chiedere a Claude. Le stesse frasi si
    dicono a mani libere quando il riepilogo si conferma, si lascia o si annulla con un tocco (vcEsito) */
+/* il ragionamento di Claude (dal ponte 15): nei giri di una risposta torna al ponte così com'è, perché porta il piano
+   (una produzione a voce: ricetta, lotti, quantità); non si mostra, e finita la risposta si toglie: la conversazione resta
+   leggera, e non va a un modello diverso se intanto nella console lo si cambia */
+const AS_PENSIERI = new Set(['thinking', 'redacted_thinking']);
+function assSenzaPensieri(da) {
+  for (const x of AS.msg.slice(da)) if (x.role === 'assistant' && Array.isArray(x.content) && x.content.some(b => AS_PENSIERI.has(b.type))) x.content = x.content.filter(b => !AS_PENSIERI.has(b.type));
+}
 const AS_ESITO = {fatto: 'Fatto.', cambiata: 'Nel frattempo i dati sono cambiati: controlla il riepilogo e conferma di nuovo.', errore: 'Non è riuscito: guarda il riepilogo.',
   lascia: 'Va bene, lascio stare.', annullato: 'Annullato: i dati sono tornati com’erano.', eliminato: 'Eliminato.'};
 const AS_SI = /^(si|conferma|confermo|confermato|ok|okay|va bene|vai|procedi|fallo|fai pure|d'accordo|esatto|certo|perfetto)$/;
@@ -288,9 +295,10 @@ async function assChiedi(testo) {
       const j = await claudeReq(c, aiuto ? {cosa: 'assistente', modo: 'aiuto', sistema: aiutoSistema(), strumenti: [], messaggi: assStoria(), domanda: true}
         : {cosa: 'assistente', sistema: assSistema(), strumenti: assStrumenti(), messaggi: assStoria(), domanda: giro === 0});
       if (typeof j.rimaste === 'number') AS.rimaste = j.rimaste;
-      const cont = (Array.isArray(j.contenuto) ? j.contenuto : []).filter(b => b && (b.type === 'text' ? b.text : b.type === 'tool_use' && !aiuto));
-      AS.msg.push({role: 'assistant', content: cont.length ? cont : [{type: 'text', text: '…'}]});
-      const usi = cont.filter(b => b.type === 'tool_use'), t = cont.filter(b => b.type === 'text').map(b => b.text).join('\n\n').trim();
+      const cont = (Array.isArray(j.contenuto) ? j.contenuto : []).filter(b => b && (b.type === 'text' ? b.text : !aiuto && (b.type === 'tool_use' || AS_PENSIERI.has(b.type))));
+      const vede = cont.filter(b => !AS_PENSIERI.has(b.type));
+      AS.msg.push({role: 'assistant', content: vede.length ? cont : [{type: 'text', text: '…'}]});
+      const usi = vede.filter(b => b.type === 'tool_use'), t = vede.filter(b => b.type === 'text').map(b => b.text).join('\n\n').trim();
       if (t) voce.ai = voce.ai ? `${voce.ai}\n\n${t}` : t;
       if ((t || usi.length) && !AS.vista.includes(voce)) AS.vista.push(voce);
       if (!usi.length) break;
@@ -317,7 +325,7 @@ async function assChiedi(testo) {
     for (const k of voce.prop) AS.prop[k].stato = 'scartata';
     errore = assErr(e, aiuto);
     AS.vista.push({err: errore, riprova: testo});
-  } finally { AS.busy = false; assDipingi(true); }
+  } finally { assSenzaPensieri(prima); AS.busy = false; assDipingi(true); }
   if (aperture.length) { const a = aperture[aperture.length - 1]; if (a.k === 'sez') vcSpegni(); aziApriEsegui(a); }
   vcRisposta(errore || assDaLeggere(voce));
 }

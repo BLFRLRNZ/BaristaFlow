@@ -50,7 +50,7 @@ function renderMain() {
   const fid = ae && main.contains(ae) && ae.id ? ae.id : null;
   const sel = fid && typeof ae.selectionStart === 'number' ? [ae.selectionStart, ae.selectionEnd] : null;
   const html = (S.mode === 'loading' || (S.got.size < COLS.length && !S.slow))
-    ? `<div class="skel" role="status" aria-label="Carico i dati"><div class="sk" style="height:22px;width:40%"></div><div class="sk" style="height:42px;width:65%"></div><div class="tiles"><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div></div>`
+    ? `<div class="skel" role="status" aria-label="Carico i dati"><div class="sk" style="height:22px;width:40%"></div><div class="sk" style="height:42px;width:65%"></div><div class="tiles"><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div></div>${ARCHIVIO.aspetta && S.mode === 'loading' ? '<p class="hint" id="archivio-aspetta">Aspetto che si chiuda Barista Flow aperto in un’altra scheda o finestra. Se resta così, chiudi l’app e riaprila.</p>' : ''}`
     : VIEWS[route()]();
   if (main._h === html) return;
   main.innerHTML = html; main._h = html;

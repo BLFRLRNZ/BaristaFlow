@@ -24,8 +24,7 @@ def check(c, m):
     print(("OK   " if c else "FAIL ") + m)
     if not c: fails.append(m)
 T = lambda s: re.sub(r"[  ]", " ", s)
-src = (ROOT / "test" / "test_fatture.py").read_text()
-exec(src[src.index("def fattura("):src.index("def tlv(")])   # la fattura XML di test_fatture.py
+from fatture_prova import fattura   # la fattura XML di test_fatture.py
 
 # ---------- foto di prova ----------
 def foto(nome, w, h, fmt):

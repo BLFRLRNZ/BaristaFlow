@@ -19,8 +19,7 @@ def check(c, m):
 T = lambda s: re.sub(r"[  ]", " ", s)
 COUNT = "Object.values(window.__store).reduce((s, c) => s + Object.keys(c).length, 0)"
 
-src = (ROOT / "test" / "test_fatture.py").read_text()
-exec(src[src.index("def fattura("):src.index("def tlv(")])   # la stessa fattura XML di test_fatture.py
+from fatture_prova import fattura   # la stessa fattura XML di test_fatture.py
 MOL = ("Molino del Borgo S.r.l.", "55555555555")
 F00 = {"codice": "F00S25", "descr": "FARINA 00 SACCO 25KG", "um": "SC", "prezzo": 22.00}
 def xml(nome, numero, righe, ddt=(), tipo="TD24"):

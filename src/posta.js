@@ -178,7 +178,7 @@ function fePostaScarica(x) {
       if (!ex) { e.posta = x.id; e.postaRec = {...x}; e.mail = {da: x.da || '', oggetto: x.oggetto || '', data: x.data || 0}; feAiMemo(e); out.push(e); continue; }
       if (ex.f.pdf && !e.f.pdf && !ex.done) { Object.assign(ex, {file: e.file, f: e.f}); if (ex.ai?.stato !== 'attesa') delete ex.ai; }
     }
-    const v = {out, ignored: r.ignored}; FE.posta.set(x.id, v);
+    const v = {out, ignored: r.ignored, altri: r.altri || []}; FE.posta.set(x.id, v);
     return v;
   })();
   FE.scarico.set(x.id, pr);
@@ -196,7 +196,7 @@ async function fePostaLoad(o) {
     try { v = await fePostaScarica(x); }
     catch (err) { FE.list.push({key: 'posta:' + x.id, file: x.nome, posta: x.id, retry: true, err: 'non scaricato dalla posta. ' + postaErr(err)}); continue; }
     if (FE.list.some(e => e.posta === x.id)) continue;
-    FE.list.push(...v.out); FE.ignored += v.ignored;
+    FE.list.push(...v.out); FE.ignored += v.ignored; FE.altri.push(...(v.altri || []));
     if (!v.out.length) vuoti.push(x.id);   // metadati del Sistema di Interscambio o doppione (lo stesso documento in XML e in PDF)
   }
   o.busy = false;

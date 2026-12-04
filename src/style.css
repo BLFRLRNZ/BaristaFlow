@@ -243,6 +243,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .chip.al{background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
 .chip.ok{background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip.fe-chip{white-space:normal;max-width:100%}   /* nell'elenco delle fatture da importare i motivi possono essere lunghi: vanno a capo */
 .up{color:var(--red)}.down{color:var(--good)}
 .arw{display:inline-block;font-family:var(--f);font-size:.6em;line-height:1;vertical-align:.14em}
 .note{display:flex;gap:10px;align-items:flex-start;background:var(--surf);border-radius:14px;padding:12px 14px;font-size:14.5px;color:var(--ink2);margin:0 0 16px;box-shadow:var(--ring)}

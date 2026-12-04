@@ -1,6 +1,6 @@
 /* ---------- fatture elettroniche: lettura dei file XML (anche firmati .p7m e dentro uno zip) ---------- */
 const FE_TIPI = ['TD01', 'TD02', 'TD05', 'TD24', 'TD25', 'TD26'];   // fatture che portano merce; le note di credito (TD04) no
-const FE = {list: [], ignored: 0, posta: new Map(), scarico: new Map(), sfondo: null};   // posta: le mail già scaricate e lette, per tutta la sessione
+const FE = {list: [], ignored: 0, altri: [], posta: new Map(), scarico: new Map(), sfondo: null};   // posta: le mail già scaricate e lette, per tutta la sessione; altri: i nomi dei file negli zip che non sono fatture
 
 const feNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const feNome = s => feNorm(s).replace(/\b(s r l s|s r l|srls|srl|s p a|spa|s n c|snc|s a s|sas|soc coop|societa cooperativa|societa|soc|unipersonale|di|e|c|ditta)\b/g, ' ').replace(/\s+/g, ' ').trim();
@@ -49,20 +49,50 @@ function feText(b) {
   const enc = (new TextDecoder('latin1').decode(b.subarray(0, 200)).match(/encoding=["']([\w-]+)["']/i) || [])[1] || 'utf-8';
   try { return new TextDecoder(enc).decode(b); } catch { return new TextDecoder('utf-8').decode(b); }
 }
-/* zip scaricato dal portale o dal commercialista: si leggono i file dentro */
-async function feUnzip(b) {
+/* zip scaricato dal portale, dal commercialista o arrivato per mail: si leggono i file dentro, anche negli zip dentro lo
+   zip. Si legge anche lo ZIP64 e lo zip con qualcosa davanti (autoestraente); quello che non si può aprire (protetto da
+   password, compresso in un modo raro, rovinato) si salta dicendolo, e il resto si legge lo stesso */
+const FE_ZIP = {profondo: 5, file: 3000, byte: 300 * 1024 * 1024, uno: 60 * 1024 * 1024};   // zip dentro zip, quanti file e quanti byte in tutto, un file
+const feIsZip = b => b.length > 4 && b[0] === 0x50 && b[1] === 0x4b && ((b[2] === 3 && b[3] === 4) || (b[2] === 5 && b[3] === 6));
+// uno zip con qualcosa davanti (autoestraente): la fine della directory c'è, negli ultimi 64 KB
+const feHaZip = b => { for (let i = b.length - 22, m = Math.max(0, b.length - 65557); i >= m; i--) if (b[i] === 0x50 && b[i + 1] === 0x4b && b[i + 2] === 5 && b[i + 3] === 6) return true; return false; };
+async function feUnzip(b, conto = {file: 0, byte: 0}) {
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), out = [];
-  let e = b.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
-  if (e < 0) throw new Error('zip');
-  let p = dv.getUint32(e + 16, true);
-  for (let k = dv.getUint16(e + 10, true); k > 0 && dv.getUint32(p, true) === 0x02014b50; k--) {
-    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
-    const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl));
+  const u64 = i => Number(dv.getBigUint64(i, true));
+  let e = b.length - 22; const min = Math.max(0, b.length - 22 - 65535);   // la fine della directory, dopo un eventuale commento
+  while (e >= min && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < min) throw new Error('zip');
+  let n = dv.getUint16(e + 10, true), dim = dv.getUint32(e + 12, true), cd = dv.getUint32(e + 16, true), fine = e;
+  if ((n === 0xffff || dim === 0xffffffff || cd === 0xffffffff) && e >= 20 && dv.getUint32(e - 20, true) === 0x07064b50) {   // ZIP64
+    const z = u64(e - 12);
+    if (z + 56 <= b.length && dv.getUint32(z, true) === 0x06064b50) { n = u64(z + 32); dim = u64(z + 40); cd = u64(z + 48); fine = z; }
+  }
+  const sh = Math.max(0, fine - dim - cd);   // byte davanti allo zip vero: gli spostamenti scritti nello zip partono da lì
+  let p = cd + sh;
+  for (let k = 0; k < n && p + 46 <= b.length && dv.getUint32(p, true) === 0x02014b50; k++) {
+    const flag = dv.getUint16(p + 8, true), metodo = dv.getUint16(p + 10, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    let csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true), lho = dv.getUint32(p + 42, true);
+    const name = new TextDecoder(flag & 0x800 ? 'utf-8' : 'windows-1252').decode(b.subarray(p + 46, p + 46 + nl)).replace(/\\/g, '/');
+    if (usize === 0xffffffff || csize === 0xffffffff || lho === 0xffffffff) {   // le misure grandi stanno nel campo ZIP64
+      for (let x = p + 46 + nl, xe = x + xl; x + 4 <= xe;) {
+        const id = dv.getUint16(x, true), sz = dv.getUint16(x + 2, true);
+        if (id === 1) { let q = x + 4; if (usize === 0xffffffff) { usize = u64(q); q += 8; } if (csize === 0xffffffff) { csize = u64(q); q += 8; } if (lho === 0xffffffff) lho = u64(q); break; }
+        x += 4 + sz;
+      }
+    }
     p += 46 + nl + xl + cl;
-    if (name.endsWith('/') || /(^|\/)(__MACOSX|\.)/.test(name)) continue;
-    const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true), data = b.subarray(start, start + size);
-    if (method === 0) out.push({name, bytes: data});
-    else if (method === 8) out.push({name, bytes: new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())});
+    if (name.endsWith('/') || /(^|\/)(__MACOSX|\.)/.test(name)) continue;   // cartelle e file nascosti (del Mac)
+    if (++conto.file > FE_ZIP.file) { out.push({name, err: 'troppi file negli zip: questo e i seguenti non li ho aperti'}); break; }
+    if (flag & 1) { out.push({name, err: 'protetto da password'}); continue; }
+    if (metodo !== 0 && metodo !== 8) { out.push({name, err: 'compresso in un modo che l’app non sa aprire'}); continue; }   // bzip2, LZMA, Deflate64…
+    if (usize > FE_ZIP.uno || (conto.byte += usize) > FE_ZIP.byte) { out.push({name, err: 'troppo grande'}); continue; }
+    const L = lho + sh;
+    if (L + 30 > b.length || dv.getUint32(L, true) !== 0x04034b50) { out.push({name, err: 'rovinato'}); continue; }
+    const start = L + 30 + dv.getUint16(L + 26, true) + dv.getUint16(L + 28, true), data = b.subarray(start, start + csize);
+    try {
+      const bytes = metodo === 0 ? data : new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      out.push({name, bytes});
+    } catch { out.push({name, err: 'rovinato'}); }
   }
   return out;
 }
@@ -445,35 +475,46 @@ async function fePdf(name, bytes) {
     testo: lines.slice(0, 300).map(l => l.text)}]};
 }
 async function feRead(files) {
-  const out = [], seen = new Map(FE.list.map(e => [e.key, e]));
+  const out = [], seen = new Map(FE.list.map(e => [e.key, e])), conto = {file: 0, byte: 0}, altri = [];
   let ignored = 0;
-  const one = async (name, bytes, depth) => {
-    if (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4) {
-      if (depth) { ignored++; return; }
-      let entries; try { entries = await feUnzip(bytes); } catch { out.push({key: 'err:' + name, file: name, err: 'questo zip non si apre: estrai i file e caricali uno per uno'}); return; }
-      for (const x of entries) await one(x.name.split('/').pop(), x.bytes, depth + 1);
+  // dove: gli zip da cui viene il file (anche uno dentro l'altro), per dirlo nell'elenco
+  const riga = (name, dove, x) => ({key: (x.err ? 'err:' : 'non:') + [...dove, name].join('/'), file: name, ...(dove.length ? {zip: dove.join(' › ')} : {}), ...x});
+  const one = async (name, bytes, depth, dove = [], zip = false) => {
+    if (zip || feIsZip(bytes)) {
+      if (depth >= FE_ZIP.profondo) { out.push(riga(name, dove, {err: 'zip dentro troppi altri zip: aprilo a mano'})); return; }
+      let entries; try { entries = await feUnzip(bytes, conto); }
+      catch { out.push(riga(name, dove, {err: 'questo zip non si apre: estrai i file e caricali uno per uno'})); return; }
+      const qui = [...dove, name];
+      for (const x of entries) {
+        const nome = x.name.split('/').pop();
+        if (x.err) out.push(riga(nome, qui, {err: x.err}));
+        else await one(nome, x.bytes, depth + 1, qui);
+      }
       return;
     }
     const isPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
     const xb = isPdf ? null : feXmlBytes(bytes);
-    if (!isPdf && !xb) { if (depth) ignored++; else out.push({key: 'err:' + name, file: name, err: 'non contiene una fattura elettronica'}); return; }
+    if (!isPdf && !xb && feHaZip(bytes)) return one(name, bytes, depth, dove, true);   // né XML né PDF, ma uno zip
+    // dentro uno zip, quello che non è né XML né PDF (un'immagine, un testo, un foglio) si conta e si nomina, senza una riga
+    if (!isPdf && !xb) { if (depth) altri.push(name); else out.push(riga(name, dove, {err: 'non contiene una fattura elettronica'})); return; }
     const r = isPdf ? await fePdf(name, bytes) : feParse(feText(xb), name);
     if (r.ignore) { ignored++; return; }
-    if (r.err) { out.push({key: 'err:' + name, file: name, err: r.err}); return; }
+    if (r.err === 'non è una fattura elettronica') { out.push(riga(name, dove, {non: 'Non è una fattura elettronica: non si carica', cosa: 'XML, forse un DDT o un ordine'})); return; }
+    if (r.err) { out.push(riga(name, dove, {err: r.err})); return; }
     for (const f of r.fatture) {
       // lo stesso documento (anche in XML e in PDF) ha la stessa chiave; un PDF senza numero di fattura (un ordine, o uno
       // che l'app non sa leggere) si distingue anche dal nome del file: due ordini dello stesso giorno non sono uno solo
       const key = [fePiva(f.forn.piva) || feNome(f.forn.nome), f.numero, f.data].join('|') + (f.pdf && !f.numero ? `|${f.rif ? f.tipo + ':' + f.rif : ''}|${name}` : '');
       const ex = seen.get(key);
       if (ex) { if (ex.f?.pdf && !f.pdf && !ex.done) Object.assign(ex, {file: name, f}); continue; }
-      const e = {key, file: name, f}; seen.set(key, e); out.push(e);
+      const e = {key, file: name, f, ...(dove.length ? {zip: dove.join(' › ')} : {})}; seen.set(key, e); out.push(e);
     }
   };
   for (const file of files) {
     let bytes; try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { out.push({key: 'err:' + file.name, file: file.name, err: 'file non leggibile'}); continue; }
     await one(file.name, bytes, 0);
   }
-  return {out, ignored};
+  return {out, ignored, altri};
 }
 
 /* --- abbinamenti: fornitore, articoli, unità --- */
@@ -580,6 +621,7 @@ function feNonTxt(f) {
 }
 function feStatus(e) {
   if (e.err) return {k: 'err', txt: e.err[0].toUpperCase() + e.err.slice(1)};
+  if (e.non) return {k: 'skip', txt: e.non};   // un file dello zip che non è una fattura
   if (e.spesa) return {k: 'done', txt: 'Registrata come spesa'};
   if (e.done) return {k: 'done', txt: 'Importata'};
   if (e.scartata) return {k: 'skip', txt: 'Non importata'};
@@ -793,7 +835,7 @@ function feAssRec(e) {
   const f = e.f, p = fePiano(e), ai = e.ai?.stato;
   return {fattura: feTitolo(e), numero: f.numero || null, data: f.data || null, fornitore: f.forn.nome || null, fornitore_nuovo: !p.fid || undefined, pdf: f.pdf || undefined,
     imponibile: f.imponibile ?? undefined, totale_con_iva: f.totale ?? undefined, righe: f.righe.length,
-    arrivata: e.posta ? `dalla posta${e.mail?.data ? ' ' + fmtWhen(e.mail.data) : ''}${e.mail?.da ? ', da ' + e.mail.da : ''}` : 'caricata a mano in «Importa fatture»',
+    arrivata: (e.posta ? `dalla posta${e.mail?.data ? ' ' + fmtWhen(e.mail.data) : ''}${e.mail?.da ? ', da ' + e.mail.da : ''}` : 'caricata a mano in «Importa fatture»') + (e.zip ? `, nello zip ${e.zip}` : ''),
     stato: feStatus(e).txt, claude: ai === 'attesa' ? 'la sta ancora controllando' : ai === 'fatto' ? (e.ai.documento?.merce === false ? `dice che non è merce${e.ai.documento.nota ? ': ' + e.ai.documento.nota : ''}` : 'ha controllato le righe') : ai === 'errore' ? e.ai.errore : undefined,
     si_importa: p.ok, perche_no: p.ok ? undefined : p.motivo, in_magazzino: p.ok ? p.righe : undefined, da_abbinare: p.aperte.length ? p.aperte : undefined, avvisi: p.avvisi.length ? p.avvisi : undefined};
 }
@@ -839,13 +881,13 @@ function feRiga(e, act) {
   const s = feStatus(e), f = e.f;
   const tone = {ready: 'good', done: 'good', proposta: 'good', check: 'amb', err: 'red'}[s.k] || '';
   const chi = f ? feNonChi(f) : '';
-  const sub = f ? `${f.pdf ? 'PDF · ' : ''}${chi ? chi + ' · ' : ''}${f.righe.length === 1 ? '1 riga' : f.righe.length + ' righe'}${f.totale != null ? ' · ' + EUR(f.totale) : ''}` : 'File non importato';
+  const sub = f ? `${f.pdf ? 'PDF · ' : ''}${chi ? chi + ' · ' : ''}${f.righe.length === 1 ? '1 riga' : f.righe.length + ' righe'}${f.totale != null ? ' · ' + EUR(f.totale) : ''}` : [e.zip ? `Nello zip ${e.zip}` : 'File non importato', e.cosa].filter(Boolean).join(' · ');
   const open = f && (!['done', 'dup', 'skip'].includes(s.k) || (f.pdf && f.tipo in FE_NON && !e.done && !e.scartata));
-  return `<${open ? 'button type="button"' : 'div'} class="row${open ? '' : ' static'}" ${open ? act : ''}>${av(s.k === 'done' || s.k === 'ready' ? IC.check : s.k === 'proposta' ? IC.chat : s.k === 'err' ? IC.alert : IC.receipt, tone)}<span class="m"><b>${esc(f ? feTitolo(e) : e.file)}</b><span>${esc(sub)}</span><span class="mc"><span class="chip ${tone}">${esc(s.txt)}</span></span></span></${open ? 'button' : 'div'}>`;
+  return `<${open ? 'button type="button"' : 'div'} class="row${open ? '' : ' static'}" ${open ? act : ''}>${av(s.k === 'done' || s.k === 'ready' ? IC.check : s.k === 'proposta' ? IC.chat : s.k === 'err' ? IC.alert : IC.receipt, tone)}<span class="m"><b>${esc(f ? feTitolo(e) : e.file)}</b><span>${esc(sub)}</span><span class="mc"><span class="chip fe-chip ${tone}">${esc(s.txt)}</span></span></span></${open ? 'button' : 'div'}>`;
 }
 function sheetFatture() {
   if (!guard()) return;
-  FE.list = []; FE.ignored = 0;
+  FE.list = []; FE.ignored = 0; FE.altri = [];
   const o = {title: 'Importa fatture', busy: false, live: true, fe: true,
     body: () => {
       const rows = FE.list.map((e, i) => feRiga(e, `data-act="fe-open" data-i="${i}"`)).join('');
@@ -855,6 +897,7 @@ function sheetFatture() {
         ${o.busy === 'posta' ? '<p class="hint">Scarico le fatture arrivate dalla posta…</p>' : o.busy ? '<p class="hint">Leggo i file…</p>' : ''}
         ${FE.list.length ? `<div class="list">${rows}</div>` : ''}
         ${FE.ignored ? `<p class="hint" style="margin-top:10px">${FE.ignored === 1 ? 'Un file' : FE.ignored + ' file'} senza fattura (ricevute e metadati del Sistema di Interscambio) ${FE.ignored === 1 ? 'è stato saltato' : 'sono stati saltati'}.</p>` : ''}
+        ${FE.altri.length ? `<p class="hint" id="fe-altri" style="margin-top:10px">Negli zip ${FE.altri.length === 1 ? 'c’era anche un file che non è una fattura' : `c’erano anche ${FE.altri.length} file che non sono fatture`}: ${esc(FE.altri.slice(0, 8).join(', '))}${FE.altri.length > 8 ? ` e altri ${FE.altri.length - 8}` : ''}.</p>` : ''}
         ${FE.list.some(e => e.f && feStatus(e).k === 'check') ? `<p class="hint" style="margin-top:10px">Tocca le fatture da controllare: la prima volta abbini le righe ai tuoi articoli${feAiOn() ? ' (Claude ti propone come)' : ''}, poi l’app se lo ricorda per quel fornitore.</p>` : ''}
         ${FE.list.some(e => e.f) && claudeOn() && servCache() && !feAiOn() && (+servCache().versione || 0) < 10 ? '<p class="hint" style="margin-top:10px">Claude non controlla ancora le fatture: il servizio di Barista Flow va aggiornato. Avvisa chi te l’ha installato.</p>' : ''}
         ${FE.list.some(e => e.f) && feBarPiva().length < 8 ? '<p class="hint" style="margin-top:10px">Scrivi la partita IVA del bar in Impostazioni → Il tuo bar: così l’app controlla che le fatture siano intestate al bar.</p>' : ''}`;
@@ -871,7 +914,7 @@ function sheetFatture() {
 async function feAddFiles(o, files) {
   if (o.busy) { toast('Aspetta un attimo: sto ancora leggendo le fatture.'); return; }
   o.busy = true; paintSheet(o);
-  try { const {out, ignored} = await feRead(files); for (const e of out) feAiMemo(e); FE.list.push(...out); FE.ignored += ignored; }
+  try { const {out, ignored, altri} = await feRead(files); for (const e of out) feAiMemo(e); FE.list.push(...out); FE.ignored += ignored; FE.altri.push(...altri); }
   catch { toast('Non sono riuscito a leggere i file.', true); }
   o.busy = false;
   if (stack.includes(o)) paintSheet(o);
@@ -1017,7 +1060,7 @@ function sheetFattura(e) {
     body: () => {
       if (non()) return feNonBody(e);
       const fid = st.forn === '__new' ? null : st.forn, ddts = feDdtDocs(f, fid), man = ddts.length ? feDdtMancanti(f, ddts) : [], cv = copri();
-      return `${intestNote()}${aiNote()}${pdf ? `<p class="note">${IC.info}<span>Letta dal PDF: controlla numero, data e importi prima di importare. Dall'XML la lettura è esatta.</span></p>
+      return `${intestNote()}${aiNote()}${e.zip ? `<p class="hint fe-zip">Dallo zip ${esc(e.zip)}.</p>` : ''}${pdf ? `<p class="note">${IC.info}<span>Letta dal PDF: controlla numero, data e importi prima di importare. Dall'XML la lettura è esatta.</span></p>
           <div class="g2"><label class="fld"><span>Numero della fattura</span><input type="text" data-k="numero" value="${esc(st.numero)}" autocomplete="off"></label>
           <label class="fld"><span>Data</span><input type="date" data-k="data" value="${esc(st.data)}"></label></div>`
         : `<p class="muted">${esc(f.forn.nome || 'Fornitore')}${f.forn.piva ? ' · P.IVA ' + esc(fePiva(f.forn.piva)) : ''} · ${fmtD(f.data)}${f.totale != null ? ' · totale ' + EUR(f.totale) : ''}</p>`}

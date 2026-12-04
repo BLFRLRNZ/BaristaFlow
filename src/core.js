@@ -214,11 +214,14 @@ function idbApri(versione) {
     };
     r.onsuccess = () => {
       const db = r.result;
+      ARCHIVIO.aspetta = false;
       // manca una tabella (archivio di una versione precedente, o con quel nome ma creato a metà): si aggiunge con la versione dopo
       if (![IDB_TAB, IDB_SINC, IDB_FILE].every(n => db.objectStoreNames.contains(n))) { const v = db.version + 1; db.close(); idbApri(v).then(ok, ko); return; }
       ok(db);
     };
     r.onerror = () => ko(r.error || new Error('indexedDB'));
+    // l'archivio si aggiorna ma è aperto altrove (un'altra scheda, una finestra rimasta indietro): si aspetta, dicendolo
+    r.onblocked = () => { ARCHIVIO.aspetta = true; try { renderMain(); } catch { /* la pagina non c'è ancora */ } };
   });
 }
 /* la connessione si può perdere (su iPhone succede dopo tanto tempo in sottofondo): alla prima scrittura che non va si riapre */

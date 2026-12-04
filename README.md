@@ -47,6 +47,8 @@ Ogni sezione salva i suoi campi: «Salva impostazioni» nel codice dei lotti non
 
 In Acquisti, o dal pulsante **+**, «Importa fatture» legge le fatture dei fornitori. Accetta l'XML della fattura elettronica (`.xml`, firmato `.p7m` o tanti insieme in uno `.zip`) oppure il PDF. Gli XML si scaricano dal portale Fatture e Corrispettivi dell'Agenzia delle Entrate o dal gestionale del commercialista; i PDF sono quelli che i fornitori mandano per mail. Tutto si legge nel browser, sul telefono: i file non vengono mandati da nessuna parte.
 
+**Gli zip.** Uno zip, caricato a mano o arrivato per mail, si apre da solo, anche con le cartelle e con altri zip dentro (fino a cinque livelli): ogni XML, `.p7m` e PDF che contiene diventa una voce, e la stessa fattura trovata in più posti resta una voce sola. Si leggono anche gli zip ZIP64, quelli con qualcosa davanti (autoestraenti) e quelli scritti «a flusso». Niente sparisce in silenzio: le ricevute e i metadati del Sistema di Interscambio si contano («N file senza fattura… sono stati saltati»); un XML che non è una fattura elettronica (per esempio un DDT o un ordine nel formato di un gestionale) diventa una riga «Non è una fattura elettronica: non si carica»; un file protetto da password, compresso in un modo che il browser non apre (bzip2, LZMA…), rovinato o troppo grande diventa una riga che lo dice; gli altri file (immagini, testi, fogli) si nominano sotto l'elenco. Ogni riga dice da quale zip viene, e la fattura aperta pure. Per sicurezza al massimo 3.000 file e 300 MB per volta, 60 MB per file.
+
 - Il fornitore si riconosce dalla partita IVA o dal nome; se manca, si crea con partita IVA, sede ed email.
 - La prima volta si abbina ogni riga a un articolo, con la conversione proposta dalla descrizione (per esempio «CT 24» diventa 24 pezzi, «6X0,5LT» 3 litri). Le righe che non sono merce, come trasporto e cauzioni, si saltano. Da quel momento le fatture di quel fornitore risultano «Pronte» e si importano con un tocco.
 - Se la fattura riporta lotto e scadenza, vengono letti; altrimenti si aggiungono a mano.
@@ -327,7 +329,9 @@ Quando l'app è pubblicata su un sito, per esempio con GitHub Pages, si può ins
 - **iPhone (Safari)**: Condividi → Aggiungi alla schermata Home.
 - **Android (Chrome)**: menu ⋮ → Installa app.
 
-Si apre a tutto schermo con la sua icona e funziona anche senza rete, grazie a `sw.js`. Prima prova la rete e chiede sempre al sito se i file sono cambiati, invece di fidarsi della copia del browser: un aggiornamento arriva alla prima apertura. Se l'app è già aperta quando esce una versione nuova (per esempio è rimasta in sottofondo sul telefono), tornandoci compare l'avviso «Aggiorna». `build.py` scrive in `index.html` un'impronta della versione, che l'app confronta con quella del sito.
+Si apre a tutto schermo con la sua icona e funziona anche senza rete, grazie a `sw.js`. All'apertura chiede al sito se l'app è cambiata, invece di fidarsi della copia del browser, ma aspetta la rete al massimo 2,5 secondi: con la rete buona un aggiornamento arriva alla prima apertura; con la rete lenta, il Wi-Fi del locale che non porta a Internet o il sito che non risponde, si apre subito la copia salvata e la nuova finisce di scaricarsi intanto. Prima la pagina aspettava la rete senza limite: era la schermata nera all'apertura. Se c'è una versione nuova (scaricata così, o uscita con l'app rimasta in sottofondo sul telefono) compare l'avviso «Aggiorna», che la apre subito anche se intanto la rete si è fermata. `build.py` scrive in `index.html` un'impronta della versione, che l'app confronta con quella del sito.
+
+La copia salvata dell'app è sempre una pagina buona: una risposta sbagliata del sito (un errore, una pagina d'errore che risponde «tutto bene») non la sostituisce, e nemmeno una risposta vecchia arrivata tardi. `/` e `index.html` sono la stessa pagina, salvata una volta sola. Icone, caratteri e librerie si prendono dalla copia salvata e intanto si chiede al sito se sono cambiati. Prima che lo script parta la pagina mostra già lo scheletro dell'app; se l'archivio deve aggiornarsi ma un'altra finestra dell'app lo tiene aperto, l'app lo dice («Aspetto che si chiuda Barista Flow aperto in un'altra scheda o finestra») invece di restare ferma.
 
 ## Dove salva i dati
 
@@ -400,6 +404,9 @@ test/                 prove automatiche nel browser
   test_dochaccp_drive.py  prova le foto dei documenti fra due dispositivi, dal Drive del bar, e lo spazio di Google
   test_ordini_pdf.py  prova i PDF che non sono fatture: ordini, conferme d'ordine e preventivi riconosciuti dall'app e da Claude, «È una fattura», dalla posta
   test_script_agg.py  prova lo script del bar che si aggiorna da solo: l'app che lo chiede, lo script che scarica la nuova, i permessi nuovi (a mano)
+  test_zip.py         prova gli zip: zip dentro zip, cartelle, .p7m, PDF, DDT in XML, ricevute dello SDI, protetti, compressi in modo raro, ZIP64, autoestraenti, «a flusso», rovinati, dalla posta
+  fatture_prova.py    fatture elettroniche e buste firmate di prova, per le prove che leggono le fatture
+  test_avvio.py       prova l'apertura con la rete che non va: rete ferma, lenta, sito in errore o con una pagina d'errore, senza rete, «Aggiorna», archivio aperto altrove
   test_primanota.py   prova la Prima nota: incasso di ieri, foto della chiusura, a mano, chiusura, conti del mese, spese, fattura come spesa, Excel, assistente
   registro-haccp-prova.json  un registro di prova con la struttura di quello vero di un bar (5 schede pulizie, 10 temperature)
   gs_sandbox.js       ambiente Google finto in cui gira lo script
@@ -475,6 +482,8 @@ python3 test/test_dochaccp.py
 python3 test/test_dochaccp_drive.py
 python3 test/test_ordini_pdf.py
 python3 test/test_script_agg.py
+python3 test/test_zip.py
+python3 test/test_avvio.py
 ```
 
 Fuori da claude.ai un bar registrato senza attivazione va in sola lettura: le prove che non parlano del servizio lo seminano già attivo (`ATTIVO` in `test/archivio.py`) e rispondono al posto del ponte con `ponte_attivo()`, che dice «attivo» (o quello che la prova sceglie, come la sospensione in `test_haccp.py`).

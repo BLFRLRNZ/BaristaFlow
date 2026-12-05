@@ -12,7 +12,7 @@ fails, errors = [], []
 def check(c, m):
     print(("OK   " if c else "FAIL ") + m)
     if not c: fails.append(m)
-CHIARO, SCURO = "rgb(241, 241, 236)", "rgb(12, 19, 17)"
+CHIARO, SCURO = "rgb(244, 241, 235)", "rgb(12, 19, 17)"
 STATO = """(() => ({tema: document.documentElement.dataset.theme || '', sfondo: getComputedStyle(document.body).backgroundColor,
   meta: [...document.querySelectorAll('meta[name=theme-color]')].map(m => m.content), salvato: localStorage.getItem('bf-tema') || '',
   premuto: [...document.querySelectorAll('[data-act=tema][aria-pressed=true]')].map(b => b.textContent)}))()"""
@@ -53,10 +53,10 @@ with sync_playwright() as p:
     check(pg.evaluate(STATO)["sfondo"] == SCURO, "con il telefono in scuro, Automatico è scuro")
     pg.locator("[data-act=tema][data-v=light]").click(); pg.wait_for_timeout(200)
     s = pg.evaluate(STATO)
-    check(s["tema"] == "light" and s["sfondo"] == CHIARO and s["meta"] == ["#f1f1ec", "#f1f1ec"], f"Chiaro anche col telefono in scuro {s}")
+    check(s["tema"] == "light" and s["sfondo"] == CHIARO and s["meta"] == ["#f4f1eb", "#f4f1eb"], f"Chiaro anche col telefono in scuro {s}")
     pg.locator("[data-act=tema][data-v=auto]").click(); pg.wait_for_timeout(200)
     s = pg.evaluate(STATO)
-    check(s["tema"] == "" and s["sfondo"] == SCURO and s["salvato"] == "" and s["meta"] == ["#f1f1ec", "#0c1311"], f"Automatico torna a seguire il telefono {s}")
+    check(s["tema"] == "" and s["sfondo"] == SCURO and s["salvato"] == "" and s["meta"] == ["#f4f1eb", "#0c1311"], f"Automatico torna a seguire il telefono {s}")
     ctx.close()
 
     # 3. sul computer, in sola lettura: il tema si cambia lo stesso (è del dispositivo, non dei dati)

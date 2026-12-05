@@ -420,7 +420,7 @@ function vPrezzi() {
 /* ---------- Impostazioni ---------- */
 /* tema: automatico (come il telefono o il computer), chiaro o scuro; vale per questo dispositivo */
 const TEMI = [['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']];
-const TEMA_BG = {light: '#f1f1ec', dark: '#0c1311'};   // come --bg in style.css: il colore della barra del browser e del telefono
+const TEMA_BG = {light: '#f4f1eb', dark: '#0c1311'};   // come --bg in style.css: il colore della barra del browser e del telefono
 const temaScelto = () => { const t = lsGet('bf-tema'); return t === 'light' || t === 'dark' ? t : 'auto'; };
 function applicaTema(t) {
   const r = document.documentElement;

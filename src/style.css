@@ -6,7 +6,7 @@
 @font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/InstrumentSans.woff2) format("woff2")}
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#f1f1ec,#0c1311);
+  --bg:light-dark(#f4f1eb,#0c1311);
   --surf:light-dark(#ffffff,#131c19);
   --surf2:light-dark(#ecece5,#1b2622);
   --surf3:light-dark(#e1e1d8,#26332e);
@@ -924,3 +924,40 @@ ol.steps a{color:var(--link);font-weight:600;text-decoration:none}
 .nv-cred{font-size:12.5px;margin-top:8px}
 .ass-vc{display:inline-flex;align-items:center;gap:6px}
 .ass-vc svg{width:18px;height:18px}
+
+/* ===== RINFRESCATA: senza bordi, più leggera =====
+   Le superfici si distinguono per il colore (bianco su fondo caldo) e un'ombra appena accennata, non per il filo intorno;
+   pulsanti, campi ed etichette secondari sono riempiti con una velatura invece che contornati; righe e riquadri un po' più
+   bassi. Il filo d'ottone resta solo dove dice qualcosa: il fuoco della tastiera e il + */
+:root{
+  --bg:light-dark(#f4f1eb,#0c1311);
+  --surf2:light-dark(#edeae2,#1b2622);
+  --surf3:light-dark(#e3dfd5,#26332e);
+  --edge:transparent;
+  --line:light-dark(rgba(23,33,29,.06),rgba(237,233,224,.07));
+  --velo:light-dark(rgba(40,45,30,.06),rgba(237,233,224,.08));
+  --velo2:light-dark(rgba(40,45,30,.10),rgba(237,233,224,.13));
+  --sh1:0 1px 2px light-dark(rgba(60,50,30,.05),rgba(0,0,0,.3)),0 6px 18px light-dark(rgba(60,50,30,.04),transparent);
+}
+.btn{background:var(--velo);box-shadow:none}
+.sh-head .btn.icon,.bk-st .btn.icon,.sh-foot .ass-in .btn.mic,.bt-sub{background:var(--velo);box-shadow:none}
+input[type=text],input[type=search],input[type=date],input[type=url],input[type=tel],input[type=email],select,textarea,.ass-in textarea{background-color:var(--velo);border-color:transparent}
+input:focus,select:focus,textarea:focus{background-color:var(--surf)}
+.srch input{background-color:var(--surf);border-color:transparent}
+.sheet .srch input,.sheet-g .srch input{background-color:var(--velo);border-color:transparent}
+.altog{border-color:transparent;background:var(--velo)}
+.opt{box-shadow:none}
+.seg{box-shadow:none}
+.chip.al,.chip.ok{background:var(--velo);box-shadow:none}
+.empty .ei,.empty.done .ei,.sheet .empty,.sheet-g .empty{box-shadow:none}
+.empty .ei{background:var(--velo)}
+.lab::before{display:none}
+.tr .sub{border-left-color:var(--line2)}
+.lotcode,.lotprev{box-shadow:none;background:var(--velo)}
+.demo{box-shadow:var(--sh1)}
+.ass-prop.s-scartata,.ass-prop.s-annullata,.ass-prop.s-modulo,.bt.off .bt-add,.hc-c.ro[aria-pressed=false]{box-shadow:none;background:var(--velo)}
+.tip{box-shadow:var(--sh2)}
+.tiles{gap:8px;background:transparent;border-radius:0;overflow:visible;box-shadow:none}
+.tile{min-height:96px;padding:14px 14px 13px;border-radius:16px;box-shadow:var(--sh1)}
+.tile b{font-size:38px}
+.row{min-height:58px;padding:10px 16px}

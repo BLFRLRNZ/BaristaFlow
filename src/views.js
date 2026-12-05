@@ -579,9 +579,13 @@ function impBar() {
     ? `<div class="setgrp"><h2>Il bar</h2><div class="card regbox"><p>Non hai ancora registrato il bar. Con la registrazione nome, indirizzo e partita IVA compaiono nell'app e sulle schede che stampi, e i dati di esempio vengono cancellati.${claudeOk() && !attivato() ? ' Per registrarlo serve il codice di attivazione che ti dà chi ti ha installato Barista Flow.' : ''}</p><button type="button" class="btn pri w" data-act="register">Registra il tuo bar</button></div></div>`
     : `<div class="setgrp"><h2>Il bar</h2><div class="card">
       <label class="fld"><span>Nome del bar</span><input type="text" id="cfg-nome" name="nome" value="${esc(c.nome)}" placeholder="Es. Bar Centrale" ${dis}></label>
+      <label class="fld"><span>Ragione sociale</span><input type="text" id="cfg-rag" name="ragione" value="${esc(c.ragione)}" placeholder="Es. Centrale s.r.l." ${dis}></label>
       <label class="fld"><span>Indirizzo</span><input type="text" id="cfg-ind" name="indirizzo" value="${esc(c.indirizzo)}" placeholder="Es. Via Roma 1, Cittanova" ${dis}></label>
-      <label class="fld"><span>Partita IVA</span><input type="text" id="cfg-piva" name="piva" value="${esc(c.piva)}" inputmode="numeric" ${dis}></label>
-      <p class="hint" style="margin:-4px 0 0">Compaiono in alto nell'app e sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.</p></div></div>`;
+      <div class="g2"><label class="fld"><span>Partita IVA</span><input type="text" id="cfg-piva" name="piva" value="${esc(c.piva)}" inputmode="numeric" ${dis}></label>
+        <label class="fld"><span>Referente</span><input type="text" id="cfg-ref" name="referente" value="${esc(c.referente)}" placeholder="Nome e cognome" ${dis}></label></div>
+      <div class="g2"><label class="fld"><span>Telefono</span><input type="tel" id="cfg-tel" name="telefono" value="${esc(c.telefono)}" ${dis}></label>
+        <label class="fld"><span>Email</span><input type="email" id="cfg-email" name="email" value="${esc(c.email)}" autocapitalize="off" ${dis}></label></div>
+      <p class="hint" style="margin:-4px 0 0">Nome, indirizzo e partita IVA compaiono in alto nell'app e sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.${attivato() ? ' Tutti questi dati arrivano anche a chi ti ha installato Barista Flow, per la sua anagrafica dei clienti.' : ''}</p></div></div>`;
   return `<form id="cfgForm">${bar}
     <div class="setgrp"><h2>Vendite</h2><div class="card">
       <div class="opts" role="radiogroup" aria-label="Scarico delle vendite">

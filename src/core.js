@@ -127,7 +127,7 @@ const UI = {q: {banco: ''}, prodF: 'attivi', schCat: '', schArch: false, magSeg:
 const cfg = () => {
   const c = S.data.impostazioni.get('generale') || {};
   const g = Math.round(pnum(c.giorniAvviso)), iva = pnum(c.iva), sr = pnum(c.sogliaRincaro);
-  return {nome: c.nome || '', indirizzo: c.indirizzo || '', piva: c.piva || '', giorniAvviso: g >= 0 ? g : 3, iva: iva >= 0 ? iva : 10, sogliaRincaro: sr >= 0 ? sr : 5, vendite: c.scaricoVendite !== false, lotti: lotCfg(c.lotti)};
+  return {nome: c.nome || '', indirizzo: c.indirizzo || '', piva: c.piva || '', ragione: c.ragione || '', referente: c.referente || '', telefono: c.telefono || '', email: c.email || '', giorniAvviso: g >= 0 ? g : 3, iva: iva >= 0 ? iva : 10, sogliaRincaro: sr >= 0 ? sr : 5, vendite: c.scaricoVendite !== false, lotti: lotCfg(c.lotti)};
 };
 /* scarico delle vendite: con il Banco (di partenza) i prodotti venduti escono dal magazzino; spento, dei lotti di
    produzione si seguono solo le scadenze e la rivendita resta negli acquisti e nei prezzi */
@@ -454,7 +454,7 @@ async function put(col, id, doc, quiet) {
   if (col !== 'impostazioni' && !doc.esempio && !S.data[col].has(id) && countSample()) doc.esempio = true;   // durante la prova anche quello che crei è di prova
   S.data[col].set(id, {...doc, id}); bump();
   for (let tent = 0; tent < 2; tent++) {
-    try { await S.db.collection(col).doc(id).set(doc); return true; }
+    try { await S.db.collection(col).doc(id).set(doc); if (col === 'impostazioni' && id === 'generale') anaPresto(); return true; }
     catch (e) {
       if (tent === 0 && (e?.code === 'unavailable' || e?.code === 'resource_exhausted')) { await sleep(700 + Math.random() * 900); continue; }
       if (!quiet) dbErr(e);

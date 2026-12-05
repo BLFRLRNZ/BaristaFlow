@@ -20,7 +20,7 @@ Web app per gestire banco e laboratorio di un bar: schede tecniche dei prodotti,
 Al primo avvio l'app propone due strade:
 
 - **Esplora con i dati di esempio**: riempie tutte le sezioni con un bar già avviato. Ci sono 9 fornitori, 34 articoli e 10 schede tecniche, comprese crema pasticcera e pasta frolla usate come semilavorati. Poi quattro settimane di consegne, produzioni, vendite, scarti e inventari, e diciotto mesi di fatture per i grafici dei prezzi, con burro, caffè e nocciole che rincarano, e zucchero e cacao che negli ultimi mesi calano. Le date sono sempre riferite al giorno in cui si caricano: in «Oggi» ci sono un lotto scaduto da smaltire, prodotti in scadenza, due articoli da riordinare e tre rincari recenti.
-- **Registra il tuo bar**: nome, indirizzo e partita IVA, che compaiono in alto nell'app e sulle schede tecniche e sui documenti dei lotti scaricati o stampati. Nell'app pubblicata sul sito serve anche l'**attivazione del servizio**: l'indirizzo e il codice del bar che dà chi installa Barista Flow (vedi «Il servizio» più sotto). Il modulo di registrazione li chiede per primi e li prova con il ponte prima di registrare.
+- **Registra il tuo bar**: nome, indirizzo e partita IVA, che compaiono in alto nell'app e sulle schede tecniche e sui documenti dei lotti scaricati o stampati; facoltativi ragione sociale, referente, telefono ed email, che con nome, indirizzo e partita IVA arrivano a chi gestisce il servizio per la sua anagrafica dei clienti (vedi «L'anagrafica del bar a chi gestisce il servizio»). Nell'app pubblicata sul sito serve anche l'**attivazione del servizio**: l'indirizzo e il codice del bar che dà chi installa Barista Flow (vedi «Il servizio» più sotto). Il modulo di registrazione li chiede per primi e li prova con il ponte prima di registrare.
 
 Durante la prova si può fare tutto liberamente. Anche quello che si inserisce viene segnato come prova. Quando si registra il bar, i dati di esempio e le prove vengono cancellati e si parte da zero, con una lista di **primi passi**: fornitori, inventario iniziale, prima scheda, prima produzione. Da Impostazioni si possono anche riportare gli esempi alla data di oggi.
 
@@ -30,7 +30,7 @@ Gli esempi si generano in `src/esempi.js` con una simulazione giorno per giorno.
 
 Impostazioni apre un indice di sei sezioni, ognuna con una riga che dice com'è messa (il nome del bar, il prossimo codice di lotto, se il servizio è attivo e lo script collegato, quanti dati ci sono sul dispositivo, il tema). Ogni sezione ha la sua pagina, con «‹ Impostazioni» per tornare, e un indirizzo suo (`#impostazioni/servizio`), così il tasto Indietro torna all'indice.
 
-- **Il tuo bar**: nome, indirizzo e partita IVA; vendite (scarico al Banco o solo scadenze); avvisi e calcoli (giorni di avviso delle scadenze, soglia dei rincari, IVA sulle vendite).
+- **Il tuo bar**: nome, ragione sociale, indirizzo, partita IVA, referente, telefono ed email; vendite (scarico al Banco o solo scadenze); avvisi e calcoli (giorni di avviso delle scadenze, soglia dei rincari, IVA sulle vendite).
 - **Codice dei lotti**: lettere, sigla, numerazione e cifre, con l'anteprima del prossimo codice.
 - **Registro HACCP**: il registro di autocontrollo, importato o ricopiato a mano.
 - **Servizio e collegamenti**: i due soli collegamenti dell'app, l'**attivazione del servizio** (indirizzo e codice di chi gestisce il servizio: abbonamento, avvisi, lettura con Claude) e lo **script del bar**, un solo script di Google per fatture dalla posta, notifiche, dispositivi del bar e copia di ogni notte nel Drive. Sotto lo script, quando è collegato, le tre cose che fa, ognuna con le sue scelte.
@@ -178,6 +178,10 @@ Chi installa Barista Flow e ne gestisce il servizio ha un **ponte**, uno script 
 Il bar attiva il servizio da Impostazioni → Servizio e collegamenti → «Attiva il servizio», con l'indirizzo del ponte e il codice del bar che gli dà chi gestisce il servizio; l'app li prova con il ponte prima di salvarli e mostra il nome del bar come lo conosce il ponte. Lo stesso indirizzo e lo stesso codice servono all'abbonamento, agli avvisi e alla lettura con Claude. Dopo, si cambia solo il codice («Cambia codice»): con l'attivazione obbligatoria non c'è «Scollega».
 
 **Attivazione obbligatoria dopo la prova.** Con i dati di esempio si prova tutto liberamente. Registrare il bar chiede l'attivazione (nello stesso modulo). Un bar che ha già dati suoi, o è registrato, e non ha attivato il servizio va in **sola lettura**, come da sospeso: «Da attivare» in alto su ogni pagina, l'invito «Attiva il servizio per continuare» in cima a Oggi e alle Impostazioni, i dati visibili ed esportabili, niente di nuovo da registrare finché non si attiva. Un archivio vuoto mostra il benvenuto come sempre. Vale solo dove il ponte si raggiunge, cioè nell'app pubblicata sul sito; la copia su claude.ai non si collega a siti esterni e non lo chiede. Con i dispositivi del bar sincronizzati l'attivazione passa da sola agli altri dispositivi.
+
+### L'anagrafica del bar a chi gestisce il servizio
+
+Dal ponte 16 l'app manda al ponte i dati con cui il bar si è registrato (nome, ragione sociale, partita IVA, referente, telefono, email e indirizzo), così chi gestisce il servizio non li riscrive a mano nell'anagrafica dei clienti della console: lì i campi vuoti si riempiono da soli, e quelli già scritti diversi da quelli del bar compaiono sotto il campo, «Email dal bar: …», con «Usa» e «Tieni il mio». L'app li rimanda quando cambiano (Impostazioni → Il tuo bar, o con l'assistente), e all'avvio se non sono ancora arrivati: un ponte appena aggiornato, la rete che mancava, un codice nuovo. Salvati uguali non ripartono; a un ponte più vecchio non vanno. Il modulo di registrazione e la sezione Il tuo bar dicono al bar dove arrivano. Telefono ed email si controllano prima di salvare.
 
 ### L'abbonamento nell'app del bar
 
@@ -407,6 +411,7 @@ test/                 prove automatiche nel browser
   test_script_agg.py  prova lo script del bar che si aggiorna da solo: l'app che lo chiede, lo script che scarica la nuova, i permessi nuovi (a mano)
   test_zip.py         prova gli zip: zip dentro zip, cartelle, .p7m, PDF, DDT in XML, ricevute dello SDI, protetti, compressi in modo raro, ZIP64, autoestraenti, «a flusso», rovinati, dalla posta
   fatture_prova.py    fatture elettroniche e buste firmate di prova, per le prove che leggono le fatture
+  test_anagrafica.py  prova l'anagrafica del bar al ponte: campi nuovi nella registrazione e in Impostazioni, invio, rinvio solo se cambia, ponte vecchio
   test_avvio.py       prova l'apertura con la rete che non va: rete ferma, lenta, sito in errore o con una pagina d'errore, senza rete, «Aggiorna», archivio aperto altrove
   test_primanota.py   prova la Prima nota: incasso di ieri, foto della chiusura, a mano, chiusura, conti del mese, spese, fattura come spesa, Excel, assistente
   registro-haccp-prova.json  un registro di prova con la struttura di quello vero di un bar (5 schede pulizie, 10 temperature)
@@ -428,7 +433,7 @@ test/                 prove automatiche nel browser
 | `incassi` | l'incasso di un giorno, con la data come codice: `totale` IVA compresa, `contanti`, `elettronico`, `nonRiscosso`, `reparti` (nome e importo), `aliquote` (aliquota, imponibile, imposta: dalla foto della chiusura), `documenti` (scontrini), `fonte` (`foto`, `mano`, `assistente`), `note`; oppure `chiuso: true` per un giorno di chiusura |
 | `spese` | spese generali e altre entrate della Prima nota: `data`, `verso` (`uscita` o `entrata`), `descrizione`, `categoria` (utenze, telefono, affitto, personale, servizi, manutenzione, attrezzature, banca, tasse, altro), `importo` pagato IVA compresa, `aliquota` oppure, da una fattura elettronica, `imponibile` e `iva`; `pagamento`, `fornitore`, `numero`, `fe` (la chiave della fattura, per non registrarla due volte) |
 | `dochaccp` | i documenti HACCP: `categoria` (attestato, analisi, disinfestazione, manutenzione, autorizzazione, manuale, altro), `titolo`, `persona` (per gli attestati), `ente`, `data`, `scadenza` oppure `mesi` (ogni quanto si rifà), `file` (id, nome, tipo, byte dei file nella tabella `file` del dispositivo; `pagina` per gli allegati di claude.ai), `note`, `sostituito` (il documento che lo ha rinnovato) |
-| `impostazioni` | nome, indirizzo e partita IVA del bar, data di registrazione, giorni di preavviso, IVA, soglia dei rincari, scarico delle vendite (`scaricoVendite`: falso con «Solo scadenze»), codice dei lotti (`lotti`: lettere, sigla, numerazione, cifre, separatore, «Parti da» e il suo anno); nel documento `posta` il collegamento alla casella (URL dello script, chiave, mail già viste, fatture arrivate da importare) e le notifiche di questo dispositivo (ora, temi, ultimo riepilogo mandato); nel documento `claude` il collegamento al ponte (indirizzo, codice del bar, foto rimaste nel mese); nel documento `haccp` il registro di autocontrollo (intestazione, voci delle pulizie e delle temperature, persone, giorno da cui parte) |
+| `impostazioni` | nome, ragione sociale, indirizzo, partita IVA, referente, telefono ed email del bar, data di registrazione, giorni di preavviso, IVA, soglia dei rincari, scarico delle vendite (`scaricoVendite`: falso con «Solo scadenze»), codice dei lotti (`lotti`: lettere, sigla, numerazione, cifre, separatore, «Parti da» e il suo anno); nel documento `posta` il collegamento alla casella (URL dello script, chiave, mail già viste, fatture arrivate da importare) e le notifiche di questo dispositivo (ora, temi, ultimo riepilogo mandato); nel documento `claude` il collegamento al ponte (indirizzo, codice del bar, foto rimaste nel mese); nel documento `haccp` il registro di autocontrollo (intestazione, voci delle pulizie e delle temperature, persone, giorno da cui parte) |
 
 Gli elementi dei dati di esempio, e quelli inseriti durante la prova, hanno `esempio: true`.
 
@@ -485,6 +490,7 @@ python3 test/test_ordini_pdf.py
 python3 test/test_script_agg.py
 python3 test/test_zip.py
 python3 test/test_avvio.py
+python3 test/test_anagrafica.py
 ```
 
 Fuori da claude.ai un bar registrato senza attivazione va in sola lettura: le prove che non parlano del servizio lo seminano già attivo (`ATTIVO` in `test/archivio.py`) e rispondono al posto del ponte con `ponte_attivo()`, che dice «attivo» (o quello che la prova sceglie, come la sospensione in `test_haccp.py`).

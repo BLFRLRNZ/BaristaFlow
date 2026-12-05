@@ -325,6 +325,12 @@ with sync_playwright() as p:
     k, r = prova("La partita IVA è 01234567890 e avvisami 5 giorni prima", ("modifica_bar", {"partita_iva": "01234567890", "giorni_avviso": 5}), conferma=True)
     g = dati(pg)["impostazioni"]["generale"]
     check("Partita IVA: — → 01234567890" in k and "Avviso delle scadenze: 3 giorni prima → 5 giorni prima" in k and g["piva"] == "01234567890" and g["giorniAvviso"] == 5 and g["nome"] == "Bar di prova", "dati del bar: le differenze, il resto com'era")
+    k, r = prova("Il telefono del bar è 0965 123456, referente Anna Rossi", ("modifica_bar", {"telefono": "0965 123456", "referente": "Anna Rossi"}), conferma=True)
+    g = dati(pg)["impostazioni"]["generale"]
+    check("Telefono: — → 0965 123456" in k and "Referente: — → Anna Rossi" in k and g["telefono"] == "0965 123456" and g["referente"] == "Anna Rossi" and g["piva"] == "01234567890",
+          "dati del bar: anche telefono e referente (per l’anagrafica di chi gestisce il servizio)")
+    k, r = prova("L'email del bar è pippo", ("modifica_bar", {"email": "pippo"}))
+    check("email del bar non sembra giusta" in r[0].get("errore", ""), "un’email del bar sbagliata: l’assistente se lo sente dire")
     k, r = prova("Il molino ha il telefono 0965 55555", ("modifica_fornitore", {"fornitore": "molino", "telefono": "0965 55555"}), conferma=True)
     check("Telefono: — → 0965 55555" in k and dati(pg)["fornitori"]["f-molino"]["telefono"] == "0965 55555" and dati(pg)["fornitori"]["f-molino"]["note"] == "Farine", "fornitore: il telefono, le note restano")
     k, r = prova("Carica 3 kg di zucchero che avevo già", ("registra_acquisto", {"tipo": "inventario", "righe": [{"articolo": "zucchero", "quantita": 3}]}))

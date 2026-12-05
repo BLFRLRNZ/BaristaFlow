@@ -148,7 +148,7 @@ h3{font-size:15.5px;line-height:1.3;font-weight:600;margin:24px 0 10px;color:var
 .btn input[type=file]{display:none}
 .lnk{appearance:none;background:none;border:0;padding:2px 0;color:var(--link);font-family:var(--f);font-weight:600;cursor:pointer;text-align:left;text-decoration:none}
 .lnk:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-input[type=text],input[type=search],input[type=date],select,textarea{width:100%;min-height:48px;padding:10px 14px;font-size:16px;color:var(--ink);background:var(--surf);border:1px solid var(--line2);border-radius:12px;transition:border-color .15s,background .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
+input[type=text],input[type=search],input[type=date],input[type=url],input[type=tel],input[type=email],select,textarea{width:100%;min-height:48px;padding:10px 14px;font-size:16px;color:var(--ink);background:var(--surf);border:1px solid var(--line2);border-radius:12px;transition:border-color .15s,background .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
 select{background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:38px}
 input::placeholder,textarea::placeholder{color:var(--ink3)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px color-mix(in srgb,var(--brass) 22%,transparent)}

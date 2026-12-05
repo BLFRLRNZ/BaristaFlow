@@ -200,8 +200,9 @@ const AZI_STRUMENTI = [
     input_schema: {type: 'object', properties: {data: AZI_D, chi: {type: 'string', description: 'Chi ha fatto le pulizie'}, non_conformita: {type: 'array', items: {type: 'object', properties: {voce: {type: 'string'}, nota: {type: 'string'}}, required: ['voce', 'nota']}}}}},
   {name: 'haccp_giorno_chiuso', description: 'Prepara il giorno di chiusura nel registro HACCP (sulle schede compare «chiuso»), o lo riapre.',
     input_schema: {type: 'object', properties: {data: AZI_D, chiuso: {type: 'boolean'}}, required: ['chiuso']}},
-  {name: 'modifica_bar', description: 'Prepara le modifiche ai dati del bar (Impostazioni → Il tuo bar): solo i campi da cambiare. Vendite: «banco» scarica le vendite al Banco, «scadenze» segue solo le scadenze dei prodotti.',
-    input_schema: {type: 'object', properties: {nome: {type: 'string'}, indirizzo: {type: 'string'}, partita_iva: {type: 'string'}, giorni_avviso: {type: 'integer', description: 'Giorni di preavviso delle scadenze'}, iva: {type: 'number'}, soglia_rincaro: {type: 'number', description: 'Percentuale'},
+  {name: 'modifica_bar', description: 'Prepara le modifiche ai dati del bar (Impostazioni → Il tuo bar): solo i campi da cambiare. Ragione sociale, referente, telefono ed email sono del bar (non di un fornitore). Vendite: «banco» scarica le vendite al Banco, «scadenze» segue solo le scadenze dei prodotti.',
+    input_schema: {type: 'object', properties: {nome: {type: 'string'}, ragione_sociale: {type: 'string'}, indirizzo: {type: 'string'}, partita_iva: {type: 'string'},
+      referente: {type: 'string'}, telefono: {type: 'string'}, email: {type: 'string'}, giorni_avviso: {type: 'integer', description: 'Giorni di preavviso delle scadenze'}, iva: {type: 'number'}, soglia_rincaro: {type: 'number', description: 'Percentuale'},
       vendite: {type: 'string', enum: ['banco', 'scadenze']}}}},
   {name: 'importa_fattura', description: 'Prepara l’importazione negli acquisti di una fattura da importare (vedi fatture_da_importare): ogni riga con il suo articolo, la conversione, lotto e scadenza come li sa l’app o li ha proposti Claude; nascono il fornitore e gli articoli nuovi. Solo se si_importa è vero: altrimenti la fattura va aperta (apri, cosa fattura_da_importare) e controllata a mano. Una chiamata per fattura.',
     input_schema: {type: 'object', properties: {fattura: {type: 'string', description: 'Numero della fattura'}, fornitore: {type: 'string'}, data: AZI_D}}},
@@ -772,16 +773,20 @@ const AZI_FARE = {
   },
   modifica_bar: i => {
     const prev = S.data.impostazioni.get('generale'), c = cfg(), dopo = {...(prev ? strip(prev) : {})};
-    const prima = {nome: c.nome, indirizzo: c.indirizzo, piva: c.piva, giorniAvviso: c.giorniAvviso, iva: c.iva, sogliaRincaro: c.sogliaRincaro, scaricoVendite: c.vendite};
+    const prima = {nome: c.nome, ragione: c.ragione, indirizzo: c.indirizzo, piva: c.piva, referente: c.referente, telefono: c.telefono, email: c.email, giorniAvviso: c.giorniAvviso, iva: c.iva, sogliaRincaro: c.sogliaRincaro, scaricoVendite: c.vendite};
     const ora = {...prima};
     if (i.nome != null) ora.nome = aziT(i.nome, 80);
     if (i.indirizzo != null) ora.indirizzo = aziT(i.indirizzo, 140);
     if (i.partita_iva != null) ora.piva = aziT(i.partita_iva, 20);
+    if (i.ragione_sociale != null) ora.ragione = aziT(i.ragione_sociale, 120);
+    if (i.referente != null) ora.referente = aziT(i.referente, 80);
+    if (i.telefono != null) { ora.telefono = aziT(i.telefono, 30); if (!anaTelOk(ora.telefono)) throw aziNo('Il telefono del bar ha solo cifre, spazi e +.'); }
+    if (i.email != null) { ora.email = aziT(i.email, 120).toLowerCase(); if (!anaEmailOk(ora.email)) throw aziNo('L’email del bar non sembra giusta.'); }
     if (i.giorni_avviso != null) { const g = Math.round(+i.giorni_avviso); if (!(g >= 0 && g <= 60)) throw aziNo('I giorni di avviso delle scadenze vanno da 0 a 60.'); ora.giorniAvviso = g; }
     if (i.iva != null) { const v = +i.iva; if (!(v >= 0 && v <= 50)) throw aziNo('Percentuale IVA non valida.'); ora.iva = v; }
     if (i.soglia_rincaro != null) { const v = +i.soglia_rincaro; if (!(v >= 0 && v <= 100)) throw aziNo('La soglia dei rincari va da 0 a 100.'); ora.sogliaRincaro = v; }
     if (i.vendite != null) { if (!['banco', 'scadenze'].includes(i.vendite)) throw aziNo('Le vendite si scaricano al Banco, o si seguono solo le scadenze.'); ora.scaricoVendite = i.vendite === 'banco'; }
-    const d = aziDiff(prima, ora, [['nome', 'Nome del bar'], ['indirizzo', 'Indirizzo'], ['piva', 'Partita IVA'], ['giorniAvviso', 'Avviso delle scadenze', v => `${v} ${+v === 1 ? 'giorno' : 'giorni'} prima`], ['iva', 'IVA', v => `${num(+v)}%`],
+    const d = aziDiff(prima, ora, [['nome', 'Nome del bar'], ['ragione', 'Ragione sociale'], ['indirizzo', 'Indirizzo'], ['piva', 'Partita IVA'], ['referente', 'Referente'], ['telefono', 'Telefono'], ['email', 'Email'], ['giorniAvviso', 'Avviso delle scadenze', v => `${v} ${+v === 1 ? 'giorno' : 'giorni'} prima`], ['iva', 'IVA', v => `${num(+v)}%`],
       ['sogliaRincaro', 'Soglia dei rincari', v => `${num(+v)}%`], ['scaricoVendite', 'Vendite', v => v ? 'si scaricano al Banco' : 'solo scadenze']]);
     if (!d.length) throw aziNo('Niente da cambiare: è già così.');
     Object.assign(dopo, ora);

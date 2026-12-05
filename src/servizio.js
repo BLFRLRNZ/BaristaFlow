@@ -51,7 +51,7 @@ async function servCheck(force) {
   if (!navigator.onLine) return 'rete';
   if (SERV.busy || (!force && Date.now() - SERV.last < 10 * 60e3)) return null;
   SERV.busy = true; SERV.last = Date.now(); bump();   // «Controllo…» sui pulsanti
-  try { servSalva(await claudeReq(c)); return 'ok'; }
+  try { servSalva(await claudeReq(c)); anaInvia(); return 'ok'; }
   catch (e) {
     if (e?.code === 'codice') { servSalva(null); return 'codice'; }
     return 'rete';
@@ -76,6 +76,25 @@ function servBoot() {   // all'avvio vale subito l'ultima risposta; appena l'arc
   const t = setInterval(() => { if (allLoaded() || ++n > 80) { clearInterval(t); servCheck(true); } }, 250);
   SERV.timer = setInterval(() => { if (document.visibilityState === 'visible') servCheck(); }, 5 * 60e3);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') servCheck(); });
+}
+/* L'anagrafica del bar va al ponte (dalla versione 16), per l'anagrafica dei clienti di chi gestisce il servizio: così
+   non riscrive a mano quello che il bar ha già scritto registrandosi. Parte quando i dati del bar cambiano e a ogni
+   controllo del servizio se non sono ancora arrivati (un ponte appena aggiornato, la rete che mancava); in questo browser
+   resta l'impronta dell'ultima mandata, con indirizzo e codice: un codice nuovo li rimanda. Solo a bar registrato. */
+const ANA = {busy: false, timer: 0};
+const anaDati = () => { const c = cfg(); return {nome: c.nome, ragione: c.ragione, piva: c.piva, referente: c.referente, telefono: c.telefono, email: c.email, indirizzo: c.indirizzo}; };
+const anaTelOk = v => !v || /^[+0-9 ()./-]{5,30}$/.test(v);
+const anaEmailOk = v => !v || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+function anaPresto() { clearTimeout(ANA.timer); ANA.timer = setTimeout(anaInvia, 1500); }
+async function anaInvia() {
+  const c = claudeCfg();
+  if (ANA.busy || !claudeOk() || !c?.url || !c?.codice || !registered() || (+servCache()?.versione || 0) < 16 || !navigator.onLine) return;
+  const d = anaDati(), imp = JSON.stringify([c.url, c.codice, d]);
+  if (lsGet('bf-anagrafica') === imp) return;
+  ANA.busy = true;
+  try { await claudeReq(c, {cosa: 'anagrafica', dati: d}); lsSet('bf-anagrafica', imp); }
+  catch { /* si riprova al prossimo controllo del servizio */ }
+  finally { ANA.busy = false; }
 }
 async function servRicontrolla() {
   const r = await servCheck(true);

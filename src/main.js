@@ -569,6 +569,9 @@ async function saveCfg(f) {
   const fd = new FormData(f), prev = S.data.impostazioni.get('generale'), c = cfg();
   const txt = (k, max, cur) => fd.has(k) ? String(fd.get(k) || '').trim().slice(0, max) : cur;
   const nome = txt('nome', 80, c.nome), indirizzo = txt('indirizzo', 140, c.indirizzo), piva = txt('piva', 20, c.piva);
+  const ragione = txt('ragione', 120, c.ragione), referente = txt('referente', 80, c.referente), telefono = txt('telefono', 30, c.telefono), email = txt('email', 120, c.email).toLowerCase();
+  if (!anaTelOk(telefono)) { toast('Il telefono del bar ha solo cifre, spazi e +.', true); return; }
+  if (!anaEmailOk(email)) { toast('L’email del bar non sembra giusta.', true); return; }
   // ogni sezione delle Impostazioni salva i suoi campi: quelli che non ci sono restano come sono
   const num = (k, cur) => fd.has(k) ? pnum(fd.get(k)) : cur;
   const g = fd.has('giorniAvviso') ? Math.round(pnum(fd.get('giorniAvviso'))) : c.giorniAvviso, iva = num('iva', c.iva), sr = num('sogliaRincaro', c.sogliaRincaro);
@@ -585,7 +588,7 @@ async function saveCfg(f) {
     lotti = {...lc, partiDa: conta ? pd : 1, partiDaAnno: lc.numero === 'anno' ? today().slice(0, 4) : ''};
   }
   const lotNuovi = JSON.stringify(lotCfg(lotti)) !== JSON.stringify(c.lotti);
-  if (!(await put('impostazioni', 'generale', {...(prev ? strip(prev) : {}), nome, indirizzo, piva, giorniAvviso: g, iva, sogliaRincaro: sr, scaricoVendite: ven, lotti, ...(reg ? {registrato: reg} : {})}))) return;
+  if (!(await put('impostazioni', 'generale', {...(prev ? strip(prev) : {}), nome, indirizzo, piva, ragione, referente, telefono, email, giorniAvviso: g, iva, sogliaRincaro: sr, scaricoVendite: ven, lotti, ...(reg ? {registrato: reg} : {})}))) return;
   const x = lotRicEsempio();
   toast(ven !== c.vendite ? (ven ? 'Impostazioni salvate: il Banco è di nuovo acceso.' : 'Impostazioni salvate: il Banco è spento, dei prodotti si seguono solo le scadenze.')
     : lotNuovi ? `Impostazioni salvate: il prossimo lotto sarà ${lotCode(x.r, today(), lotCfg(lotti))}` : 'Impostazioni salvate');

@@ -464,20 +464,27 @@ async function clearSample() {
 function formRegistra() {
   // dopo la prova serve l'attivazione del servizio: chi registra il bar la fa qui, insieme (vedi servizio.js)
   const c = cfg(), serve = claudeOk() && !attivato(), cl = claudeCfg() || {};
-  const st = {nome: c.nome, indirizzo: c.indirizzo, piva: c.piva, url: cl.url || '', codice: cl.codice || ''};
+  const st = {nome: c.nome, ragione: c.ragione, indirizzo: c.indirizzo, piva: c.piva, referente: c.referente, telefono: c.telefono, email: c.email, url: cl.url || '', codice: cl.codice || ''};
   openSheet({form: true, st, title: 'Registra il tuo bar',
     body: () => { const n = countSample(); return `${serve ? `<h3>Attiva il servizio</h3>
       <p class="muted">Per registrare il bar serve l’attivazione del servizio: indirizzo e codice te li dà chi ti ha installato Barista Flow.</p>
       ${campiAttivazione(st)}<h3>Il tuo bar</h3>` : ''}<p class="muted">Il nome compare in alto nell'app. Nome, indirizzo e partita IVA vanno anche sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.</p>
       <label class="fld"><span>Nome del bar</span><input type="text" data-k="nome" value="${esc(st.nome)}" placeholder="Es. Bar Centrale" autocomplete="organization"></label>
+      <label class="fld"><span>Ragione sociale (facoltativa)</span><input type="text" data-k="ragione" value="${esc(st.ragione)}" placeholder="Es. Centrale s.r.l." autocomplete="off"></label>
       <label class="fld"><span>Indirizzo (facoltativo)</span><input type="text" data-k="indirizzo" value="${esc(st.indirizzo)}" placeholder="Es. Via Roma 1, Cittanova" autocomplete="street-address"></label>
-      <label class="fld"><span>Partita IVA (facoltativa)</span><input type="text" data-k="piva" value="${esc(st.piva)}" inputmode="numeric" autocomplete="off"></label>
+      <div class="g2"><label class="fld"><span>Partita IVA (facoltativa)</span><input type="text" data-k="piva" value="${esc(st.piva)}" inputmode="numeric" autocomplete="off"></label>
+        <label class="fld"><span>Referente (facoltativo)</span><input type="text" data-k="referente" value="${esc(st.referente)}" placeholder="Nome e cognome" autocomplete="name"></label></div>
+      <div class="g2"><label class="fld"><span>Telefono (facoltativo)</span><input type="tel" data-k="telefono" value="${esc(st.telefono)}" autocomplete="tel"></label>
+        <label class="fld"><span>Email (facoltativa)</span><input type="email" data-k="email" value="${esc(st.email)}" autocomplete="email" autocapitalize="off"></label></div>
+      ${serve || attivato() ? `<p class="hint">Ragione sociale, partita IVA e contatti arrivano anche a chi ti ha installato Barista Flow, per la sua anagrafica dei clienti: così non li deve riscrivere.</p>` : ''}
       ${n ? `<p class="note warn">${IC.alert}<span>Registrando il bar cancello i dati di esempio e tutto quello che hai inserito durante la prova (${n} elementi): si parte da zero con i tuoi dati.</span></p>` : ''}
       <p class="err" id="ferr" role="alert"></p>`; },
     foot: () => foot(serve ? 'Attiva e registra' : 'Registra e inizia'),
     onSave: async o => {
-      const nome = st.nome.trim().slice(0, 80);
+      const nome = st.nome.trim().slice(0, 80), telefono = st.telefono.trim().slice(0, 30), email = st.email.trim().slice(0, 120).toLowerCase();
       if (!nome) return ferr(o, 'Scrivi il nome del bar.');
+      if (!anaTelOk(telefono)) return ferr(o, 'Il telefono ha solo cifre, spazi e +.');
+      if (!anaEmailOk(email)) return ferr(o, 'L’email non sembra giusta.');
       if (serve && !attivato()) {   // prima il servizio: se il ponte non lo riconosce, non si registra niente
         const a = await claudeAttiva(st.url, st.codice);
         if (a.errore) return ferr(o, a.errore);
@@ -485,7 +492,8 @@ function formRegistra() {
         servSalva(a.j);
       }
       const prev = S.data.impostazioni.get('generale');
-      if (!(await put('impostazioni', 'generale', {...(prev ? strip(prev) : {}), nome, indirizzo: st.indirizzo.trim().slice(0, 140), piva: st.piva.trim().slice(0, 20), registrato: Date.now()}))) return;
+      if (!(await put('impostazioni', 'generale', {...(prev ? strip(prev) : {}), nome, ragione: st.ragione.trim().slice(0, 120), indirizzo: st.indirizzo.trim().slice(0, 140), piva: st.piva.trim().slice(0, 20),
+        referente: st.referente.trim().slice(0, 80), telefono, email, registrato: Date.now()}))) return;
       archivioProtetto(true);   // ora i dati sono del bar: si chiede al browser di non cancellarli per fare spazio
       o.dirty = false; closeSheet();
       const items = sampleOps();

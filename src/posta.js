@@ -39,6 +39,23 @@ async function scriptAggiorna(aMano) {
   else if (aMano) toast(scriptAggTxt(esito) || 'Lo script è già aggiornato.', esito.esito !== 'gia');
   bump();
 }
+/* copiato a mano (la prima volta, o una versione con permessi nuovi): finché lo script non risponde con la versione
+   nuova, la scheda glielo richiede da sola, al massimo ogni due minuti, e quando si torna sull'app (da script.google.com);
+   «Controlla di nuovo» lo fa subito. Se Google risponde ancora con quella di prima, il passo che manca è la pubblicazione:
+   salvare il testo non basta. SCRIPT_CHK.t: l'ultima volta che l'ha chiesto (0: mai, da quando l'app è aperta) */
+const SCRIPT_CHK = {busy: false, t: 0, errore: ''};
+function scriptDaCopiare() {
+  const v = scriptV(), a = scriptAgg();
+  return !!v && (v < SCRIPT_DA_SOLO || (v < POSTA_VERSIONE && a.per === POSTA_VERSIONE && a.esito === 'a mano'));
+}
+async function scriptControlla() {
+  if (SCRIPT_CHK.busy || POSTA.agg || !postaOn() || !navigator.onLine) return;
+  SCRIPT_CHK.busy = true; SCRIPT_CHK.t = Date.now(); bump();
+  // una richiesta leggera, che ogni versione capisce (le prime, che non conoscono «sincro-stato», guardano solo l'ultimo giorno di posta)
+  try { await postaFetch(postaCfg(), {op: 'sincro-stato', dal: Date.now() - 864e5}); SCRIPT_CHK.errore = ''; }
+  catch (e) { SCRIPT_CHK.errore = postaErr(e); }
+  finally { SCRIPT_CHK.busy = false; bump(); }
+}
 // cosa dire dell'ultimo tentativo, nella scheda dello script
 function scriptAggTxt(a) {
   if (a.esito === 'a mano') return `La versione ${a.v || POSTA_VERSIONE} dello script chiede a Google permessi nuovi: va copiata a mano, una volta, come la prima (qui sotto, «Modifica» → «Lo script c’è già? Come aggiornarlo»).`;
@@ -96,7 +113,7 @@ async function postaReq(p, params, body, ms = 45000) {   // ms: quanto aspettare
   return j;
 }
 function postaErr(e) {
-  if (e?.code === 'chiave') return 'La chiave non corrisponde: copia di nuovo lo script da Barista Flow, incollalo e pubblica una nuova versione.';
+  if (e?.code === 'chiave') return 'La chiave non corrisponde: lo script del bar va copiato da Barista Flow (Script del bar → Modifica), non da GitHub, perché contiene la chiave del bar. Incollalo, salva e pubblica una nuova versione.';
   if (e?.name === 'AbortError') return 'Lo script non ha risposto in tempo: riprova tra poco.';
   if (!navigator.onLine) return 'Sei senza connessione: la posta si controlla quando torna.';
   if (!e?.code || e.code === 'risposta') return 'Lo script non risponde: controlla l’URL (finisce con /exec) e che l’accesso sia «Chiunque».';
@@ -147,7 +164,11 @@ function postaBoot() {   // appena l'archivio è caricato
   let n = 0;
   const t = setInterval(() => { if (allLoaded() || ++n > 80) { clearInterval(t); postaStart(); } }, 250);
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && postaOn() && Date.now() - POSTA.last > 10 * 60e3) postaSync(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !postaOn()) return;
+  if (Date.now() - POSTA.last > 10 * 60e3) postaSync();
+  else if (scriptDaCopiare() && Date.now() - SCRIPT_CHK.t > 60e3) scriptControlla();   // di ritorno da script.google.com, dopo averlo copiato
+});
 async function postaRiparti() {   // finita la prova, le fatture importate con gli esempi sono state cancellate: si riprendono dalla posta
   const p = postaCfg(); if (!p || !p.url) return;
   await put('impostazioni', 'posta', {...strip(p), visti: {}, coda: [], dal: Date.now() - POSTA_TRENTA}, true);
@@ -239,12 +260,18 @@ function scriptCard() {
     <button type="button" class="btn pri w" data-act="posta-setup">${IC.mail}Collega lo script</button>
     <p class="hint" style="margin-top:10px">Il bar c’è già su un altro dispositivo con lo script collegato? Non va rifatto: collega questo dispositivo da <a class="lnk" href="#impostazioni/dispositivi">Dispositivi del bar</a>.</p>${end}`;
   const p = postaCfg(), v = scriptV(), a = scriptAgg(), vecchia = v && v < POSTA_VERSIONE, txt = vecchia && a.per === POSTA_VERSIONE ? scriptAggTxt(a) : '';
+  const daCopiare = scriptDaCopiare(), chiesto = SCRIPT_CHK.t && !SCRIPT_CHK.errore;
+  if (daCopiare && !SCRIPT_CHK.busy && !POSTA.agg && Date.now() - SCRIPT_CHK.t > 120e3 && Date.now() - (POSTA.last || 0) > 60e3) setTimeout(scriptControlla, 300);   // copiato da poco? glielo richiede
+  const ancora = `Google risponde ancora con lo script della versione ${v}. Se l’hai già copiato e salvato, manca la pubblicazione: nel progetto Esegui il deployment → Gestisci deployment → la matita → Versione: «Nuova versione» → Esegui il deployment (non «Nuovo deployment», che crea un altro URL). Se non l’hai ancora copiato: «Modifica» → «Lo script c’è già? Come aggiornarlo».`;
+  const ricontrolla = `<button type="button" class="lnk" data-act="script-controlla">Controlla di nuovo</button>`;
   const ver = !v ? '' : POSTA.agg ? `<p class="hint" id="script-v">Aggiorno lo script alla versione ${POSTA_VERSIONE}…</p>`
-    : v < SCRIPT_DA_SOLO ? `<p class="note warn" id="script-v">${IC.alert}<span>Lo script è della versione ${v}: copialo a mano un’ultima volta («Modifica» → «Lo script c’è già? Come aggiornarlo»). Dalla versione ${SCRIPT_DA_SOLO} si aggiorna da solo.</span></p>`
+    : daCopiare && SCRIPT_CHK.busy ? `<p class="hint" id="script-v">Chiedo allo script la sua versione…</p>`
+    : daCopiare && chiesto ? `<p class="note warn" id="script-v">${IC.alert}<span>${esc(ancora)} ${ricontrolla}</span></p>`
+    : v < SCRIPT_DA_SOLO ? `<p class="note warn" id="script-v">${IC.alert}<span>Lo script è della versione ${v}: copialo a mano un’ultima volta («Modifica» → «Lo script c’è già? Come aggiornarlo»). Dalla versione ${SCRIPT_DA_SOLO} si aggiorna da solo. ${ricontrolla}</span></p>`
     : vecchia ? `<p class="${txt ? 'note warn' : 'hint'}" id="script-v">${txt ? IC.alert : ''}<span>Script versione ${v}, c’è la ${POSTA_VERSIONE}. ${esc(txt || 'Si aggiorna da solo.')} ${a.esito !== 'a mano' ? '<button type="button" class="lnk" data-act="script-agg">Aggiorna adesso</button>' : ''}</span></p>`
     : `<p class="hint" id="script-v">Script versione ${v}: si aggiorna da solo.</p>`;
   return `${head}<p><b>Collegato</b> alla casella ${esc(p.casella || 'Gmail')}. Fa da solo le quattro cose qui sotto: fatture dalla posta, notifiche, dispositivi del bar e copia di ogni notte nel Drive.</p>
-    ${p.errore && !servLimitato() ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}${ver}
+    ${p.errore && !servLimitato() ? `<p class="note warn">${IC.alert}<span>${esc(p.errore)}</span></p>` : ''}${SCRIPT_CHK.errore && SCRIPT_CHK.errore !== p.errore ? `<p class="note warn">${IC.alert}<span>${esc(SCRIPT_CHK.errore)}</span></p>` : ''}${ver}
     <div class="acts"><a class="btn" href="#impostazioni/dispositivi">${IC.disp}Dispositivi del bar</a><button type="button" class="btn" data-act="posta-setup">Modifica</button><button type="button" class="btn dan" data-act="posta-off">Scollega</button></div>
     <p class="hint" style="margin-top:10px">Per avere il bar anche su un altro telefono, un tablet o un computer: Dispositivi del bar → «Mostra il QR».</p>${end}`;
 }
@@ -269,7 +296,7 @@ function formPosta(poi) {   // poi: cosa fare quando lo script è collegato (per
         <li><b>I permessi.</b> Premi Esegui con la funzione «prova». Google avvisa che l’app non è verificata: è il tuo script, quindi scegli Avanzate, poi Vai al progetto, e consenti tutto: lettura di Gmail, Google Drive (per i dispositivi del bar e la copia di ogni notte), invio delle notifiche ed esecuzione ogni 15 minuti.</li>
         <li><b>La pubblicazione.</b> In alto a destra: Esegui il deployment, Nuovo deployment. Accanto a «Seleziona tipo» tocca l’ingranaggio e scegli App web. Esegui come: Io; Chi ha accesso: Chiunque (non «Chiunque abbia un Account Google»). Poi Esegui il deployment, copia l’URL dell’app web e incollalo qui sotto.</li>
       </ol>
-      <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui e salva. Poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment: l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar e le foto dei documenti), premi Esegui con «prova» e consenti. Dalla versione 5 lo script si aggiorna da solo: va copiato a mano solo quando una versione chiede permessi nuovi.</p></details>
+      <details class="fe-raw"><summary>Lo script c’è già? Come aggiornarlo</summary><p class="hint">Apri il progetto su script.google.com, sostituisci tutto il testo con lo script copiato da qui (non da GitHub: questo contiene la chiave del bar) e salva. Salvare non basta: poi Esegui il deployment, Gestisci deployment, la matita, Versione: Nuova versione, Esegui il deployment. Non «Nuovo deployment», che crea un altro URL: così l’URL resta lo stesso. Se Google chiede nuovi permessi (dalla versione 4 anche Google Drive, per i dispositivi del bar e le foto dei documenti), premi Esegui con «prova» e consenti. Dalla versione 5 lo script si aggiorna da solo: va copiato a mano solo quando una versione chiede permessi nuovi.</p></details>
       <label class="fld"><span>URL dell’app web, o il link di un altro dispositivo</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
       <p class="hint" style="margin-top:-6px">Se lo script è già collegato su un altro dispositivo, incolla qui il link copiato da lì (Impostazioni → Dispositivi del bar → «Mostra il QR» → «Con il link»): lo script non va rifatto.</p>
       <details class="fe-raw posta-gs"><summary>Vedi lo script</summary><pre>${esc(postaScript(key))}</pre></details>

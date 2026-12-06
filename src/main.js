@@ -157,6 +157,7 @@ const ACT = {
   'dh-pdf': () => saveFile(`Documenti HACCP${cfg().nome ? ' ' + cfg().nome : ''} ${today()}.pdf`, dhPdf()),
   'dh-storico': () => { DH.storico = !DH.storico; renderMain(); },
   'script-agg': () => scriptAggiorna(true),
+  'script-controlla': () => scriptControlla(),
   'dh-libera': () => dhLiberaSpazio(),
   'open-lotto': b => sheetLotto(b.dataset.id),
   'open-acq': b => sheetLottoAcq(b.dataset.id),

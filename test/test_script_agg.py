@@ -1,7 +1,9 @@
 """Lo script del bar si aggiorna da solo: con lo script vero in un Google finto (test/fake_google.js). L'app conosce una
 versione più nuova di quella che risponde: gli chiede «aggiorna», lo script scarica la nuova da GitHub (qui servita dal
 Google finto), e da lì risponde la nuova; l'app lo dice una volta e la scheda dello script mostra la versione. Poi una
-versione che chiede permessi nuovi (va copiata a mano: la scheda lo spiega) e uno script troppo vecchio per farlo."""
+versione che chiede permessi nuovi (va copiata a mano: la scheda lo spiega) e uno script troppo vecchio per farlo: copiato
+a mano, la scheda glielo richiede («Controlla di nuovo», tornando sull'app, guardandola qualche minuto dopo) e, se Google
+risponde ancora con quello di prima, dice che manca la pubblicazione. Copiato da GitHub, senza la chiave: dice da dove copiarlo."""
 import functools, http.server, json, pathlib, re, socket, subprocess, sys, threading, urllib.request
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
@@ -116,7 +118,49 @@ with sync_playwright() as p:
     ctx, pg, html = dispositivo(br, V)
     pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(1500)
     c = scheda(pg)
-    check(f"Lo script è della versione {V - 1}: copialo a mano un’ultima volta" in c and f"Dalla versione {V} si aggiorna da solo." in c, f"script di prima: un’ultima volta a mano ({c[-200:]})")
+    check(f"Lo script è della versione {V - 1}: copialo a mano un’ultima volta" in c and f"Dalla versione {V} si aggiorna da solo." in c and "Controlla di nuovo" in c, f"script di prima: un’ultima volta a mano, e «Controlla di nuovo» ({c[-200:]})")
+    # copiato e salvato, ma non pubblicato: Google risponde ancora con quello di prima, e la scheda dice il passo che manca
+    pg.locator("#script [data-act=script-controlla]").click(); pg.wait_for_timeout(1500)
+    c = T(pg.locator("#script").inner_text())
+    check(f"Google risponde ancora con lo script della versione {V - 1}. Se l’hai già copiato e salvato, manca la pubblicazione" in c and "Nuova versione" in c and "non «Nuovo deployment»" in c,
+          f"ricontrollato e ancora di prima: manca la pubblicazione, con i passi ({c[-260:]})")
+    pg.locator("#script-v").scroll_into_view_if_needed(); pg.screenshot(path=str(SHOTS / "03-manca-pubblicazione.png"))
+    # pubblicato: «Controlla di nuovo» e la scheda torna a posto, senza riaprire l'app
+    installa(V); ev("NUOVA = undefined; null")
+    pg.locator("#script [data-act=script-controlla]").click(); pg.wait_for_timeout(1500)
+    c = T(pg.locator("#script").inner_text())
+    check(f"Script versione {V}: si aggiorna da solo." in c and not pg.locator("#script .note.warn").count(), f"pubblicato: la scheda torna a posto ({c[-160:]})")
+    ctx.close()
+
+    # 4. lo stesso tornando sull'app da script.google.com: si ricontrolla da sola
+    installa(V - 1)
+    ctx, pg, html = dispositivo(br, V)
+    pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(1500)
+    pg.evaluate("location.hash = '#impostazioni/servizio'"); pg.wait_for_selector("#script-v")
+    check("copialo a mano un’ultima volta" in T(pg.locator("#script").inner_text()), "prima: lo script è di prima")
+    installa(V); ev("NUOVA = undefined; null")
+    pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(1500)
+    c = T(pg.locator("#script").inner_text())
+    check(f"Script versione {V}: si aggiorna da solo." in c, f"tornando sull’app, la scheda si ricontrolla da sola ({c[-160:]})")
+    ctx.close()
+
+    # 5. e guardando la scheda qualche minuto dopo l'ultimo controllo della posta: si ricontrolla da sola
+    installa(V - 1)
+    ctx, pg, html = dispositivo(br, V)
+    pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(1500)
+    installa(V); ev("NUOVA = undefined; null")
+    pg.clock.set_fixed_time("2026-12-02T10:03:00+01:00")
+    pg.evaluate("location.hash = '#impostazioni/servizio'"); pg.wait_for_selector("#script-v"); pg.wait_for_timeout(1800)
+    c = T(pg.locator("#script").inner_text())
+    check(f"Script versione {V}: si aggiorna da solo." in c, f"aprendo la scheda tre minuti dopo, si ricontrolla da sola ({c[-160:]})")
+    ctx.close()
+
+    # 6. lo script del bar copiato da GitHub (senza la chiave del bar): la scheda dice da dove copiarlo
+    g("/__script", versione(SRC, V)); ev("NUOVA = undefined; null")
+    ctx, pg, html = dispositivo(br, V)
+    pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(1500)
+    c = scheda(pg)
+    check("La chiave non corrisponde: lo script del bar va copiato da Barista Flow" in c and "non da GitHub" in c, f"copiato da GitHub: la scheda dice di copiarlo da Barista Flow ({c[-260:]})")
     ctx.close(); br.close()
 
 fake.terminate()

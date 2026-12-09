@@ -44,14 +44,15 @@ const feAiServe = e => {   // da controllare in sottofondo: non importata, del b
   if (feAiTipoServe(e.f)) return !feDup(e.f, fid);
   if (!FE_TIPI.includes(e.f.tipo)) return false;
   const m = feMatch(e.f, fid);
-  return !feDup(e.f, fid) && (feAiPdf(e.f, m) || m.some(x => !x.sure));
+  return !feDup(e.f, fid) && ((feAiPdf(e.f, m) && !e.f.come) || m.some(x => !x.sure));
 };
 async function feAiChiedi(e, fatto, gia) {   // gia: che documento è, se Claude l'ha già detto in una domanda di prima
   if (fatto) (e.aiAscolta ||= new Set()).add(fatto);
   if (!feAiOn() || !e.f || ['attesa', 'fatto'].includes(e.ai?.stato)) return;
   const f = e.f, fid = feFornOf(f), m = feMatch(f, fid), tipo = feAiTipoServe(f), fatt = FE_TIPI.includes(f.tipo);
-  // un PDF che l'app crede un ordine (o un DDT…): a Claude si chiede solo che documento è, senza righe né articoli
-  const pdf = fatt && feAiPdf(f, m);
+  // un PDF che l'app crede un ordine (o un DDT…): a Claude si chiede solo che documento è, senza righe né articoli.
+  // Un DDT o un ordine importati come tali non si fanno rileggere: per Claude non sono fatture, e le righe le lascerebbe vuote
+  const pdf = fatt && !f.come && feAiPdf(f, m);
   const idx = pdf || !fatt ? [] : f.righe.map((r, i) => i).filter(i => !m[i].sure);
   if (!pdf && !idx.length && !tipo) return;   // tutte già abbinate da prima: niente da chiedere
   e.ai = {stato: 'attesa', pdf};
@@ -157,6 +158,7 @@ function feAnomalia(q, tot, a) {   // q: quantità in unità del magazzino; tot:
 /* --- a chi è intestata la fattura: true, false, o null se non si può dire (il bar senza partita IVA, la fattura senza cliente) --- */
 const feBarPiva = () => String(cfg().piva || '').replace(/\D/g, '');
 function feIntestata(f) {
+  if (f.come) return null;   // un DDT o un ordine importati come tali: la partita IVA del bar può non esserci
   const bar = feBarPiva(); if (bar.length < 8) return null;
   if (f.pdf) return (f.testo || []).some(l => String(l).replace(/[\s.]/g, '').includes(bar));
   const cl = f.cliente; if (!cl) return null;

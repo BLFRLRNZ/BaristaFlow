@@ -4,7 +4,7 @@ const ALG = [['glutine', 'Glutine'], ['crostacei', 'Crostacei'], ['uova', 'Uova'
 const ALGN = Object.fromEntries(ALG);
 const CAT = {materia: 'Materia prima', rivendita: 'Rivendita', imballaggio: 'Imballaggio'};
 const CONS = {ambiente: 'Ambiente', frigo: 'Frigorifero', freezer: 'Congelatore'};
-const TIPI = {fattura: 'Fattura', ddt: 'DDT', scontrino: 'Scontrino', inventario: 'Inventario iniziale'};
+const TIPI = {fattura: 'Fattura', ddt: 'DDT', scontrino: 'Scontrino', ordine: 'Ordine', inventario: 'Inventario iniziale'};
 const MOV = {vendita: 'Venduto', scarto: 'Scartato', uso: 'Uso interno', rettifica: 'Rettifica inventario'};
 const U = {kg: {f: 'm', k: 1}, g: {f: 'm', k: 0.001}, l: {f: 'v', k: 1}, ml: {f: 'v', k: 0.001}, pz: {f: 'p', k: 1}};
 const EPS = 1e-6;
@@ -494,7 +494,8 @@ function derive() {
   const acq = new Map(), prod = new Map(), artLots = new Map(), ricLots = new Map(), lastCost = new Map(), prices = new Map(), invCost = new Map();
   const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
   const docs = [...S.data.documenti.values()].sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')) || (a.creato || 0) - (b.creato || 0));
-  for (const doc of docs) for (const r of (Array.isArray(doc.righe) ? doc.righe : [])) {
+  // un ordine resta segnato e basta: la merce e il prezzo pagato arrivano con il DDT o la fattura
+  for (const doc of docs) for (const r of (doc.tipo !== 'ordine' && Array.isArray(doc.righe) ? doc.righe : [])) {
     const q = +r.qta || 0, imp = (r.importo == null || r.importo === '') ? null : +r.importo;
     const costU = (q > 0 && imp != null && imp >= 0) ? imp / q : null;
     if (costU != null) {
@@ -718,6 +719,8 @@ function docName(d) {
   if (d.tipo === 'inventario') return `${t} del ${fmtD(d.data)}`;
   return `${t}${d.numero ? ' n. ' + d.numero : ''} del ${fmtD(d.data)}`;
 }
+// documenti che non caricano merce: quelli solo per lo storico dei prezzi e gli ordini
+const docSenzaMerce = d => !!d?.soloPrezzi || d?.tipo === 'ordine';
 /* la fattura che ha chiuso un DDT (differita): «fattura n. 312 del 24/11/2026» */
 const fattDi = d => d?.tipo === 'ddt' && String(d.fatturaRif || '').trim() ? 'fattura ' + String(d.fatturaRif).trim() : '';
 const docTot = d => (d.righe || []).reduce((s, r) => s + (r.importo == null || r.importo === '' ? 0 : +r.importo || 0), 0);

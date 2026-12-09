@@ -161,7 +161,8 @@ function formDocumento(id, pre) {
     : {tipo: TIPI[pre?.tipo] ? pre.tipo : 'fattura', tipoTouched: !!pre?.tipo, numero: String(pre?.numero || '').slice(0, 40), data: validIso(pre?.data) ? pre.data : today(), fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', fatturaRif: '', soloPrezzi: false, note: '', allegati: [], righe: Array.isArray(pre?.righe) && pre.righe.length ? pre.righe.filter(r => S.data.articoli.has(r.articoloId)).map(r => ({...newRiga(), articoloId: r.articoloId, qta: String(r.qta || ''), unita: unitOk(r.unita) || unitOk(S.data.articoli.get(r.articoloId)?.unita) || 'kg', importo: String(r.importo ?? ''), lotto: String(r.lotto || '').slice(0, 60), scadenza: validIso(r.scadenza) ? r.scadenza : ''}))
       : pre?.articoloId ? [{...newRiga(), articoloId: pre.articoloId, qta: pre.qta || '', unita: unitOk(pre.unita) || unitOk(S.data.articoli.get(pre.articoloId)?.unita) || 'kg', lotto: String(pre.lotto || '').slice(0, 60), scadenza: validIso(pre.scadenza) ? pre.scadenza : ''}] : [newRiga()]};
   if (!st.righe.length) st.righe.push(newRiga());
-  const priceOnly = () => st.soloPrezzi && st.tipo !== 'inventario';
+  const priceOnly = () => st.soloPrezzi && !['inventario', 'ordine'].includes(st.tipo);
+  const senzaLotti = () => priceOnly() || st.tipo === 'ordine';   // l'ordine non carica merce: niente lotti né scadenze
   const usedLot = rid => { if (!ex) return null; const l = drv().acq.get(`${id}:${rid}`); return l && (l.used.length || l.mov.length) ? l : null; };
   const rigaHTML = (r, i) => {
     const a = S.data.articoli.get(r.articoloId), units = a ? buyUnits(a.unita) : ['kg'], used = usedLot(r.id), abit = artAbituali(st.fornitoreId);
@@ -170,23 +171,24 @@ function formDocumento(id, pre) {
       <div class="g3"><label class="fld"><span>Quantità</span><input type="text" inputmode="decimal" data-k="righe.${i}.qta" value="${esc(r.qta)}" placeholder="0" autocomplete="off"></label>
       <label class="fld"><span>Unità</span><select data-k="righe.${i}.unita">${units.map(u => opt(u, u, units.includes(r.unita) ? r.unita : units[0])).join('')}</select></label>
       <label class="fld"><span>Importo € senza IVA</span><input type="text" inputmode="decimal" data-k="righe.${i}.importo" value="${esc(r.importo)}" placeholder="0,00" autocomplete="off"></label></div>
-      <div ${priceOnly() ? 'hidden' : ''}><div class="g2"><label class="fld"><span>Lotto del fornitore</span><input type="text" data-k="righe.${i}.lotto" value="${esc(r.lotto)}" placeholder="Come sulla confezione" autocomplete="off"></label>
+      <div ${senzaLotti() ? 'hidden' : ''}><div class="g2"><label class="fld"><span>Lotto del fornitore</span><input type="text" data-k="righe.${i}.lotto" value="${esc(r.lotto)}" placeholder="Come sulla confezione" autocomplete="off"></label>
       <label class="fld"><span>Scadenza</span><input type="date" data-k="righe.${i}.scadenza" value="${esc(r.scadenza)}"></label></div>
       ${claudeRiga(st, i, {lot: `righe.${i}.lotto`, scad: `righe.${i}.scadenza`, art: `righe.${i}.articoloId`, forn: 'fornitoreId'})}</div></div>`;
   };
   const attHTML = o => `<div class="att">${st.allegati.map((a, i) => `<span class="chip">${esc(a.nome || 'Allegato')}<button type="button" class="attx" data-act="del-att" data-i="${i}" aria-label="Togli ${esc(a.nome || 'allegato')}">×</button></span>`).join('')}</div>
     ${S.assets ? `<label class="btn">${IC.plus}Allega foto o PDF<input type="file" accept="image/*,application/pdf" data-file="att" multiple></label>${o?.uploading ? ' <span class="hint">Caricamento in corso…</span>' : ''}` : '<small class="hint">Gli allegati si possono aggiungere aprendo la pagina su claude.ai come proprietario o editor.</small>'}`;
   openSheet({form: true, st, dirty: !ex && !!(pre?.qta || pre?.righe?.length), title: ex ? 'Modifica documento' : 'Registra acquisto',
-    body: () => { const o = stack.find(x => x.st === st); return `<div class="fld"><span>Tipo di documento</span>${fseg('tipo', st.tipo, [['fattura', 'Fattura'], ['ddt', 'DDT'], ['scontrino', 'Scontrino'], ['inventario', 'Inventario iniziale']])}</div>
+    body: () => { const o = stack.find(x => x.st === st); return `<div class="fld"><span>Tipo di documento</span>${fseg('tipo', st.tipo, [['fattura', 'Fattura'], ['ddt', 'DDT'], ['scontrino', 'Scontrino'], ['ordine', 'Ordine'], ['inventario', 'Inventario iniziale']])}</div>
       ${st.tipo === 'inventario' ? '<p class="note">«Inventario iniziale» serve a caricare la merce che hai già in magazzino quando cominci a usare Barista Flow.</p>' : ''}
+      ${st.tipo === 'ordine' ? '<p class="note">Un ordine resta segnato negli acquisti, senza caricare merce in magazzino: la merce entra con il DDT o la fattura che arrivano dopo.</p>' : ''}
       <div class="g2"><label class="fld"><span>Numero</span><input type="text" data-k="numero" value="${esc(st.numero)}" placeholder="${st.tipo === 'inventario' ? 'Facoltativo' : 'Es. 1187'}" autocomplete="off"></label>
       ${dateFld('data', 'Data', st.data)}</div>
       <label class="fld"><span>Fornitore${st.tipo === 'inventario' ? ' (facoltativo)' : ''}</span><select data-k="fornitoreId"><option value="">Scegli il fornitore…</option>${fornOptsRecenti(st.fornitoreId)}<option value="__new">+ Nuovo fornitore…</option></select></label>
       ${st.tipoAuto ? `<p class="hint" style="margin:-6px 0 14px">${esc(TIPI[st.tipo] || 'Documento')}, come l’ultimo documento di ${esc(fornName(st.fornitoreId))}.</p>` : ''}
       ${st.tipo === 'ddt' ? `<label class="fld"><span>Fattura collegata (facoltativa)</span><input type="text" data-k="fatturaRif" value="${esc(st.fatturaRif)}" placeholder="Es. n. 1203 del 30/11, quando arriva" autocomplete="off"></label>` : ''}
-      ${st.tipo !== 'inventario' ? `<label class="chk"><input type="checkbox" data-k="soloPrezzi" ${st.soloPrezzi ? 'checked' : ''}>Solo storico prezzi: non carica merce in magazzino</label><p class="hint" style="margin:-4px 0 14px">Per inserire fatture vecchie e vedere subito l’andamento dei prezzi, senza toccare le giacenze.</p>` : ''}
+      ${!['inventario', 'ordine'].includes(st.tipo) ? `<label class="chk"><input type="checkbox" data-k="soloPrezzi" ${st.soloPrezzi ? 'checked' : ''}>Solo storico prezzi: non carica merce in magazzino</label><p class="hint" style="margin:-4px 0 14px">Per inserire fatture vecchie e vedere subito l’andamento dei prezzi, senza toccare le giacenze.</p>` : ''}
       <div class="fld"><span>Foto o PDF del documento</span>${attHTML(o)}</div>
-      <h3>Righe del documento</h3><p class="hint" style="margin:-4px 0 10px">${priceOnly() ? 'Per lo storico bastano articolo, quantità e importo della riga.' : 'Ogni riga diventa un lotto in magazzino: indica il lotto e la scadenza scritti sulla confezione. L’importo serve allo storico dei prezzi.'}</p>
+      <h3>Righe del documento</h3><p class="hint" style="margin:-4px 0 10px">${st.tipo === 'ordine' ? 'Articolo e quantità ordinati; l’importo, se c’è, resta nell’ordine.' : priceOnly() ? 'Per lo storico bastano articolo, quantità e importo della riga.' : 'Ogni riga diventa un lotto in magazzino: indica il lotto e la scadenza scritti sulla confezione. L’importo serve allo storico dei prezzi.'}</p>
       ${st.righe.map(rigaHTML).join('')}
       <p><button type="button" class="btn" data-act="add-riga">${IC.plus}Aggiungi riga</button></p>
       <label class="fld"><span>Note</span><textarea data-k="note" rows="3">${esc(st.note)}</textarea></label>
@@ -221,7 +223,7 @@ function formDocumento(id, pre) {
     },
     onSave: async o => {
       if (o.uploading) return ferr(o, 'Attendi la fine del caricamento degli allegati.');
-      if (priceOnly() && ex && (ex.righe || []).some(r => usedLot(r.id))) return ferr(o, 'Alcuni lotti di questo documento sono già stati usati: non può diventare solo storico prezzi.');
+      if (senzaLotti() && ex && (ex.righe || []).some(r => usedLot(r.id))) return ferr(o, `Alcuni lotti di questo documento sono già stati usati: non può diventare ${st.tipo === 'ordine' ? 'un ordine' : 'solo storico prezzi'}.`);
       if (!validIso(st.data)) return ferr(o, 'Indica la data del documento.');
       if (st.tipo !== 'inventario' && !S.data.fornitori.has(st.fornitoreId)) return ferr(o, 'Scegli il fornitore: serve per risalire alla provenienza dei lotti.');
       const righe = [];
@@ -234,16 +236,16 @@ function formDocumento(id, pre) {
         let imp = null;
         if (String(r.importo).trim()) { imp = pnum(r.importo); if (!(imp >= 0)) return ferr(o, `Riga ${i + 1} (${a.nome}): importo non valido.`); imp = Math.round(imp * 100) / 100; }
         if (priceOnly() && imp == null) return ferr(o, `Riga ${i + 1} (${a.nome}): per lo storico prezzi serve l'importo.`);
-        if (!priceOnly() && r.scadenza && !validIso(r.scadenza)) return ferr(o, `Riga ${i + 1} (${a.nome}): scadenza non valida.`);
+        if (!senzaLotti() && r.scadenza && !validIso(r.scadenza)) return ferr(o, `Riga ${i + 1} (${a.nome}): scadenza non valida.`);
         const l = ex ? drv().acq.get(`${id}:${r.id}`) : null;
         if (l) { const min = r6(l.usedQ - l.movQ); if (q < min - EPS) return ferr(o, `Riga ${i + 1} (${a.nome}): sono già stati usati o scaricati ${fmtQ(min, a.unita).replace(/ /g, ' ')}, la quantità non può essere minore.`); }
-        righe.push({id: r.id, articoloId: a.id, qta: q, importo: imp, lotto: priceOnly() ? '' : String(r.lotto).trim(), scadenza: priceOnly() ? '' : (r.scadenza || '')});
+        righe.push({id: r.id, articoloId: a.id, qta: q, importo: imp, lotto: senzaLotti() ? '' : String(r.lotto).trim(), scadenza: senzaLotti() ? '' : (r.scadenza || '')});
       }
       if (!righe.length) return ferr(o, 'Aggiungi almeno una riga con articolo e quantità.');
       if (ex) for (const orr of (ex.righe || [])) if (!righe.some(x => x.id === orr.id) && usedLot(orr.id)) return ferr(o, 'Una riga già usata in produzione non può essere tolta.');
       const doc = {...(ex ? strip(ex) : {}), tipo: st.tipo, numero: st.numero.trim(), data: st.data, fornitoreId: st.fornitoreId || '', fatturaRif: st.tipo === 'ddt' ? st.fatturaRif.trim() : '', soloPrezzi: priceOnly(), note: st.note.trim(), allegati: st.allegati, righe, creato: ex?.creato || Date.now()};
       const nid = id || uid();
-      if (await put('documenti', nid, doc)) { o.dirty = false; closeSheet(); toast(ex ? 'Documento aggiornato' : priceOnly() ? `Documento registrato nello storico prezzi: ${righe.length === 1 ? '1 riga' : righe.length + ' righe'}` : `Documento registrato: ${righe.length === 1 ? '1 lotto' : righe.length + ' lotti'} in magazzino`); }
+      if (await put('documenti', nid, doc)) { o.dirty = false; closeSheet(); toast(ex ? 'Documento aggiornato' : st.tipo === 'ordine' ? `Ordine registrato: ${righe.length === 1 ? '1 riga' : righe.length + ' righe'}, senza merce in magazzino` : priceOnly() ? `Documento registrato nello storico prezzi: ${righe.length === 1 ? '1 riga' : righe.length + ' righe'}` : `Documento registrato: ${righe.length === 1 ? '1 lotto' : righe.length + ' lotti'} in magazzino`); }
     }});
 }
 async function uploadAtt(o, files) {

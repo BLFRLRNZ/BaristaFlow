@@ -108,6 +108,21 @@ caseificio(DIR / "caseificio_78.pdf")
 bevande(DIR / "bevande_b502.pdf")
 scansione(DIR / "scansione.pdf")
 semplice(DIR / "nota_credito.pdf", ["LATTERIA VAL VERDE S.R.L.", "P.IVA 11111111111", "NOTA DI CREDITO N. 12 del 22/11/2026", "Reso burro  1  9,45  9,45"])
+def ddt_tabella(path, numero, data, righe):
+    """Un DDT del fornitore con la tabella delle righe, anche con prezzi e importi."""
+    c = canvas.Canvas(str(path), pagesize=A4); y = H - 50
+    c.setFont("Helvetica-Bold", 13); c.drawString(40, y, "LATTERIA VAL VERDE S.R.L."); c.setFont("Helvetica", 9)
+    c.drawString(40, y - 14, "Via dei Mulini 4 - 89022 Cittanova (RC)"); c.drawString(40, y - 26, "P.IVA 11111111111")
+    c.drawString(330, y - 14, "Destinatario: Bar di prova"); c.drawString(330, y - 26, "Via Roma 1 - Cittanova")
+    c.setFont("Helvetica-Bold", 11); c.drawString(40, y - 60, f"DOCUMENTO DI TRASPORTO N. {numero} del {data}")
+    y -= 95; c.setFont("Helvetica-Bold", 9)
+    for x, t, r in [(40, "Codice", 0), (100, "Descrizione", 0), (330, "U.M.", 0), (400, "Q.tà", 1), (470, "Prezzo", 1), (540, "Importo", 1)]: (c.drawRightString if r else c.drawString)(x, y, t)
+    c.setFont("Helvetica", 9); tot = 0
+    for cod, d, um, q, pr in righe:
+        y -= 15; tot += q * pr
+        for x, t, r in [(40, cod, 0), (100, d, 0), (330, um, 0), (400, str(q), 1), (470, it(pr), 1), (540, it(q * pr), 1)]: (c.drawRightString if r else c.drawString)(x, y, t)
+    c.drawString(380, y - 40, "Totale imponibile"); c.drawRightString(540, y - 40, it(tot))
+    c.drawString(40, y - 80, "Causale del trasporto: vendita   Aspetto dei beni: cartoni"); c.save()
 semplice(DIR / "ddt.pdf", ["LATTERIA VAL VERDE S.R.L.", "P.IVA 11111111111", "DOCUMENTO DI TRASPORTO N. 900 del 24/11/2026", "Burro  6  PZ"])
 buf = io.BytesIO(); w = PdfWriter(); w.append(PdfReader(str(DIR / "caseificio_78.pdf"))); w.encrypt("segreta"); w.write(buf)
 (DIR / "protetta.pdf").write_bytes(buf.getvalue())
@@ -291,6 +306,48 @@ with sync_playwright() as p:
     t.locator(".btn.pri", has_text="Importa fattura").click(); pg.wait_for_timeout(700)
     after = docs(pg, f"d.id === '{ddt['id']}'")[0]
     check(all(x["importo"] is not None for x in after["righe"]) and after["fatturaRif"] == "n. 1301 del 24/11/2026", f"DDT completato dal PDF {after['fatturaRif']}")
+
+    # un DDT in PDF si importa come DDT. Senza righe lette: a mano, con numero, data e fornitore già scritti
+    pg.set_input_files(".sheet input[data-file=fe]", [str(DIR / "ddt.pdf")]); pg.wait_for_function("[...document.querySelectorAll('.sheet-wrap .list .row b')].some(b => b.textContent.includes('DDT n. 900'))", timeout=20000); pg.wait_for_timeout(300)
+    check(statuses(pg).get("DDT n. 900 del 24/11/2026") == "Righe non lette dal PDF: aprilo e registralo a mano" or statuses(pg).get("DDT n. 900 del 24/11/2026", "").startswith("Sembra un DDT"), f"il DDT senza righe nell’elenco ({statuses(pg).get('DDT n. 900 del 24/11/2026')})")
+    pg.locator(".sheet .row", has_text="DDT n. 900").click(); pg.wait_for_timeout(400); t = top(pg)
+    check(t.locator("[data-act=fe-come][data-v=ddt]").inner_text().strip() == "Importa come DDT" and "Il numero 900 è del DDT" in T(t.inner_text()), "un DDT: «Importa come DDT», e il numero è del DDT")
+    t.locator("[data-act=fe-come]").click(); pg.wait_for_timeout(500); t = top(pg)
+    check(T(t.locator(".sh-head h2").inner_text()) == "DDT n. 900 (PDF)" and "Le righe del DDT non si leggono dal PDF" in T(t.inner_text()), "come DDT, senza righe lette: si registra a mano")
+    t.locator("[data-act=fe-come-mano]").click(); pg.wait_for_timeout(500); t = top(pg)
+    check(T(t.locator(".sh-head h2").inner_text()) == "Registra acquisto" and t.locator('[data-act=fseg][data-k=tipo][aria-pressed=true]').inner_text() == "DDT"
+          and t.locator('[data-k="numero"]').input_value() == "900" and t.locator('input[data-k="data"]').input_value() == "2026-11-24" and t.locator('[data-k="fornitoreId"]').input_value() == "es-f-latteria",
+          "«Registra a mano»: il modulo del DDT con numero, data e fornitore del PDF")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+    # un DDT con la tabella: si controlla e si importa come una fattura, resta un DDT e la merce entra
+    ddt_tabella(DIR / "ddt_901.pdf", "901", "25/11/2026", [("BUR1", "BURRO PANETTO 1KG", "PZ", 6, 9.47), ("LAT1", "LATTE INTERO FRESCO LT 1", "LT", 12, 1.30)])
+    pg.set_input_files(".sheet input[data-file=fe]", [str(DIR / "ddt_901.pdf")]); pg.wait_for_function("[...document.querySelectorAll('.sheet-wrap .list .row b')].some(b => b.textContent.includes('DDT n. 901'))", timeout=20000); pg.wait_for_timeout(300)
+    check(statuses(pg).get("DDT n. 901 del 25/11/2026") == "Sembra un DDT, non una fattura: aprilo per importarlo come DDT", "nell’elenco: un DDT da importare come DDT")
+    pg.locator(".sheet .row", has_text="DDT n. 901").click(); pg.wait_for_timeout(400); top(pg).locator("[data-act=fe-come]").click(); pg.wait_for_timeout(500); t = top(pg)
+    check(T(t.locator(".sh-head h2").inner_text()) == "DDT n. 901 (PDF)" and t.locator('[data-k="numero"]').input_value() == "901" and t.locator('[data-k="data"]').input_value() == "2026-11-25"
+          and T(t.locator('[data-k="forn"] option:checked').inner_text()) == "Latteria Val Verde" and "Righe del DDT" in T(t.inner_text()), "il DDT con il suo numero, la data e il fornitore")
+    for i, a in enumerate(["es-a-burro", "es-a-latte"]):
+        if t.locator(f'[data-k="righe.{i}.a"]').input_value() != a: t.locator(f'[data-k="righe.{i}.a"]').select_option(a); pg.wait_for_timeout(150)
+    t.locator('[data-k="righe.0.lotto"]').fill("BV-901"); t.locator('[data-k="righe.0.scad"]').fill("2027-01-10")
+    t.locator(".btn.pri", has_text="Importa DDT").click(); pg.wait_for_timeout(700)
+    d901 = docs(pg, "d.tipo === 'ddt' && d.numero === '901'")
+    check(len(d901) == 1 and d901[0]["fornitoreId"] == "es-f-latteria" and d901[0]["data"] == "2026-11-25" and not d901[0].get("soloPrezzi")
+          and [x["articoloId"] for x in d901[0]["righe"]] == ["es-a-burro", "es-a-latte"] and d901[0]["righe"][0]["lotto"] == "BV-901" and d901[0]["righe"][0]["importo"] == 56.82,
+          f"importato come DDT: merce in magazzino, con lotto e prezzi ({d901[0]['righe'] if d901 else d901})")
+    check(statuses(pg).get("DDT n. 901 del 25/11/2026") == "Importato come DDT", "nell’elenco: «Importato come DDT»")
+    pg.set_input_files(".sheet input[data-file=fe]", [str(DIR / "ddt_901.pdf")]); pg.wait_for_timeout(600)
+    check(statuses(pg).get("DDT n. 901 del 25/11/2026") == "Importato come DDT", "lo stesso PDF di nuovo: già importato")
+    # la differita che cita il DDT 901: lo collega e non carica la merce di nuovo
+    agenzia(DIR / "differita_901.pdf", "1302", "26-11-2026", [{"codice": "BUR1", "descr": "BURRO PANETTO 1KG", "qta": 6, "um": "PZ", "prezzo": 9.47, "totale": 56.82},
+            {"codice": "LAT1", "descr": "LATTE INTERO FRESCO LT 1", "qta": 12, "um": "LT", "prezzo": 1.30, "totale": 15.6}], tipo="TD24 fattura differita", ddt=("901", "25/11/2026"))
+    pg.set_input_files(".sheet input[data-file=fe]", [str(DIR / "differita_901.pdf")]); pg.wait_for_function("[...document.querySelectorAll('.sheet-wrap .list .row b')].some(b => b.textContent.includes('n. 1302'))", timeout=20000); pg.wait_for_timeout(300)
+    pg.locator(".sheet .row", has_text="Fattura n. 1302").click(); pg.wait_for_timeout(400); t = top(pg)
+    check(t.locator('[data-k="solo"]').is_checked() and "li hai già registrati" in T(t.inner_text()), "la differita riconosce il DDT importato dal PDF")
+    for i, a in enumerate(["es-a-burro", "es-a-latte"]):
+        if t.locator(f'[data-k="righe.{i}.a"]').input_value() != a: t.locator(f'[data-k="righe.{i}.a"]').select_option(a); pg.wait_for_timeout(150)
+    t.locator(".btn.pri", has_text="Importa fattura").click(); pg.wait_for_timeout(700)
+    d901 = docs(pg, "d.tipo === 'ddt' && d.numero === '901'")[0]
+    check(d901["fatturaRif"] == "n. 1302 del 26/11/2026" and not docs(pg, "d.tipo === 'fattura' && d.numero === '1302'"), f"il DDT si collega alla fattura, la merce non entra due volte ({d901['fatturaRif']})")
 
     # altri impaginati dello stesso fornitore (nuovo)
     pg.set_input_files(".sheet input[data-file=fe]", [str(DIR / f"dolci_{n}.pdf") for n in DOLCI_ATTESI])

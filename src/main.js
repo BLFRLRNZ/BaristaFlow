@@ -331,6 +331,8 @@ const ACT = {
   'fe-import': () => sheetFatture(),
   'fe-open': b => { const e = FE.list[+b.dataset.i]; if (e?.f) sheetFattura(e); },
   'fe-fattura': () => { const o = top(); if (o?.entry?.f) feFatturaComunque(o.entry, o); },
+  'fe-come': b => { const o = top(); if (o?.entry?.f) feImportaCome(o.entry, b.dataset.v, o); },
+  'fe-come-mano': () => feComeAMano(top()),
   'fe-all': () => feAll(),
   'fe-proposte': () => sheetProposte(),
   'fe-proposte-ok': () => feImportaProposte(),

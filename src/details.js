@@ -437,7 +437,7 @@ function docBody(id) {
   const d = S.data.documenti.get(id); if (!d) return empty('Questo documento non esiste più.');
   const Dd = drv();
   const righe = (d.righe || []).map(r => {
-    if (d.soloPrezzi) {
+    if (docSenzaMerce(d)) {
       const a = S.data.articoli.get(r.articoloId), u = unitOk(a?.unita), pu = +r.qta > 0 && r.importo != null && r.importo !== '' ? +r.importo / +r.qta : null;
       return `<button type="button" class="row" data-act="open-prezzi" data-id="${esc(r.articoloId)}">${av(catIc(a?.categoria))}<span class="m"><b>${esc(a?.nome || 'Articolo eliminato')}</b><span>${fmtQ(+r.qta, u)} · ${EUR(r.importo == null || r.importo === '' ? null : +r.importo)}</span></span><span class="s"><span class="q">${EUR(pu)} <small>${perU(u)}</small></span></span></button>`;
     }
@@ -449,8 +449,9 @@ function docBody(id) {
   return `<div class="kv"><div><small>Documento</small><b>${esc(TIPI[d.tipo] || 'Documento')}${d.numero ? ' ' + esc(d.numero) : ''}</b></div><div><small>Data</small><b>${fmtD(d.data)}</b></div><div><small>Fornitore</small><b style="font-stretch:90%;font-size:18px">${f ? esc(f.nome) : '—'}</b></div><div><small>Totale senza IVA</small><b>${EUR(docTot(d))}</b></div></div>
     ${d.tipo === 'ddt' && d.fatturaRif ? `<p class="muted">Fattura collegata: ${esc(d.fatturaRif)}</p>` : ''}
     ${d.soloPrezzi ? '<p class="note">Documento registrato solo per lo storico dei prezzi: non ha caricato merce in magazzino.</p>' : ''}
+    ${d.tipo === 'ordine' ? '<p class="note">Ordine: resta segnato negli acquisti, senza caricare merce in magazzino e senza entrare nello storico dei prezzi. La merce entra con il DDT o la fattura.</p>' : ''}
     ${(d.allegati || []).length ? `<h3>Allegati</h3>${allegatiHTML(d)}` : ''}
-    <h3>${d.soloPrezzi ? 'Righe e prezzi' : 'Righe e lotti caricati'}</h3><div class="list">${righe || empty('Nessuna riga.')}</div>
+    <h3>${docSenzaMerce(d) ? 'Righe e prezzi' : 'Righe e lotti caricati'}</h3><div class="list">${righe || empty('Nessuna riga.')}</div>
     ${d.note ? `<h3>Note</h3><div class="prose">${esc(d.note)}</div>` : ''}
     <div class="morebar w"><button type="button" class="btn dan" data-act="del-doc" data-id="${esc(id)}">Elimina documento</button></div>`;
 }

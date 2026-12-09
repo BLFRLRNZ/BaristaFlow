@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barista Flow">
-<meta name="barista-versione" content="d17dbaa3f8ca">
+<meta name="barista-versione" content="94ad8d838733">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Barista Flow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E %3Cdefs%3E %3CradialGradient id=%22g%22 cx=%220.3%22 cy=%220.2%22 r=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232f5d4e%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%231b382f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2310241e%22/%3E%3C/radialGradient%3E %3ClinearGradient id=%22o%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e6cf9d%22/%3E%3Cstop offset=%220.5%22 stop-color=%22%23c9a464%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a9843f%22/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width=%22512%22 height=%22512%22 fill=%22url%28%23g%29%22/%3E %3Ccircle cx=%22256%22 cy=%22256%22 r=%22178%22 fill=%22none%22 stroke=%22url%28%23o%29%22 stroke-width=%223%22 opacity=%220.75%22/%3E %3Cg transform=%22translate%28256 252%29 scale%2812.6%29 translate%28-11.5 -11.7%29%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.15%22%3E %3Cpath d=%22M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0%22 stroke=%22%23f1e8d8%22/%3E %3Cpath d=%22M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75%22 stroke=%22url%28%23o%29%22/%3E %3C/g%3E %3C/svg%3E">
@@ -1019,7 +1019,7 @@ const ALG = [['glutine', 'Glutine'], ['crostacei', 'Crostacei'], ['uova', 'Uova'
 const ALGN = Object.fromEntries(ALG);
 const CAT = {materia: 'Materia prima', rivendita: 'Rivendita', imballaggio: 'Imballaggio'};
 const CONS = {ambiente: 'Ambiente', frigo: 'Frigorifero', freezer: 'Congelatore'};
-const TIPI = {fattura: 'Fattura', ddt: 'DDT', scontrino: 'Scontrino', inventario: 'Inventario iniziale'};
+const TIPI = {fattura: 'Fattura', ddt: 'DDT', scontrino: 'Scontrino', ordine: 'Ordine', inventario: 'Inventario iniziale'};
 const MOV = {vendita: 'Venduto', scarto: 'Scartato', uso: 'Uso interno', rettifica: 'Rettifica inventario'};
 const U = {kg: {f: 'm', k: 1}, g: {f: 'm', k: 0.001}, l: {f: 'v', k: 1}, ml: {f: 'v', k: 0.001}, pz: {f: 'p', k: 1}};
 const EPS = 1e-6;
@@ -1509,7 +1509,8 @@ function derive() {
   const acq = new Map(), prod = new Map(), artLots = new Map(), ricLots = new Map(), lastCost = new Map(), prices = new Map(), invCost = new Map();
   const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
   const docs = [...S.data.documenti.values()].sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')) || (a.creato || 0) - (b.creato || 0));
-  for (const doc of docs) for (const r of (Array.isArray(doc.righe) ? doc.righe : [])) {
+  // un ordine resta segnato e basta: la merce e il prezzo pagato arrivano con il DDT o la fattura
+  for (const doc of docs) for (const r of (doc.tipo !== 'ordine' && Array.isArray(doc.righe) ? doc.righe : [])) {
     const q = +r.qta || 0, imp = (r.importo == null || r.importo === '') ? null : +r.importo;
     const costU = (q > 0 && imp != null && imp >= 0) ? imp / q : null;
     if (costU != null) {
@@ -1733,6 +1734,8 @@ function docName(d) {
   if (d.tipo === 'inventario') return `${t} del ${fmtD(d.data)}`;
   return `${t}${d.numero ? ' n. ' + d.numero : ''} del ${fmtD(d.data)}`;
 }
+// documenti che non caricano merce: quelli solo per lo storico dei prezzi e gli ordini
+const docSenzaMerce = d => !!d?.soloPrezzi || d?.tipo === 'ordine';
 /* la fattura che ha chiuso un DDT (differita): «fattura n. 312 del 24/11/2026» */
 const fattDi = d => d?.tipo === 'ddt' && String(d.fatturaRif || '').trim() ? 'fattura ' + String(d.fatturaRif).trim() : '';
 const docTot = d => (d.righe || []).reduce((s, r) => s + (r.importo == null || r.importo === '' ? 0 : +r.importo || 0), 0);
@@ -2122,11 +2125,11 @@ function magProd() {
 
 /* ---------- Acquisti, fornitori ---------- */
 const acqNav = cur => navSeg(cur, [['acquisti', 'Documenti'], ['prezzi', 'Prezzi'], ['fornitori', 'Fornitori'], ['primanota', 'Prima nota']]);
-const DOCAB = {fattura: 'FT', ddt: 'DDT', scontrino: 'SC', inventario: 'INV'};
+const DOCAB = {fattura: 'FT', ddt: 'DDT', scontrino: 'SC', ordine: 'ORD', inventario: 'INV'};
 function docRow(d) {
   const n = (d.righe || []).length, att = (d.allegati || []).length;
-  const noPrice = d.tipo !== 'inventario' && (d.righe || []).some(r => r.importo == null || r.importo === '');
-  return rigaAz('doc', d.id, 'open-doc', `${av(DOCAB[d.tipo] || 'DOC', noPrice ? 'amb' : '')}<span class="m"><b>${esc(docName(d))}</b><span>${esc(fornName(d.fornitoreId) || (d.tipo === 'inventario' ? 'Merce già in magazzino' : 'Fornitore non indicato'))} · ${n === 1 ? '1 riga' : `${n} righe`}${att ? ` · ${att === 1 ? '1 allegato' : `${att} allegati`}` : ''}${d.tipo === 'ddt' && d.fatturaRif ? ` · fattura ${esc(d.fatturaRif)}` : ''}</span><span class="mc">${d.soloPrezzi ? '<span class="chip">Solo storico prezzi</span>' : ''}${noPrice ? '<span class="chip amb">Prezzi da inserire</span>' : ''}</span></span><span class="s"><span class="q">${EUR(docTot(d))}</span></span>`, docName(d));
+  const noPrice = d.tipo !== 'inventario' && d.tipo !== 'ordine' && (d.righe || []).some(r => r.importo == null || r.importo === '');
+  return rigaAz('doc', d.id, 'open-doc', `${av(DOCAB[d.tipo] || 'DOC', noPrice ? 'amb' : '')}<span class="m"><b>${esc(docName(d))}</b><span>${esc(fornName(d.fornitoreId) || (d.tipo === 'inventario' ? 'Merce già in magazzino' : 'Fornitore non indicato'))} · ${n === 1 ? '1 riga' : `${n} righe`}${att ? ` · ${att === 1 ? '1 allegato' : `${att} allegati`}` : ''}${d.tipo === 'ddt' && d.fatturaRif ? ` · fattura ${esc(d.fatturaRif)}` : ''}</span><span class="mc">${d.soloPrezzi ? '<span class="chip">Solo storico prezzi</span>' : d.tipo === 'ordine' ? '<span class="chip">Senza merce</span>' : ''}${noPrice ? '<span class="chip amb">Prezzi da inserire</span>' : ''}</span></span><span class="s"><span class="q">${EUR(docTot(d))}</span></span>`, docName(d));
 }
 const ricRow = r => rigaAz('ric', r.id, 'open-ric', `${av(esc(r.sigla || autoSigla(r.nome)), 'pri')}<span class="m"><b>${esc(r.nome)}</b><span>${esc(r.categoria || 'Senza categoria')}${r.semilavorato ? ' · semilavorato' : ''}${r.archiviato ? ' · archiviata' : ''}</span></span>`, r.nome);
 function fornRow(f) {
@@ -2181,7 +2184,7 @@ function vPrezzi() {
   }).filter(x => x && Math.abs(x.ch) >= 0.005).sort((x, y) => y.ch - x.ch);
   const fc = v => num(Math.round(v * 10) / 10) + '%';
   const impRows = imp.map(x => { const u = unitOk(x.r.resaUnita); return `<button type="button" class="row" data-act="open-ric" data-id="${esc(x.r.id)}">${av(esc(x.r.sigla || autoSigla(x.r.nome)), dcls(x.ch) === 'up' ? 'red' : 'good')}<span class="m"><b>${esc(x.r.nome)}</b><span>Costo ${u === 'pz' ? 'al pezzo' : 'al ' + u}: ${EUR(x.cT)} → ${EUR(x.cN)}</span>${x.fN != null ? `<span>Food cost ${fc(x.fT)} → ${fc(x.fN)}</span>` : ''}<span class="mc">${delta(x.ch)}</span></span></button>`; }).join('');
-  const missing = [...S.data.documenti.values()].filter(d => d.tipo !== 'inventario' && (d.righe || []).some(r => r.importo == null || r.importo === '')).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+  const missing = [...S.data.documenti.values()].filter(d => d.tipo !== 'inventario' && d.tipo !== 'ordine' && (d.righe || []).some(r => r.importo == null || r.importo === '')).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
   return head + `<div class="bar">${seg('prezziP', Object.entries(PERIODI).map(([v, [t]]) => [v, t]))}</div>
     <p class="finding">${esc(finding)}</p>
     <div class="stats"><div class="stat ${tot > 0.005 ? 'up' : tot < -0.005 ? 'down' : ''}"><b>${tot > 0.005 ? '+' : tot < -0.005 ? '−' : ''}${EUR(Math.abs(tot))}</b><span>${tot < -0.005 ? 'Risparmiati' : 'Spesi in più'} rispetto ${esc(ref)}</span></div><div class="stat"><b>${up.length}</b><span>${up.length === 1 ? 'Prodotto rincarato' : 'Prodotti rincarati'}</span></div><div class="stat"><b>${down.length}</b><span>${down.length === 1 ? 'Prodotto calato' : 'Prodotti calati'}</span></div></div>
@@ -2840,7 +2843,7 @@ function docBody(id) {
   const d = S.data.documenti.get(id); if (!d) return empty('Questo documento non esiste più.');
   const Dd = drv();
   const righe = (d.righe || []).map(r => {
-    if (d.soloPrezzi) {
+    if (docSenzaMerce(d)) {
       const a = S.data.articoli.get(r.articoloId), u = unitOk(a?.unita), pu = +r.qta > 0 && r.importo != null && r.importo !== '' ? +r.importo / +r.qta : null;
       return `<button type="button" class="row" data-act="open-prezzi" data-id="${esc(r.articoloId)}">${av(catIc(a?.categoria))}<span class="m"><b>${esc(a?.nome || 'Articolo eliminato')}</b><span>${fmtQ(+r.qta, u)} · ${EUR(r.importo == null || r.importo === '' ? null : +r.importo)}</span></span><span class="s"><span class="q">${EUR(pu)} <small>${perU(u)}</small></span></span></button>`;
     }
@@ -2852,8 +2855,9 @@ function docBody(id) {
   return `<div class="kv"><div><small>Documento</small><b>${esc(TIPI[d.tipo] || 'Documento')}${d.numero ? ' ' + esc(d.numero) : ''}</b></div><div><small>Data</small><b>${fmtD(d.data)}</b></div><div><small>Fornitore</small><b style="font-stretch:90%;font-size:18px">${f ? esc(f.nome) : '—'}</b></div><div><small>Totale senza IVA</small><b>${EUR(docTot(d))}</b></div></div>
     ${d.tipo === 'ddt' && d.fatturaRif ? `<p class="muted">Fattura collegata: ${esc(d.fatturaRif)}</p>` : ''}
     ${d.soloPrezzi ? '<p class="note">Documento registrato solo per lo storico dei prezzi: non ha caricato merce in magazzino.</p>' : ''}
+    ${d.tipo === 'ordine' ? '<p class="note">Ordine: resta segnato negli acquisti, senza caricare merce in magazzino e senza entrare nello storico dei prezzi. La merce entra con il DDT o la fattura.</p>' : ''}
     ${(d.allegati || []).length ? `<h3>Allegati</h3>${allegatiHTML(d)}` : ''}
-    <h3>${d.soloPrezzi ? 'Righe e prezzi' : 'Righe e lotti caricati'}</h3><div class="list">${righe || empty('Nessuna riga.')}</div>
+    <h3>${docSenzaMerce(d) ? 'Righe e prezzi' : 'Righe e lotti caricati'}</h3><div class="list">${righe || empty('Nessuna riga.')}</div>
     ${d.note ? `<h3>Note</h3><div class="prose">${esc(d.note)}</div>` : ''}
     <div class="morebar w"><button type="button" class="btn dan" data-act="del-doc" data-id="${esc(id)}">Elimina documento</button></div>`;
 }
@@ -3025,7 +3029,8 @@ function formDocumento(id, pre) {
     : {tipo: TIPI[pre?.tipo] ? pre.tipo : 'fattura', tipoTouched: !!pre?.tipo, numero: String(pre?.numero || '').slice(0, 40), data: validIso(pre?.data) ? pre.data : today(), fornitoreId: pre?.fornitoreId && S.data.fornitori.has(pre.fornitoreId) ? pre.fornitoreId : '', fatturaRif: '', soloPrezzi: false, note: '', allegati: [], righe: Array.isArray(pre?.righe) && pre.righe.length ? pre.righe.filter(r => S.data.articoli.has(r.articoloId)).map(r => ({...newRiga(), articoloId: r.articoloId, qta: String(r.qta || ''), unita: unitOk(r.unita) || unitOk(S.data.articoli.get(r.articoloId)?.unita) || 'kg', importo: String(r.importo ?? ''), lotto: String(r.lotto || '').slice(0, 60), scadenza: validIso(r.scadenza) ? r.scadenza : ''}))
       : pre?.articoloId ? [{...newRiga(), articoloId: pre.articoloId, qta: pre.qta || '', unita: unitOk(pre.unita) || unitOk(S.data.articoli.get(pre.articoloId)?.unita) || 'kg', lotto: String(pre.lotto || '').slice(0, 60), scadenza: validIso(pre.scadenza) ? pre.scadenza : ''}] : [newRiga()]};
   if (!st.righe.length) st.righe.push(newRiga());
-  const priceOnly = () => st.soloPrezzi && st.tipo !== 'inventario';
+  const priceOnly = () => st.soloPrezzi && !['inventario', 'ordine'].includes(st.tipo);
+  const senzaLotti = () => priceOnly() || st.tipo === 'ordine';   // l'ordine non carica merce: niente lotti né scadenze
   const usedLot = rid => { if (!ex) return null; const l = drv().acq.get(`${id}:${rid}`); return l && (l.used.length || l.mov.length) ? l : null; };
   const rigaHTML = (r, i) => {
     const a = S.data.articoli.get(r.articoloId), units = a ? buyUnits(a.unita) : ['kg'], used = usedLot(r.id), abit = artAbituali(st.fornitoreId);
@@ -3034,23 +3039,24 @@ function formDocumento(id, pre) {
       <div class="g3"><label class="fld"><span>Quantità</span><input type="text" inputmode="decimal" data-k="righe.${i}.qta" value="${esc(r.qta)}" placeholder="0" autocomplete="off"></label>
       <label class="fld"><span>Unità</span><select data-k="righe.${i}.unita">${units.map(u => opt(u, u, units.includes(r.unita) ? r.unita : units[0])).join('')}</select></label>
       <label class="fld"><span>Importo € senza IVA</span><input type="text" inputmode="decimal" data-k="righe.${i}.importo" value="${esc(r.importo)}" placeholder="0,00" autocomplete="off"></label></div>
-      <div ${priceOnly() ? 'hidden' : ''}><div class="g2"><label class="fld"><span>Lotto del fornitore</span><input type="text" data-k="righe.${i}.lotto" value="${esc(r.lotto)}" placeholder="Come sulla confezione" autocomplete="off"></label>
+      <div ${senzaLotti() ? 'hidden' : ''}><div class="g2"><label class="fld"><span>Lotto del fornitore</span><input type="text" data-k="righe.${i}.lotto" value="${esc(r.lotto)}" placeholder="Come sulla confezione" autocomplete="off"></label>
       <label class="fld"><span>Scadenza</span><input type="date" data-k="righe.${i}.scadenza" value="${esc(r.scadenza)}"></label></div>
       ${claudeRiga(st, i, {lot: `righe.${i}.lotto`, scad: `righe.${i}.scadenza`, art: `righe.${i}.articoloId`, forn: 'fornitoreId'})}</div></div>`;
   };
   const attHTML = o => `<div class="att">${st.allegati.map((a, i) => `<span class="chip">${esc(a.nome || 'Allegato')}<button type="button" class="attx" data-act="del-att" data-i="${i}" aria-label="Togli ${esc(a.nome || 'allegato')}">×</button></span>`).join('')}</div>
     ${S.assets ? `<label class="btn">${IC.plus}Allega foto o PDF<input type="file" accept="image/*,application/pdf" data-file="att" multiple></label>${o?.uploading ? ' <span class="hint">Caricamento in corso…</span>' : ''}` : '<small class="hint">Gli allegati si possono aggiungere aprendo la pagina su claude.ai come proprietario o editor.</small>'}`;
   openSheet({form: true, st, dirty: !ex && !!(pre?.qta || pre?.righe?.length), title: ex ? 'Modifica documento' : 'Registra acquisto',
-    body: () => { const o = stack.find(x => x.st === st); return `<div class="fld"><span>Tipo di documento</span>${fseg('tipo', st.tipo, [['fattura', 'Fattura'], ['ddt', 'DDT'], ['scontrino', 'Scontrino'], ['inventario', 'Inventario iniziale']])}</div>
+    body: () => { const o = stack.find(x => x.st === st); return `<div class="fld"><span>Tipo di documento</span>${fseg('tipo', st.tipo, [['fattura', 'Fattura'], ['ddt', 'DDT'], ['scontrino', 'Scontrino'], ['ordine', 'Ordine'], ['inventario', 'Inventario iniziale']])}</div>
       ${st.tipo === 'inventario' ? '<p class="note">«Inventario iniziale» serve a caricare la merce che hai già in magazzino quando cominci a usare Barista Flow.</p>' : ''}
+      ${st.tipo === 'ordine' ? '<p class="note">Un ordine resta segnato negli acquisti, senza caricare merce in magazzino: la merce entra con il DDT o la fattura che arrivano dopo.</p>' : ''}
       <div class="g2"><label class="fld"><span>Numero</span><input type="text" data-k="numero" value="${esc(st.numero)}" placeholder="${st.tipo === 'inventario' ? 'Facoltativo' : 'Es. 1187'}" autocomplete="off"></label>
       ${dateFld('data', 'Data', st.data)}</div>
       <label class="fld"><span>Fornitore${st.tipo === 'inventario' ? ' (facoltativo)' : ''}</span><select data-k="fornitoreId"><option value="">Scegli il fornitore…</option>${fornOptsRecenti(st.fornitoreId)}<option value="__new">+ Nuovo fornitore…</option></select></label>
       ${st.tipoAuto ? `<p class="hint" style="margin:-6px 0 14px">${esc(TIPI[st.tipo] || 'Documento')}, come l’ultimo documento di ${esc(fornName(st.fornitoreId))}.</p>` : ''}
       ${st.tipo === 'ddt' ? `<label class="fld"><span>Fattura collegata (facoltativa)</span><input type="text" data-k="fatturaRif" value="${esc(st.fatturaRif)}" placeholder="Es. n. 1203 del 30/11, quando arriva" autocomplete="off"></label>` : ''}
-      ${st.tipo !== 'inventario' ? `<label class="chk"><input type="checkbox" data-k="soloPrezzi" ${st.soloPrezzi ? 'checked' : ''}>Solo storico prezzi: non carica merce in magazzino</label><p class="hint" style="margin:-4px 0 14px">Per inserire fatture vecchie e vedere subito l’andamento dei prezzi, senza toccare le giacenze.</p>` : ''}
+      ${!['inventario', 'ordine'].includes(st.tipo) ? `<label class="chk"><input type="checkbox" data-k="soloPrezzi" ${st.soloPrezzi ? 'checked' : ''}>Solo storico prezzi: non carica merce in magazzino</label><p class="hint" style="margin:-4px 0 14px">Per inserire fatture vecchie e vedere subito l’andamento dei prezzi, senza toccare le giacenze.</p>` : ''}
       <div class="fld"><span>Foto o PDF del documento</span>${attHTML(o)}</div>
-      <h3>Righe del documento</h3><p class="hint" style="margin:-4px 0 10px">${priceOnly() ? 'Per lo storico bastano articolo, quantità e importo della riga.' : 'Ogni riga diventa un lotto in magazzino: indica il lotto e la scadenza scritti sulla confezione. L’importo serve allo storico dei prezzi.'}</p>
+      <h3>Righe del documento</h3><p class="hint" style="margin:-4px 0 10px">${st.tipo === 'ordine' ? 'Articolo e quantità ordinati; l’importo, se c’è, resta nell’ordine.' : priceOnly() ? 'Per lo storico bastano articolo, quantità e importo della riga.' : 'Ogni riga diventa un lotto in magazzino: indica il lotto e la scadenza scritti sulla confezione. L’importo serve allo storico dei prezzi.'}</p>
       ${st.righe.map(rigaHTML).join('')}
       <p><button type="button" class="btn" data-act="add-riga">${IC.plus}Aggiungi riga</button></p>
       <label class="fld"><span>Note</span><textarea data-k="note" rows="3">${esc(st.note)}</textarea></label>
@@ -3085,7 +3091,7 @@ function formDocumento(id, pre) {
     },
     onSave: async o => {
       if (o.uploading) return ferr(o, 'Attendi la fine del caricamento degli allegati.');
-      if (priceOnly() && ex && (ex.righe || []).some(r => usedLot(r.id))) return ferr(o, 'Alcuni lotti di questo documento sono già stati usati: non può diventare solo storico prezzi.');
+      if (senzaLotti() && ex && (ex.righe || []).some(r => usedLot(r.id))) return ferr(o, `Alcuni lotti di questo documento sono già stati usati: non può diventare ${st.tipo === 'ordine' ? 'un ordine' : 'solo storico prezzi'}.`);
       if (!validIso(st.data)) return ferr(o, 'Indica la data del documento.');
       if (st.tipo !== 'inventario' && !S.data.fornitori.has(st.fornitoreId)) return ferr(o, 'Scegli il fornitore: serve per risalire alla provenienza dei lotti.');
       const righe = [];
@@ -3098,16 +3104,16 @@ function formDocumento(id, pre) {
         let imp = null;
         if (String(r.importo).trim()) { imp = pnum(r.importo); if (!(imp >= 0)) return ferr(o, `Riga ${i + 1} (${a.nome}): importo non valido.`); imp = Math.round(imp * 100) / 100; }
         if (priceOnly() && imp == null) return ferr(o, `Riga ${i + 1} (${a.nome}): per lo storico prezzi serve l'importo.`);
-        if (!priceOnly() && r.scadenza && !validIso(r.scadenza)) return ferr(o, `Riga ${i + 1} (${a.nome}): scadenza non valida.`);
+        if (!senzaLotti() && r.scadenza && !validIso(r.scadenza)) return ferr(o, `Riga ${i + 1} (${a.nome}): scadenza non valida.`);
         const l = ex ? drv().acq.get(`${id}:${r.id}`) : null;
         if (l) { const min = r6(l.usedQ - l.movQ); if (q < min - EPS) return ferr(o, `Riga ${i + 1} (${a.nome}): sono già stati usati o scaricati ${fmtQ(min, a.unita).replace(/ /g, ' ')}, la quantità non può essere minore.`); }
-        righe.push({id: r.id, articoloId: a.id, qta: q, importo: imp, lotto: priceOnly() ? '' : String(r.lotto).trim(), scadenza: priceOnly() ? '' : (r.scadenza || '')});
+        righe.push({id: r.id, articoloId: a.id, qta: q, importo: imp, lotto: senzaLotti() ? '' : String(r.lotto).trim(), scadenza: senzaLotti() ? '' : (r.scadenza || '')});
       }
       if (!righe.length) return ferr(o, 'Aggiungi almeno una riga con articolo e quantità.');
       if (ex) for (const orr of (ex.righe || [])) if (!righe.some(x => x.id === orr.id) && usedLot(orr.id)) return ferr(o, 'Una riga già usata in produzione non può essere tolta.');
       const doc = {...(ex ? strip(ex) : {}), tipo: st.tipo, numero: st.numero.trim(), data: st.data, fornitoreId: st.fornitoreId || '', fatturaRif: st.tipo === 'ddt' ? st.fatturaRif.trim() : '', soloPrezzi: priceOnly(), note: st.note.trim(), allegati: st.allegati, righe, creato: ex?.creato || Date.now()};
       const nid = id || uid();
-      if (await put('documenti', nid, doc)) { o.dirty = false; closeSheet(); toast(ex ? 'Documento aggiornato' : priceOnly() ? `Documento registrato nello storico prezzi: ${righe.length === 1 ? '1 riga' : righe.length + ' righe'}` : `Documento registrato: ${righe.length === 1 ? '1 lotto' : righe.length + ' lotti'} in magazzino`); }
+      if (await put('documenti', nid, doc)) { o.dirty = false; closeSheet(); toast(ex ? 'Documento aggiornato' : st.tipo === 'ordine' ? `Ordine registrato: ${righe.length === 1 ? '1 riga' : righe.length + ' righe'}, senza merce in magazzino` : priceOnly() ? `Documento registrato nello storico prezzi: ${righe.length === 1 ? '1 riga' : righe.length + ' righe'}` : `Documento registrato: ${righe.length === 1 ? '1 lotto' : righe.length + ' lotti'} in magazzino`); }
     }});
 }
 async function uploadAtt(o, files) {
@@ -4460,6 +4466,7 @@ function feDdtDocs(f, fid) {
 }
 function feDup(f, fid) {
   if (!fid) return false;
+  if (f.come) return [...S.data.documenti.values()].some(d => d.fornitoreId === fid && d.tipo === f.come && feNum1(d.numero) === feNum1(f.numero) && (!f.data || !d.data || d.data === f.data));
   return [...S.data.documenti.values()].some(d => d.fornitoreId === fid && ((d.tipo === 'fattura' && d.data === f.data && (String(d.numero).trim() === String(f.numero).trim() || feNum1(d.numero) === feNum1(f.numero))) || (d.tipo === 'ddt' && d.fatturaRif === feRif(f))));
 }
 /* fattura differita: i DDT citati che nell'app non ci sono */
@@ -4478,30 +4485,34 @@ function feCopri(ddts, items) {
   });
 }
 /* i PDF che non sono fatture: non si caricano in magazzino, il loro numero non è quello di una fattura (f.rif) */
-const FE_NON = {ORD: {nome: 'Ordine', un: 'un ordine'}, PREV: {nome: 'Preventivo', un: 'un preventivo'}, PROF: {nome: 'Proforma', un: 'una proforma'},
-  DDT: {nome: 'DDT', un: 'un DDT'}, ALTRO: {nome: 'Documento', un: ''}};
+/* un DDT o un ordine si importano lo stesso, come sono (f.come): il DDT carica la merce, e la fattura differita che lo cita poi
+   completa i prezzi senza caricarla di nuovo; l'ordine resta segnato negli acquisti, senza merce né storico dei prezzi */
+const FE_COME = {ddt: {nome: 'DDT', del: 'del DDT', dal: 'dal DDT', un: 'il DDT'}, ordine: {nome: 'Ordine', del: 'dell’ordine', dal: 'dall’ordine', un: 'l’ordine'}};
+const FE_COME_DA = {DDT: 'ddt', ORD: 'ordine'};   // che cosa si propone di importare, secondo il tipo riconosciuto
+const FE_NON = {ORD: {nome: 'Ordine', un: 'un ordine', del: 'dell’ordine'}, PREV: {nome: 'Preventivo', un: 'un preventivo', del: 'del preventivo'}, PROF: {nome: 'Proforma', un: 'una proforma', del: 'della proforma'},
+  DDT: {nome: 'DDT', un: 'un DDT', del: 'del DDT'}, ALTRO: {nome: 'Documento', un: '', del: 'di questo documento'}};
 // chi ha fatto il documento, per l'elenco: un ordine scritto dal bar ha in cima il nome del bar, che non è il fornitore
 const feNonChi = f => (f.tipo in FE_NON && f.forn.nome && norm(f.forn.nome) === norm(cfg().nome || '') ? '' : f.forn.nome || (f.tipo in FE_NON ? '' : 'Fornitore'));
 function feNonTxt(f) {
   if (f.tipo === 'ALTRO') return 'Non è una fattura: non si carica';
-  const dopo = f.tipo === 'DDT' ? 'registralo come DDT' : f.tipo === 'PROF' ? 'si importa la fattura, quando arriva' : 'non si carica';
+  const dopo = f.tipo === 'DDT' ? 'aprilo per importarlo come DDT' : f.tipo === 'ORD' ? 'aprilo per importarlo come ordine, senza merce' : f.tipo === 'PROF' ? 'si importa la fattura, quando arriva' : 'non si carica';
   return `${f.tipoDa === 'claude' ? 'È' : 'Sembra'} ${FE_NON[f.tipo].un}, non una fattura: ${dopo}`;
 }
 function feStatus(e) {
   if (e.err) return {k: 'err', txt: e.err[0].toUpperCase() + e.err.slice(1)};
   if (e.non) return {k: 'skip', txt: e.non};   // un file dello zip che non è una fattura
   if (e.spesa) return {k: 'done', txt: 'Registrata come spesa'};
-  if (e.done) return {k: 'done', txt: 'Importata'};
+  if (e.done) return {k: 'done', txt: e.f?.come ? `Importato come ${e.f.come === 'ddt' ? 'DDT' : 'ordine'}` : 'Importata'};
   if (e.scartata) return {k: 'skip', txt: 'Non importata'};
   const f = e.f;
   if (f.tipo === 'TD04') return {k: 'skip', txt: 'Nota di credito: non si carica'};
-  if (f.tipo in FE_NON) return {k: 'skip', txt: feNonTxt(f) + (e.ai?.stato === 'attesa' ? ' (Claude lo controlla…)' : '')};
+  if (f.tipo in FE_NON) return {k: FE_COME_DA[f.tipo] ? 'check' : 'skip', txt: feNonTxt(f) + (e.ai?.stato === 'attesa' ? ' (Claude lo controlla…)' : '')};
   if (e.ai?.stato === 'attesa') return {k: 'check', txt: e.ai.pdf ? 'Claude rilegge il PDF…' : 'Claude la sta controllando…'};
-  if (f.pdf && !f.righe.length) return feAiOn() ? {k: 'check', txt: 'Righe da rileggere con Claude: aprila'} : {k: 'err', txt: 'Righe non riconosciute nel PDF: registrala a mano'};
+  if (f.pdf && !f.righe.length) return f.come ? {k: 'check', txt: 'Righe non lette dal PDF: aprilo e registralo a mano'} : feAiOn() ? {k: 'check', txt: 'Righe da rileggere con Claude: aprila'} : {k: 'err', txt: 'Righe non riconosciute nel PDF: registrala a mano'};
   if (!FE_TIPI.includes(f.tipo)) return {k: 'skip', txt: `Documento ${f.tipo || 'senza tipo'}: non si carica`};
   if (pnSpesaDi(e.key)) return {k: 'dup', txt: 'Già registrata come spesa'};
   const fid = feFornOf(f);
-  if (feDup(f, fid)) return {k: 'dup', txt: 'Già importata'};
+  if (feDup(f, fid)) return {k: 'dup', txt: f.come ? 'Già registrato' : 'Già importata'};
   if (feIntestata(f) === false) return {k: 'check', txt: f.pdf ? 'Da controllare: non trovo la partita IVA del bar' : `Intestata a ${f.cliente?.nome || 'un altro'}, non al bar`};
   if (e.ai?.stato === 'fatto') {   // Claude ha controllato: se ogni riga ha il suo articolo, si importa con un tocco dopo aver visto il riepilogo
     if (e.ai.documento?.merce === false) return {k: 'check', txt: 'Per Claude non è una fattura di merce'};
@@ -4512,7 +4523,7 @@ function feStatus(e) {
   const m = feMatch(f, fid);
   if (m.every(x => x.skip)) return {k: 'check', txt: 'Nessuna riga di merce riconosciuta'};
   if (f.pdf && (!f.numero || !f.data)) return {k: 'check', txt: 'Da controllare: numero o data'};
-  if (f.pdf && (f.quadra !== true || f.righe.some((r, i) => !m[i].skip && !r.ok))) return {k: 'check', txt: 'Da controllare: importi letti dal PDF'};
+  if (f.pdf && !f.come && (f.quadra !== true || f.righe.some((r, i) => !m[i].skip && !r.ok))) return {k: 'check', txt: 'Da controllare: importi letti dal PDF'};
   // differita con solo una parte dei DDT nell'app: va guardata prima di caricare la merce che manca
   const dd = f.ddt.length ? feDdtDocs(f, fid) : [], manca = dd.length ? feDdtMancanti(f, dd).length : 0;
   if (manca) return {k: 'check', txt: `Da controllare: ${manca === 1 ? '1 DDT non registrato' : manca + ' DDT non registrati'}`};
@@ -4530,7 +4541,7 @@ function feOps(e, fid, solo, lines, carica = false, nuovi = new Map(), nota = ''
   if (newF) fid = uid();
   lines = lines.map(x => ({...x}));
   for (const [i, spec] of nuovi) {
-    const x = feAiArticoloDoc(spec, fid, nota || `Creato dalla fattura n. ${f.numero || ''} di ${f.forn.nome || 'un fornitore'}, come proposto da Claude.`);
+    const x = feAiArticoloDoc(spec, fid, nota || `Creato ${f.come ? FE_COME[f.come].dal : 'dalla fattura'} n. ${f.numero || ''} di ${f.forn.nome || 'un fornitore'}, come proposto da Claude.`);
     if (!x) return null;
     if (x.doc && !ops.some(o => o.col === 'articoli' && o.doc?.nome?.toLowerCase() === x.doc.nome.toLowerCase())) ops.push({col: 'articoli', id: x.id, doc: x.doc});
     else if (x.doc) x.id = ops.find(o => o.col === 'articoli' && o.doc?.nome?.toLowerCase() === x.doc.nome.toLowerCase()).id;   // due righe, lo stesso articolo nuovo
@@ -4557,10 +4568,11 @@ function feOps(e, fid, solo, lines, carica = false, nuovi = new Map(), nota = ''
   const keep = solo ? used.map((u, i) => cv[i].resto > EPS ? {...u, qta: cv[i].resto, imp: u.pu != null ? Math.round(u.pu * cv[i].resto * 100) / 100 : u.imp} : null).filter(Boolean) : used;
   const prezzi = solo && !carica, manca = solo ? feDdtMancanti(f, ddts) : [];   // senza «carica»: solo storico prezzi, come una volta
   if (keep.length) {
-    const righe = keep.map(u => ({id: uid(), articoloId: u.a, qta: u.qta, importo: u.imp, lotto: prezzi ? '' : String(u.lotto || '').trim(), scadenza: prezzi ? '' : u.scadenza || ''}));
-    const note = [`Importata dalla fattura elettronica ${f.file}.`, f.ddt.length ? `DDT: ${feDdtTxt(f.ddt)}.` : '',
+    const sl = prezzi || f.come === 'ordine';   // senza lotti: solo storico prezzi, o un ordine
+    const righe = keep.map(u => ({id: uid(), articoloId: u.a, qta: u.qta, importo: u.imp, lotto: sl ? '' : String(u.lotto || '').trim(), scadenza: sl ? '' : u.scadenza || ''}));
+    const note = [f.come ? `Importato ${FE_COME[f.come].dal} ${f.file}${f.come === 'ordine' ? ': segnato, senza merce in magazzino' : ''}.` : `Importata dalla fattura elettronica ${f.file}.`, f.ddt.length ? `DDT: ${feDdtTxt(f.ddt)}.` : '',
       solo && !prezzi && manca.length ? `Qui c’è la merce ${manca.length === 1 ? 'del DDT' : 'dei DDT'} ${feDdtTxt(manca)}, ${manca.length === 1 ? 'che non era registrato' : 'che non erano registrati'} nell’app.` : ''].filter(Boolean).join(' ');
-    ops.push({col: 'documenti', id: uid(), doc: {tipo: 'fattura', numero: f.numero, data: f.data, fornitoreId: fid, fatturaRif: '', soloPrezzi: prezzi, note, allegati: [], righe, creato: Date.now()}});
+    ops.push({col: 'documenti', id: uid(), doc: {tipo: f.come || 'fattura', numero: f.numero, data: f.data, fornitoreId: fid, fatturaRif: '', soloPrezzi: prezzi, note, allegati: [], righe, creato: Date.now()}});
   }
   for (const id of e.nuovi || []) { const a = S.data.articoli.get(id); if (a && !a.fornitoreId) ops.push({col: 'articoli', id, doc: {...strip(a), fornitoreId: fid}}); }
   return {ops, fid, lines};
@@ -4621,7 +4633,7 @@ function fePianoNuovo(e) {
   if (feIntestata(f) === false) return no('non è intestata al bar');
   if (ai?.documento?.merce === false) return no('per Claude non è una fattura di merce');
   if (f.pdf && (!f.numero || !validIso(f.data) || (!fid && !String(f.forn.nome || '').trim()))) return no('del PDF mancano numero, data o fornitore');
-  if (f.pdf && (f.quadra !== true || f.righe.some((r, i) => lines[i] && !lines[i].skip && !r.ok))) return no('gli importi letti dal PDF vanno controllati');
+  if (f.pdf && !f.come && (f.quadra !== true || f.righe.some((r, i) => lines[i] && !lines[i].skip && !r.ok))) return no('gli importi letti dal PDF vanno controllati');
   if (manca.length) return no(manca.length === 1 ? 'cita un DDT che nell’app non c’è' : `cita ${manca.length} DDT che nell’app non ci sono`);
   if (aperte.length) return no(aperte.length === 1 ? 'una riga è da abbinare a mano' : `${aperte.length} righe sono da abbinare a mano`);
   if (!lines.some(l => l && !l.skip)) return no('non ha righe di merce');
@@ -4633,7 +4645,7 @@ const feVoci = () => { const coda = new Set(postaCoda().map(x => x.id)); return 
 const feTutte = () => [...new Set([...FE.list, ...[...FE.posta.values()].flatMap(v => v.out)])];   // anche quelle già importate: per mostrarle
 const feDaImportare = () => feVoci().filter(e => e.f && !e.done && !e.scartata && !['done', 'dup', 'skip'].includes(feStatus(e).k));
 const feTitolo = e => {
-  const f = e.f, nome = f?.tipo === 'TD04' ? 'Nota di credito' : f?.tipo in FE_NON ? FE_NON[f.tipo].nome : 'Fattura', n = f?.tipo in FE_NON ? f.rif : f?.numero;
+  const f = e.f, nome = f?.come ? FE_COME[f.come].nome : f?.tipo === 'TD04' ? 'Nota di credito' : f?.tipo in FE_NON ? FE_NON[f.tipo].nome : 'Fattura', n = f?.tipo in FE_NON ? f.rif : f?.numero;
   return n ? `${nome} n. ${n}${f.data ? ' del ' + fmtD(f.data) : ''}` : e.file || nome;
 };
 /* la risposta di Claude su una fattura resta sul dispositivo finché non si importa, al massimo un mese (fornitore|numero|
@@ -4806,9 +4818,25 @@ function feNonBody(e) {
   const nota = d.nota && f.tipoDa === 'claude' ? ' ' + String(d.nota).trim().replace(/([^.!?])$/, '$1.') : '', dove = [feNonChi(f), f.righe.length ? (f.righe.length === 1 ? '1 riga' : f.righe.length + ' righe') : '', f.totale != null ? EUR(f.totale) : ''].filter(Boolean).join(' · ');
   return `<p class="note warn">${IC.info}<span>${esc(feNonTxt(f))}. ${esc(chi)}${esc(nota)}</span></p>
     ${dove ? `<p class="muted">${esc(dove)}</p>` : ''}
-    <p class="hint">${f.rif ? `Il numero ${esc(f.rif)} è ${f.tipo === 'ALTRO' ? 'di questo documento' : 'dell’' + esc(FE_NON[f.tipo].nome.toLowerCase())}: non è il numero di una fattura. ` : ''}Se invece è una fattura, tocca «È una fattura»: la controlli e la importi come le altre, con il suo numero.</p>
+    <p class="hint">${f.rif ? `Il numero ${esc(f.rif)} è ${esc(FE_NON[f.tipo].del)}: non è il numero di una fattura. ` : ''}${FE_COME_DA[f.tipo] ? `Con «Importa come ${FE_COME_DA[f.tipo] === 'ddt' ? 'DDT' : 'ordine'}» lo controlli e lo importi così com’è: ${FE_COME_DA[f.tipo] === 'ddt' ? 'la merce entra in magazzino, e quando arriva la fattura differita che lo cita i prezzi si completano senza caricarla di nuovo' : 'resta segnato negli acquisti, senza caricare merce: la merce entra con il DDT o la fattura'}. ` : ''}Se invece è una fattura, tocca «È una fattura»: la controlli e la importi come le altre, con il suo numero.</p>
     ${e.ai?.stato === 'attesa' ? `<p class="note fe-ai">${IC.chat}<span>Claude controlla che documento è…</span></p>` : ''}
     <details class="fe-raw"><summary>Testo letto dal PDF</summary><pre>${esc((f.testo || []).join('\n'))}</pre></details>`;
+}
+/* «Importa come DDT» o «come ordine»: si controlla e si importa come una fattura, con il suo numero (quello letto, f.rif),
+   ma resta quello che è. Un ordine scritto dal bar ha in cima il nome del bar: il fornitore si sceglie a mano */
+function feComeAMano(o) {   // il modulo dell'acquisto, già con tipo, numero, data e fornitore del PDF
+  const e = o?.entry, f = e?.f; if (!f?.come) return;
+  const st = o.st, fid = st.forn === '__new' ? '' : st.forn;
+  closeSheet(); formDocumento(null, {tipo: f.come, numero: String(st.numero || f.numero || '').trim(), data: st.data || f.data, fornitoreId: fid});
+}
+function feImportaCome(e, come, o) {
+  const f = e.f; if (!f || !FE_COME[come]) return;
+  f.come = come; f.tipo = 'TD01'; f.tipoDa = 'utente'; f.numero = String(f.rif || '').trim(); f.forte = {numero: false, data: false}; f.ddt = [];
+  if (f.forn?.nome && norm(f.forn.nome) === norm(cfg().nome || '')) f.forn = {...f.forn, nome: '', piva: ''};
+  if (e.ai?.stato === 'fatto' && !(e.ai.righe || []).length) e.ai = null;
+  if (o && stack.includes(o)) { closeSheet(); sheetFattura(e); }
+  feRidisegna();
+  feAiChiedi(e);
 }
 /* «È una fattura»: l'app o Claude l'avevano presa per un ordine (o un DDT…). Torna una fattura da controllare, con il suo
    numero da scrivere (quello letto era dell'altro documento); se Claude aveva detto solo che documento era, ora le righe */
@@ -4865,7 +4893,7 @@ function sheetFattura(e) {
   const mancaOf = () => { const dd = ddtsOf(); return dd.length ? feDdtMancanti(f, dd) : []; };
   const carica = () => st.solo && st.carica && mancaOf().length > 0;
   const copri = () => feCopri(ddtsOf(), st.righe.map((x, i) => S.data.articoli.has(x.a) || x.a === '__ai' ? {a: x.a === '__ai' ? '__ai' + i : x.a, q: r6(pnum(x.q) * pnum(x.fat))} : null));
-  const conLotti = (i, cv) => !st.solo || (carica() && cv[i].resto > EPS);
+  const conLotti = (i, cv) => f.come !== 'ordine' && (!st.solo || (carica() && cv[i].resto > EPS));
   const hint = (i, cv = copri()) => {
     const x = st.righe[i], a = artOf(x), tot = totOf(i);
     if (!a) return '';
@@ -4924,12 +4952,13 @@ function sheetFattura(e) {
     return `<p class="note warn">${IC.alert}<span>${pdf ? `Nel PDF non trovo la partita IVA del bar (${esc(feBarPiva())}): controlla che la fattura sia intestata al bar.` : `Questa fattura è intestata a ${esc(f.cliente?.nome || 'un altro cliente')}${f.cliente?.piva ? ' (P.IVA ' + esc(fePiva(f.cliente.piva)) + ')' : ''}, non al bar (P.IVA ${esc(feBarPiva())}).`}</span></p>`;
   };
   const non = () => pdf && f.tipo in FE_NON;   // l'app o Claude dicono che non è una fattura
-  const o = {form: true, st, title: () => non() ? `${feTitolo(e)} (PDF)` : `Fattura${st.numero ? ' n. ' + st.numero : ''}${pdf ? ' (PDF)' : ''}`,
+  const cosa = f.come ? FE_COME[f.come] : {nome: 'Fattura', del: 'della fattura'};
+  const o = {form: true, st, title: () => non() ? `${feTitolo(e)} (PDF)` : `${(f.come ? FE_COME[f.come] : cosa).nome}${st.numero ? ' n. ' + st.numero : ''}${pdf ? ' (PDF)' : ''}`,
     body: () => {
       if (non()) return feNonBody(e);
       const fid = st.forn === '__new' ? null : st.forn, ddts = feDdtDocs(f, fid), man = ddts.length ? feDdtMancanti(f, ddts) : [], cv = copri();
-      return `${intestNote()}${aiNote()}${e.zip ? `<p class="hint fe-zip">Dallo zip ${esc(e.zip)}.</p>` : ''}${pdf ? `<p class="note">${IC.info}<span>Letta dal PDF: controlla numero, data e importi prima di importare. Dall'XML la lettura è esatta.</span></p>
-          <div class="g2"><label class="fld"><span>Numero della fattura</span><input type="text" data-k="numero" value="${esc(st.numero)}" autocomplete="off"></label>
+      return `${f.come === 'ddt' ? `<p class="note">${IC.info}<span>Si importa come DDT: la merce entra in magazzino. Quando arriva la fattura differita che lo cita, i prezzi si completano senza caricarla di nuovo.</span></p>` : f.come === 'ordine' ? `<p class="note">${IC.info}<span>Si importa come ordine: resta segnato negli acquisti, senza caricare merce in magazzino e senza entrare nello storico dei prezzi. La merce entra con il DDT o la fattura.</span></p>` : ''}${intestNote()}${aiNote()}${e.zip ? `<p class="hint fe-zip">Dallo zip ${esc(e.zip)}.</p>` : ''}${pdf ? `<p class="note">${IC.info}<span>Letta dal PDF: controlla numero, data e importi prima di importare. Dall'XML la lettura è esatta.</span></p>
+          <div class="g2"><label class="fld"><span>Numero ${f.come ? FE_COME[f.come].del : 'della fattura'}</span><input type="text" data-k="numero" value="${esc(st.numero)}" autocomplete="off"></label>
           <label class="fld"><span>Data</span><input type="date" data-k="data" value="${esc(st.data)}"></label></div>`
         : `<p class="muted">${esc(f.forn.nome || 'Fornitore')}${f.forn.piva ? ' · P.IVA ' + esc(fePiva(f.forn.piva)) : ''} · ${fmtD(f.data)}${f.totale != null ? ' · totale ' + EUR(f.totale) : ''}</p>`}
         <label class="fld"><span>Fornitore</span><select data-k="forn"><option value="__new" ${st.forn === '__new' ? 'selected' : ''}>+ Crea «${esc(st.fnome || 'Fornitore')}»</option>${fornOpts(st.forn === '__new' ? '' : st.forn)}</select>${!fid0 ? '<small class="hint">Non l’ho trovato fra i tuoi fornitori: se c’è con un altro nome, sceglilo qui.</small>' : ''}</label>
@@ -4939,16 +4968,17 @@ function sheetFattura(e) {
           ${ddts.length ? `<label class="chk"><input type="checkbox" data-k="solo" ${st.solo ? 'checked' : ''}>${man.length ? 'La merce dei DDT registrati è già in magazzino: completa i loro prezzi senza caricarla di nuovo' : 'La merce è già in magazzino con i DDT: completa i loro prezzi senza caricarla di nuovo'}</label>` : ''}
           ${st.solo && man.length ? `<label class="chk"><input type="checkbox" data-k="carica" ${st.carica ? 'checked' : ''}>Carica in magazzino con questa fattura la merce ${man.length === 1 ? 'del DDT che manca' : 'dei DDT che mancano'}</label>
             <p class="hint" style="margin:-4px 0 14px">${st.carica ? 'Entra solo quello che i DDT registrati non coprono: lo vedi riga per riga.' : 'Senza spunta quella merce finisce solo nello storico prezzi: va bene solo se l’hai già caricata in un altro modo.'}</p>` : ''}` : ''}
-        ${e.ai?.documento?.merce === false || S.ro ? '' : `<p class="pn-fe-link"><button type="button" class="lnk" data-act="pn-spesa-fe">Non è merce? Registrala come spesa</button><span class="hint"> Luce, telefono, affitto, servizi: vanno nella Prima nota, non in magazzino.</span></p>`}
-        <h3>Righe della fattura</h3><p class="hint" style="margin:-4px 0 10px">Abbina ogni riga a un tuo articolo e controlla la conversione: per esempio «1 CT = 24 pezzi». L'app se lo ricorda per le prossime fatture di questo fornitore.</p>
+        ${e.ai?.documento?.merce === false || S.ro || f.come ? '' : `<p class="pn-fe-link"><button type="button" class="lnk" data-act="pn-spesa-fe">Non è merce? Registrala come spesa</button><span class="hint"> Luce, telefono, affitto, servizi: vanno nella Prima nota, non in magazzino.</span></p>`}
+        ${f.come && !f.righe.length ? `<p class="note warn">${IC.info}<span>Le righe ${FE_COME[f.come].del} non si leggono dal PDF: registralo a mano, con numero, data e fornitore già scritti. <button type="button" class="lnk" data-act="fe-come-mano">Registra a mano</button></span></p>` : ''}
+        <h3>Righe ${f.come ? FE_COME[f.come].del : 'della fattura'}</h3><p class="hint" style="margin:-4px 0 10px">Abbina ogni riga a un tuo articolo e controlla la conversione: per esempio «1 CT = 24 pezzi». L'app se lo ricorda per le prossime fatture di questo fornitore.</p>
         ${f.righe.map((r, i) => lineHTML(r, i, cv)).join('')}
         ${pdf ? `<p class="hint" id="fe-sum">${esc(sumTxt())}</p>
           <details class="fe-raw"><summary>Testo letto dal PDF</summary><pre>${esc((f.testo || []).join('\n'))}</pre></details>` : ''}
         <p class="err" id="ferr" role="alert"></p>`;
     },
     entry: e,
-    foot: () => non() ? `${e.posta ? '<button type="button" class="btn" data-act="fe-scarta">Non importare</button>' : ''}<button type="button" class="btn" data-act="fe-fattura">È una fattura</button>`
-      : e.posta ? `<button type="button" class="btn" data-act="fe-scarta">Non importare</button><button type="button" class="btn pri" data-act="save">Importa fattura</button>` : foot('Importa fattura'),
+    foot: () => non() ? `${e.posta ? '<button type="button" class="btn" data-act="fe-scarta">Non importare</button>' : ''}<button type="button" class="btn" data-act="fe-fattura">È una fattura</button>${FE_COME_DA[f.tipo] && !S.ro ? `<button type="button" class="btn pri" data-act="fe-come" data-v="${FE_COME_DA[f.tipo]}">Importa come ${FE_COME_DA[f.tipo] === 'ddt' ? 'DDT' : 'ordine'}</button>` : ''}`
+      : e.posta ? `<button type="button" class="btn" data-act="fe-scarta">Non importare</button><button type="button" class="btn pri" data-act="save">Importa ${f.come === 'ddt' ? 'DDT' : f.come === 'ordine' ? 'ordine' : 'fattura'}</button>` : foot(`Importa ${f.come === 'ddt' ? 'DDT' : f.come === 'ordine' ? 'ordine' : 'fattura'}`),
     onField: (k, oo, kind, el) => {
       if (k === 'forn') { fill(); paintSheet(oo); return; }
       if (k === 'solo' || k === 'carica') { paintSheet(oo); return; }
@@ -4980,8 +5010,8 @@ function sheetFattura(e) {
       if (non()) return;
       if (pdf && e.ai?.stato === 'attesa' && feAiTipoOn()) return ferr(oo, 'Aspetta un attimo: Claude sta controllando che documento è.');
       if (pdf) {
-        if (!st.numero.trim()) return ferr(oo, 'Scrivi il numero della fattura.');
-        if (!validIso(st.data)) return ferr(oo, 'Indica la data della fattura.');
+        if (!st.numero.trim()) return ferr(oo, `Scrivi il numero ${cosa.del}.`);
+        if (!validIso(st.data)) return ferr(oo, `Indica la data ${cosa.del}.`);
         if (st.forn === '__new' && !st.fnome.trim()) return ferr(oo, 'Scrivi il nome del fornitore.');
       }
       const lines = [], cv = copri();
@@ -5001,11 +5031,11 @@ function sheetFattura(e) {
       if (pdf) {
         f.numero = st.numero.trim(); f.data = st.data;
         if (st.forn === '__new') { f.forn.nome = st.fnome.trim(); f.forn.piva = st.fpiva.trim(); }
-        if (feDup(f, st.forn === '__new' ? null : st.forn)) return ferr(oo, 'Questa fattura risulta già importata.');
+        if (feDup(f, st.forn === '__new' ? null : st.forn)) return ferr(oo, f.come ? `Questo ${f.come === 'ddt' ? 'DDT' : 'ordine'} risulta già importato.` : 'Questa fattura risulta già importata.');
       }
       for (const [i, x] of st.righe.entries()) {   // gli articoli nuovi proposti da Claude nascono adesso, con la fattura
         if (x.a !== '__ai') continue;
-        const nid = await feAiCrea(x.nuovo, st.forn === '__new' ? '' : st.forn, `Creato dalla fattura n. ${st.numero || f.numero || ''} di ${(st.forn === '__new' ? st.fnome : S.data.fornitori.get(st.forn)?.nome) || f.forn.nome || 'un fornitore'}, come proposto da Claude.`);
+        const nid = await feAiCrea(x.nuovo, st.forn === '__new' ? '' : st.forn, `Creato ${f.come ? FE_COME[f.come].dal : 'dalla fattura'} n. ${st.numero || f.numero || ''} di ${(st.forn === '__new' ? st.fnome : S.data.fornitori.get(st.forn)?.nome) || f.forn.nome || 'un fornitore'}, come proposto da Claude.`);
         if (!nid) return ferr(oo, `«${x.nuovo.nome}»: l’articolo non si è creato, riprova.`);
         x.a = nid; x.aAi = nid; x.nuovo = null; lines[i].a = nid; (e.nuovi ||= []).push(nid);
       }
@@ -5013,7 +5043,7 @@ function sheetFattura(e) {
       const nuova = carica() && cv.some(c => c.resto > EPS);
       if (await feSave(e, st.forn === '__new' ? null : st.forn, st.solo, lines, carica())) {
         closeSheet(); refreshSheets();
-        toast(!st.solo ? 'Fattura importata: merce caricata in magazzino' : nuova ? 'Prezzi dei DDT completati e merce mancante caricata' : 'Fattura collegata ai DDT: prezzi completati');
+        toast(f.come === 'ddt' ? 'DDT importato: merce caricata in magazzino' : f.come === 'ordine' ? 'Ordine importato: segnato negli acquisti, senza merce' : !st.solo ? 'Fattura importata: merce caricata in magazzino' : nuova ? 'Prezzi dei DDT completati e merce mancante caricata' : 'Fattura collegata ai DDT: prezzi completati');
       }
     }};
   // «Modifica» sull'articolo nuovo proposto: il modulo dell'articolo già compilato; salvato, la riga lo usa
@@ -5081,14 +5111,15 @@ const feAiServe = e => {   // da controllare in sottofondo: non importata, del b
   if (feAiTipoServe(e.f)) return !feDup(e.f, fid);
   if (!FE_TIPI.includes(e.f.tipo)) return false;
   const m = feMatch(e.f, fid);
-  return !feDup(e.f, fid) && (feAiPdf(e.f, m) || m.some(x => !x.sure));
+  return !feDup(e.f, fid) && ((feAiPdf(e.f, m) && !e.f.come) || m.some(x => !x.sure));
 };
 async function feAiChiedi(e, fatto, gia) {   // gia: che documento è, se Claude l'ha già detto in una domanda di prima
   if (fatto) (e.aiAscolta ||= new Set()).add(fatto);
   if (!feAiOn() || !e.f || ['attesa', 'fatto'].includes(e.ai?.stato)) return;
   const f = e.f, fid = feFornOf(f), m = feMatch(f, fid), tipo = feAiTipoServe(f), fatt = FE_TIPI.includes(f.tipo);
-  // un PDF che l'app crede un ordine (o un DDT…): a Claude si chiede solo che documento è, senza righe né articoli
-  const pdf = fatt && feAiPdf(f, m);
+  // un PDF che l'app crede un ordine (o un DDT…): a Claude si chiede solo che documento è, senza righe né articoli.
+  // Un DDT o un ordine importati come tali non si fanno rileggere: per Claude non sono fatture, e le righe le lascerebbe vuote
+  const pdf = fatt && !f.come && feAiPdf(f, m);
   const idx = pdf || !fatt ? [] : f.righe.map((r, i) => i).filter(i => !m[i].sure);
   if (!pdf && !idx.length && !tipo) return;   // tutte già abbinate da prima: niente da chiedere
   e.ai = {stato: 'attesa', pdf};
@@ -5194,6 +5225,7 @@ function feAnomalia(q, tot, a) {   // q: quantità in unità del magazzino; tot:
 /* --- a chi è intestata la fattura: true, false, o null se non si può dire (il bar senza partita IVA, la fattura senza cliente) --- */
 const feBarPiva = () => String(cfg().piva || '').replace(/\D/g, '');
 function feIntestata(f) {
+  if (f.come) return null;   // un DDT o un ordine importati come tali: la partita IVA del bar può non esserci
   const bar = feBarPiva(); if (bar.length < 8) return null;
   if (f.pdf) return (f.testo || []).some(l => String(l).replace(/[\s.]/g, '').includes(bar));
   const cl = f.cliente; if (!cl) return null;
@@ -7973,7 +8005,7 @@ const ASS_STRUMENTI = [
       cosa: {type: 'string', enum: ['lotti_prodotti', 'lotti_acquistati', 'documenti', 'articoli', 'schede', 'fornitori']},
       testo: {type: 'string', description: 'Parole da cercare: nome, lotto, fornitore, numero. Vuoto per tutti.'},
       dal: AS_DATA, al: AS_DATA,
-      tipo_documento: {type: 'string', enum: ['fattura', 'ddt', 'scontrino', 'inventario']},
+      tipo_documento: {type: 'string', enum: ['fattura', 'ddt', 'scontrino', 'ordine', 'inventario']},
       registrati_dal: {type: 'string', description: 'Solo documenti: entrati nell’app da questo giorno (AAAA-MM-GG), qualunque sia la loro data'},
       stato: {type: 'string', enum: ['con_giacenza', 'finiti'], description: 'Solo per i lotti'},
       categoria: {type: 'string', enum: ['materia', 'rivendita', 'imballaggio'], description: 'Solo per gli articoli'}},
@@ -12005,6 +12037,8 @@ const ACT = {
   'fe-import': () => sheetFatture(),
   'fe-open': b => { const e = FE.list[+b.dataset.i]; if (e?.f) sheetFattura(e); },
   'fe-fattura': () => { const o = top(); if (o?.entry?.f) feFatturaComunque(o.entry, o); },
+  'fe-come': b => { const o = top(); if (o?.entry?.f) feImportaCome(o.entry, b.dataset.v, o); },
+  'fe-come-mano': () => feComeAMano(top()),
   'fe-all': () => feAll(),
   'fe-proposte': () => sheetProposte(),
   'fe-proposte-ok': () => feImportaProposte(),

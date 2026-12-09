@@ -61,7 +61,7 @@ const ASS_STRUMENTI = [
       cosa: {type: 'string', enum: ['lotti_prodotti', 'lotti_acquistati', 'documenti', 'articoli', 'schede', 'fornitori']},
       testo: {type: 'string', description: 'Parole da cercare: nome, lotto, fornitore, numero. Vuoto per tutti.'},
       dal: AS_DATA, al: AS_DATA,
-      tipo_documento: {type: 'string', enum: ['fattura', 'ddt', 'scontrino', 'inventario']},
+      tipo_documento: {type: 'string', enum: ['fattura', 'ddt', 'scontrino', 'ordine', 'inventario']},
       registrati_dal: {type: 'string', description: 'Solo documenti: entrati nell’app da questo giorno (AAAA-MM-GG), qualunque sia la loro data'},
       stato: {type: 'string', enum: ['con_giacenza', 'finiti'], description: 'Solo per i lotti'},
       categoria: {type: 'string', enum: ['materia', 'rivendita', 'imballaggio'], description: 'Solo per gli articoli'}},

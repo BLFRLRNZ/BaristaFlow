@@ -158,6 +158,20 @@ with sync_playwright() as p:
     check(pg.locator("#v-oggi .note.avviso").count() == 1 and "manutenzione" not in T(pg.locator("#v-oggi").inner_text()), "con la X l’avviso letto sparisce")
     ricarica(pg)
     check(pg.locator("#v-oggi .note.avviso").count() == 1, "e non torna quando l’app si riapre")
+    STATE["avvisi"][0] = {**STATE["avvisi"][0], "testo": "Lunedì 1° dicembre la lettura con Claude sarà ferma dalle 15 alle 16 per manutenzione."}
+    ricarica(pg)
+    check(pg.locator("#v-oggi .note.avviso").count() == 2 and "dalle 15 alle 16" in T(pg.locator("#v-oggi").inner_text()), "corretto da chi gestisce il servizio, l’avviso chiuso ricompare")
+    pg.locator("#v-oggi .note.avviso", has_text="dalle 15 alle 16").locator("[data-act=avviso-letto]").click(); pg.wait_for_timeout(300); ricarica(pg)
+    check(pg.locator("#v-oggi .note.avviso").count() == 1, "richiuso, resta chiuso")
+    # tornando in primo piano: se l'ultima domanda al ponte ha più di due minuti, l'avviso nuovo si vede subito
+    STATE["avvisi"] = STATE["avvisi"] + [{"id": "A-3", "testo": "Da lunedì l’assistenza risponde dalle 9 alle 18.", "importante": False}]
+    n = len(STATE["calls"])
+    pg.clock.set_fixed_time("2026-11-24T10:01:00+01:00"); pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(600)
+    check(len(STATE["calls"]) == n and pg.locator("#v-oggi .note.avviso").count() == 1, "dopo un minuto, tornando in primo piano non richiede")
+    pg.clock.set_fixed_time("2026-11-24T10:03:00+01:00"); pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    aspetta(pg, lambda: pg.locator("#v-oggi .note.avviso").count() == 2)
+    check(len(STATE["calls"]) == n + 1 and "dalle 9 alle 18" in T(pg.locator("#v-oggi").inner_text()), "dopo tre minuti sì: l’avviso nuovo compare senza riaprire l’app")
+    pg.clock.set_fixed_time("2026-11-24T10:00:00+01:00")
     STATE["avvisi"] = [STATE["avvisi"][1]]
 
     # 3. in scadenza: il promemoria

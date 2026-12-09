@@ -1,6 +1,7 @@
 /* ---------- abbonamento: il Barista Flow del bar chiede al ponte come sta il suo abbonamento ----------
-   Con l'indirizzo del servizio e il codice del bar (gli stessi della lettura con Claude) l'app chiede al ponte, all'avvio
-   e ogni dieci minuti in cui resta aperta, lo stato dell'abbonamento, cosa sa fare il ponte (l'assistente, Claude sulle
+   Con l'indirizzo del servizio e il codice del bar (gli stessi della lettura con Claude) l'app chiede al ponte, all'avvio,
+   ogni dieci minuti in cui resta aperta e quando torna in primo piano (se l'ultima domanda ha più di due minuti: un avviso
+   appena pubblicato si vede riaprendo l'app), lo stato dell'abbonamento, cosa sa fare il ponte (l'assistente, Claude sulle
    fatture: un ponte appena aggiornato si vede subito) e gli avvisi di chi gestisce il servizio. L'ultima risposta
    resta in questo browser: senza rete vale quella, e scollegare la lettura non la cancella. Prima della scadenza c'è un
    promemoria in Oggi; limitato si fermano la lettura con Claude e le fatture dalla posta; sospeso l'app va in sola
@@ -16,6 +17,9 @@ const servCache = () => { try { const x = JSON.parse(lsGet('bf-servizio') || 'nu
 const servStato = () => (S.mode === 'local' && servCache()?.servizio.stato) || 'attivo';
 const servLimitato = () => servStato() !== 'attivo';   // limitato o sospeso
 const appVersione = () => document.querySelector('meta[name="barista-versione"]')?.content || '';
+// un avviso chiuso con la X resta chiuso finché chi gestisce il servizio non ne cambia il testo: corretto, ricompare.
+// Le X di prima segnavano solo il codice dell'avviso: quelle valgono per ogni testo
+const avvisoFirma = a => { let h = 2166136261; for (const ch of a.testo) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0; return `${a.id}:${h.toString(36)}`; };
 const avvisiLetti = () => { try { const x = JSON.parse(lsGet('bf-avvisi-letti') || '[]'); return Array.isArray(x) ? x : []; } catch { return []; } };
 const servData = iso => {   // 1° dicembre, 31 gennaio 2027
   if (!validIso(iso)) return '';
@@ -45,11 +49,11 @@ function servSalva(j) {   // null: il ponte non conosce più questo codice
   servApplica();
 }
 // 'ok', 'codice' (codice cambiato o bar tolto dal ponte), 'rete' (vale l'ultima risposta) o null (niente da chiedere, o già in corso)
-async function servCheck(force) {
+async function servCheck(force, eta = 10 * 60e3) {   // senza force solo se l'ultima domanda ha più di eta
   const c = claudeCfg();
   if (!claudeOk() || !c?.url || !c?.codice) return null;
   if (!navigator.onLine) return 'rete';
-  if (SERV.busy || (!force && Date.now() - SERV.last < 10 * 60e3)) return null;
+  if (SERV.busy || (!force && Date.now() - SERV.last < eta)) return null;
   SERV.busy = true; SERV.last = Date.now(); bump();   // «Controllo…» sui pulsanti
   try { servSalva(await claudeReq(c)); anaInvia(); return 'ok'; }
   catch (e) {
@@ -74,8 +78,9 @@ function servBoot() {   // all'avvio vale subito l'ultima risposta; appena l'arc
   servApplica();
   let n = 0;
   const t = setInterval(() => { if (allLoaded() || ++n > 80) { clearInterval(t); servCheck(true); } }, 250);
-  SERV.timer = setInterval(() => { if (document.visibilityState === 'visible') servCheck(); }, 5 * 60e3);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') servCheck(); });
+  // ogni dieci minuti: il giro è di cinque, e la prima domanda è partita un attimo dopo l'avvio
+  SERV.timer = setInterval(() => { if (document.visibilityState === 'visible') servCheck(false, 9 * 60e3); }, 5 * 60e3);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') servCheck(false, 2 * 60e3); });
 }
 /* L'anagrafica del bar va al ponte (dalla versione 16), per l'anagrafica dei clienti di chi gestisce il servizio: così
    non riscrive a mano quello che il bar ha già scritto registrandosi. Parte quando i dati del bar cambiano e a ogni
@@ -133,10 +138,10 @@ function attivaBox() {
 function servNote() {
   if (daAttivare()) return attivaBox();
   const m = servMessaggio(), c = servCache(), letti = avvisiLetti();
-  const av = (c && S.mode === 'local' ? c.avvisi : []).filter(a => !letti.includes(a.id));
+  const av = (c && S.mode === 'local' ? c.avvisi : []).filter(a => !letti.includes(a.id) && !letti.includes(avvisoFirma(a)));
   return (m ? `<div class="note serv ${m.tono}" role="status">${m.tono === 'bad' ? IC.alert : IC.clock}<span><b>${esc(m.t)}</b> ${esc(m.d)}${m.ancora
       ? ` <button type="button" class="lnk" data-act="serv-check" ${SERV.busy ? 'disabled' : ''}>${SERV.busy ? 'Controllo…' : 'Controlla di nuovo'}</button>` : ''}</span></div>` : '') +
-    av.map(a => `<div class="note avviso${a.importante ? ' bad' : ''}">${a.importante ? IC.alert : IC.info}<span>${esc(a.testo)}</span><button type="button" class="iconbtn x" data-act="avviso-letto" data-id="${esc(a.id)}" aria-label="Ho letto, togli l’avviso">${IC.x}</button></div>`).join('');
+    av.map(a => `<div class="note avviso${a.importante ? ' bad' : ''}">${a.importante ? IC.alert : IC.info}<span>${esc(a.testo)}</span><button type="button" class="iconbtn x" data-act="avviso-letto" data-id="${esc(avvisoFirma(a))}" aria-label="Ho letto, togli l’avviso">${IC.x}</button></div>`).join('');
 }
 // in Impostazioni → Servizio e collegamenti → Attivazione del servizio: una riga sull'abbonamento
 function servRiga() {

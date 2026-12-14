@@ -130,16 +130,23 @@ function rigaAz(k, id, act, inner, nome) {
   if (S.ro) return `<button type="button" class="row" data-act="${act}" data-id="${esc(id)}">${inner}</button>`;
   return `<div class="row az" data-az="${k}" data-id="${esc(id)}"><span class="az-fronte"><button type="button" class="az-piu" data-act="azioni" data-k="${k}" data-id="${esc(id)}" aria-label="Azioni per ${esc(nome)}" title="Azioni">${IC.dots}</button><button type="button" class="row-main" data-act="${act}" data-id="${esc(id)}">${inner}</button></span></div>`;
 }
-function lotInner(l) {
+/* l'anello di Oggi: quanto manca (scadenze) o quanto resta (scorte), con il numero dentro */
+const anello = (p, txt, cls = '') => `<span class="ring${cls ? ' ' + cls : ''}" aria-hidden="true"><svg viewBox="0 0 44 44"><circle class="tr" cx="22" cy="22" r="18"/>${p > 0.005 ? `<circle class="pg" cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="${(Math.min(1, p) * 100).toFixed(1)} 100" transform="rotate(-90 22 22)"/>` : ''}</svg>${esc(txt)}</span>`;
+/* la scadenza: pieno e rosso il giorno che scade, poi si svuota con i giorni che restano sul preavviso */
+function anelloScad(l) {
+  const g = daysBetween(today(), l.scad), w = Math.max(1, cfg().giorniAvviso);
+  return g <= 0 ? anello(1, 'oggi', 'red') : anello(Math.max(.12, 1 - g / (w + 1)), `${g} g`);
+}
+function lotInner(l, ring) {
   const s = st(l);
   const sub = l.kind === 'prod' ? `Lotto ${l.p.lotto} · prodotto il ${fmtD(l.data)}` : `${l.lottoF ? 'Lotto ' + l.lottoF + ' · ' : ''}${docName(l.doc)}`;
-  return `${av(l.kind === 'prod' ? sigOf(l) : catIc(l.item?.categoria), s.c)}<span class="m"><b>${esc(lotName(l))}</b><span>${esc(sub)}</span><span class="mc"><span class="chip ${s.c}">${esc(s.t)}</span></span></span>
+  return `${ring ? anelloScad(l) : av(l.kind === 'prod' ? sigOf(l) : catIc(l.item?.categoria), s.c)}<span class="m"><b>${esc(lotName(l))}</b><span>${esc(sub)}</span><span class="mc"><span class="chip ${s.c}">${esc(s.t)}</span></span></span>
     <span class="s"><span class="q">${fmtQ(l.vetrina || l.fuori ? l.qta : l.res, lotUnit(l))}</span>${l.vetrina ? '<small class="muted">prodotti</small>' : l.fuori ? '<small class="muted">comprati</small>' : ''}</span>`;
 }
-function lotRow(l, action) {
+function lotRow(l, action, ring) {
   const act = l.kind === 'prod' ? 'open-lotto' : 'open-acq';
-  if (action && !S.ro) return `<div class="row has-act"><button type="button" class="row-main" data-act="${act}" data-id="${esc(l.key)}">${lotInner(l)}</button>${action}</div>`;
-  return `<button type="button" class="row" data-act="${act}" data-id="${esc(l.key)}">${lotInner(l)}</button>`;
+  if (action && !S.ro) return `<div class="row has-act"><button type="button" class="row-main" data-act="${act}" data-id="${esc(l.key)}">${lotInner(l, ring)}</button>${action}</div>`;
+  return `<button type="button" class="row" data-act="${act}" data-id="${esc(l.key)}">${lotInner(l, ring)}</button>`;
 }
 function prodRow(l) {
   const s = st(l), u = lotUnit(l);
@@ -149,7 +156,8 @@ function prodRow(l) {
 }
 function underRow(a) {
   const s = artStock(a.id);
-  const inner = `${av(catIc(a.categoria), 'amb')}<span class="m"><b>${esc(a.nome)}</b><span>Ne hai ${fmtQ(s.usable, a.unita)}, scorta minima ${fmtQ(+a.scortaMin, a.unita)}${a.fornitoreId && fornName(a.fornitoreId) ? ' · ' + esc(fornName(a.fornitoreId)) : ''}</span><span class="mc"><span class="chip amb">Sotto scorta</span></span></span>`;
+  const p = +a.scortaMin > 0 ? Math.max(0, s.usable) / +a.scortaMin : 0;
+  const inner = `${anello(p, `${Math.min(99, Math.round(p * 100))}%`)}<span class="m"><b>${esc(a.nome)}</b><span>Ne hai ${fmtQ(s.usable, a.unita)}, scorta minima ${fmtQ(+a.scortaMin, a.unita)}${a.fornitoreId && fornName(a.fornitoreId) ? ' · ' + esc(fornName(a.fornitoreId)) : ''}</span><span class="mc"><span class="chip amb">Sotto scorta</span></span></span>`;
   if (S.ro) return `<button type="button" class="row" data-act="open-art" data-id="${esc(a.id)}">${inner}</button>`;
   return `<div class="row has-act"><button type="button" class="row-main" data-act="open-art" data-id="${esc(a.id)}">${inner}</button><button type="button" class="btn sm w" data-act="riordina" data-id="${esc(a.id)}">Riordina</button></div>`;
 }
@@ -167,6 +175,39 @@ const arw = up => `<span class="arw" aria-hidden="true">${up ? '▲' : '▼'}</s
 const delta = (x, label) => (x == null || !isFinite(x)) ? '' : `<span class="chip ${dcls(x)}"><span>${Math.abs(x) < 0.005 ? 'Stabile' : `${arw(x > 0)} ${pct(x)}`}${label ? ' ' + esc(label) : ''}</span></span>`;
 
 /* ---------- Oggi ---------- */
+const EUR0 = v => (v == null || !isFinite(v)) ? '—' : new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0}).format(Math.abs(v) < 0.5 ? 0 : v);
+/* la merce acquistata giorno per giorno: fatture, DDT e scontrini dei fornitori (IVA esclusa, come le righe);
+   non contano gli ordini, l'inventario iniziale e i documenti solo per lo storico dei prezzi */
+function acquistiGiorni() {
+  const G = new Map();
+  for (const d of S.data.documenti.values()) if (validIso(d.data) && !docSenzaMerce(d) && d.tipo !== 'inventario') G.set(d.data, (G.get(d.data) || 0) + docTot(d));
+  return G;
+}
+function grafMese() {
+  const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), g = +t.slice(8, 10), pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y;
+  const giorni = (yy, mm) => new Date(Date.UTC(yy, mm, 0)).getUTCDate(), G = acquistiGiorni();
+  const cum = (yy, mm, n) => { let v = 0; return Array.from({length: n}, (_, i) => (v += G.get(`${yy}-${String(mm).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`) || 0)); };
+  const cur = cum(y, m, g), prev = cum(py, pm, giorni(py, pm));
+  return {cur, prev, tot: cur[g - 1], allo: prev[Math.min(g, prev.length) - 1], mese: MESI[m - 1], meseP: MESI[pm - 1], n: giorni(y, m)};
+}
+/* in cima a Oggi: quanto si è speso in merce nel mese, con la linea di oggi sopra quella tratteggiata del mese prima */
+function heroOggi() {
+  const x = grafMese(), vuoto = ![...x.cur, ...x.prev].some(v => Math.abs(v) > 0.5);
+  const testa = `<span class="hero-l">Merce acquistata a ${x.mese}</span><b class="hero-v">${EUR0(x.tot)}</b>`;
+  if (vuoto) return `<section class="hero" id="hero">${testa}<span class="hero-c">Qui vedi, giorno per giorno, quanto spendi in merce con fatture, DDT e scontrini dei fornitori, IVA esclusa.</span></section>`;
+  const W = 350, step = W / (Math.max(x.n, x.prev.length) - 1), mx = Math.max(1, ...x.cur, ...x.prev);
+  const Y = v => (60 - Math.max(0, v) / mx * 52.5).toFixed(2), X = i => (i * step).toFixed(2);
+  const linea = a => a.map((v, i) => `${i ? 'L' : 'M'}${X(i)} ${Y(v)}`).join(' ');
+  const k = x.cur.length - 1, pc = k * step / W * 100;
+  return `<section class="hero" id="hero">${testa}<span class="hero-c"><i aria-hidden="true"></i>${cap(x.meseP)}, allo stesso giorno: ${EUR0(x.allo)}</span>
+    <div class="hero-g"><svg viewBox="0 0 350 62" role="img" aria-label="Acquisti di ${x.mese} giorno per giorno, con la linea di ${x.meseP}"><defs><linearGradient id="area-mese" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.34"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient></defs>
+      <path class="hg-base" d="M0 60.5H350"/><path class="hg-prima" d="${linea(x.prev)}"/>
+      ${k ? `<path class="hg-area" d="${linea(x.cur)} L${X(k)} 60 L0 60Z"/><path class="hg-ora" d="${linea(x.cur)}"/>` : ''}
+      <circle class="hg-alone" cx="${X(k)}" cy="${Y(x.tot)}" r="9"/><circle class="hg-punto" cx="${X(k)}" cy="${Y(x.tot)}" r="4"/></svg>
+      <div class="hero-x">${pc > 13 ? `<span style="left:0">1 ${x.mese.slice(0, 3)}</span>` : ''}<span class="oggi" style="left:${pc.toFixed(1)}%;transform:translateX(-${pc < 5 ? 0 : pc > 95 ? 100 : 50}%)">oggi</span>${pc < 82 ? '<span style="right:0">fine mese</span>' : ''}</div></div></section>`;
+}
+/* i quattro tasti rotondi: quello che si registra tutti i giorni */
+const qbtn = (go, ic, t, pri) => `<button type="button" class="qbtn${pri ? ' pri' : ''}" data-act="qgo" data-go="${go}"><span aria-hidden="true">${ic}</span>${t}</button>`;
 function rincariRecenti() {
   const t = today(), soglia = cfg().sogliaRincaro / 100, d30 = addDays(t, -30);
   return [...drv().prices.entries()].map(([id, s]) => {
@@ -221,20 +262,20 @@ function vOggi() {
   const smal = l => `<button type="button" class="btn sm dan w" data-act="smaltisci" data-kind="${l.kind}" data-id="${esc(l.key)}">Smaltisci</button>`;
   // con tanti prodotti freschi l'elenco diventa lungo: se ne vedono quattro, gli altri a richiesta
   const more = !UI.todoAll && F !== 'scadenza' && later.length > 5 ? later.length - 4 : 0;
-  const laterRows = (more ? later.slice(0, 4) : later).map(l => lotRow(l));
+  const laterRows = (more ? later.slice(0, 4) : later).map(l => lotRow(l, '', true));
   if (more) laterRows.push(`<button type="button" class="row" data-act="todo-all">${av(IC.clock, 'amb')}<span class="m"><b>Altri ${more} in scadenza</b><span>Mostra tutto l’elenco</span></span></button>`);
   const posta = postaRow(), pnIeri = pnOggiRiga();
   // le cose da fare per urgenza: prima quello che non si può vendere, poi le scadenze, gli ordini e i prezzi
   const groups = [
     {id: 'scaduti', f: 'scaduti', t: 'Da smaltire', tone: 'red', rows: exp.map(l => lotRow(l, smal(l))), act: exp.length > 1 && !S.ro ? '<button type="button" class="btn sm dan w" data-act="smaltisci-tutti">Smaltisci tutti</button>' : ''},
-    {id: 'oggi', f: 'scadenza', t: 'Scade oggi', tone: 'amb', rows: dueToday.map(l => lotRow(l))},
+    {id: 'oggi', f: 'scadenza', t: 'Scade oggi', tone: 'amb', rows: dueToday.map(l => lotRow(l, '', true))},
     {id: 'posta', f: '', t: 'Fatture da importare', tone: 'amb', rows: posta ? [posta] : []},
     {id: 'incasso', f: '', t: 'Prima nota', tone: 'amb', rows: pnIeri ? [pnIeri] : []},
     {id: 'spazio', f: '', t: 'Spazio di Google', tone: (spazioGoogle()?.quota || 0) >= .95 ? 'red' : 'amb', rows: spazioRiga() ? [spazioRiga()] : []},
     {id: 'dochaccp', f: '', t: 'Documenti HACCP da rinnovare', tone: dhDaRinnovare().some(({s}) => s.c === 'red') ? 'red' : 'amb', rows: dhOggiRighe()},
     {id: 'prossimi', f: 'scadenza', t: w === 1 ? 'Scade domani' : `Scade nei prossimi ${w} giorni`, tone: 'amb', rows: laterRows, n: later.length},
     {id: 'scorta', f: 'scorta', t: 'Da ordinare', tone: 'amb', rows: under.map(underRow)},
-    {id: 'rincari', f: 'rincari', t: 'Prezzi in aumento', tone: 'red', rows: rincari.map(x => `<button type="button" class="row" data-act="open-prezzi" data-id="${esc(x.a.id)}">${av(IC.trend, 'red')}<span class="m"><b>${esc(x.a.nome)}</b><span>Rincaro: pagato ${EUR(x.l.p)} ${perU(x.a.unita)} il ${fmtD(x.l.date)}, prima ${EUR(x.pv.p)}</span><span class="mc">${delta(x.ch)}</span></span></button>`)}
+    {id: 'rincari', f: 'rincari', t: 'Prezzi in aumento', tone: 'red', rows: rincari.map(x => `<button type="button" class="row spk" data-act="open-prezzi" data-id="${esc(x.a.id)}" title="Pagato ${EUR(x.l.p)} ${perU(x.a.unita)} il ${fmtD(x.l.date)}"><span class="m"><b>${esc(x.a.nome)}</b><span>Rincaro: ora ${EUR(x.l.p)} ${perU(x.a.unita)}, prima ${EUR(x.pv.p)}</span></span><span class="s spk-s">${spark((Dd.prices.get(x.a.id) || []).slice(-8))}${delta(x.ch)}</span></button>`)}
   ].filter(g => g.rows.length && (!F || g.f === F));
   const grp = g => `<section class="todo-g" id="g-${g.id}" aria-label="${esc(g.t)}"><div class="todo-h"><i class="dot ${g.tone}" aria-hidden="true"></i><h3>${esc(g.t)}</h3><span class="todo-n">${g.n ?? g.rows.length}</span>${g.act || ''}</div><div class="list">${g.rows.join('')}</div></section>`;
   const FT = {scaduti: 'Lotti scaduti', scadenza: 'In scadenza', scorta: 'Sotto scorta', rincari: 'Rincari'};
@@ -244,11 +285,12 @@ function vOggi() {
     : `<div class="empty done"><span class="ei">${IC.check}</span><b>Tutto in ordine</b><span>Nessuna scadenza vicina, scorte a posto e nessun rincaro.</span></div>`;
   const sample = countSample();
   return `<section id="v-oggi"><div class="ph"><div><p class="kick">${esc(dateStr)}</p><h1>${greet}</h1></div>
-    <div class="acts w deskonly"><button type="button" class="btn pri" data-act="new-prod">${IC.plus}Nuova produzione</button><button type="button" class="btn" data-act="new-doc">${IC.receipt}Registra acquisto</button></div>
     ${vendite() ? `<a class="btn bk-entry mobonly w" href="#banco">${IC.banco}Banco</a>` : ''}</div>
     ${servNote()}
     ${lottiDoppiNote()}
     ${modeNote(sample && S.mode === 'local')}
+    <div class="oggi-top">${heroOggi()}
+    ${S.ro ? '' : `<div class="qacts">${qbtn('new-prod', IC.chef, 'Produzione', true)}${qbtn('new-doc', IC.receipt, 'Acquisto')}${qbtn('scarico', IC.sell, 'Scarico')}${qbtn('new-incasso', IC.euro, 'Incasso')}</div>`}</div>
     ${sample ? demoBanner() : primiPassi()}
     ${haccpCard()}${hcProntoCard()}
     <div class="tiles">${tile('red', exp.length, 'Lotti scaduti da smaltire', 'scaduti', IC.alert)}${tile('amb', soon.length, w === 1 ? 'In scadenza entro domani' : `In scadenza entro ${w} giorni`, 'scadenza', IC.clock)}${tile('amb', under.length, 'Articoli sotto scorta', 'scorta', IC.box)}${tile('amb', rincari.length, 'Rincari recenti', 'rincari', IC.trend)}</div>
@@ -418,20 +460,26 @@ function vPrezzi() {
 }
 
 /* ---------- Impostazioni ---------- */
-/* tema: automatico (come il telefono o il computer), chiaro o scuro; vale per questo dispositivo */
-const TEMI = [['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']];
-const TEMA_BG = {light: '#f4f1eb', dark: '#0c1311'};   // come --bg in style.css: il colore della barra del browser e del telefono
-const temaScelto = () => { const t = lsGet('bf-tema'); return t === 'light' || t === 'dark' ? t : 'auto'; };
+/* Aspetto: i colori della linea Cosmos, con l'anteprima di ognuno; valgono per questo dispositivo. Caffè di serie;
+   «light» è la scelta Chiaro di prima, «dark» lo Scuro di prima (oggi Caffè) */
+const TEMI = [
+  ['caffe', 'Caffè', 'Di serie', 'Fondo espresso e accento crema: i colori di Barista Flow.', {bg: '#110e0c', surf: '#221d19', acc: '#e3a65b', ink: '#f5efe9'}],
+  ['grafite', 'Grafite', 'Come Atlas', 'Grafite e ambra, come Atlas e la console Cosmos.', {bg: '#0e1114', surf: '#1c2126', acc: '#ffb21e', ink: '#f1f3f5'}],
+  ['chiaro', 'Chiaro', 'Per tanta luce', 'Sempre chiaro: si legge meglio al banco quando c’è tanta luce.', {bg: '#f2f3f5', surf: '#ffffff', acc: '#ffb21e', ink: '#12161b'}],
+  ['auto', 'Automatico', 'Come il telefono', 'Caffè o Chiaro, come il telefono o il computer.', null]];
+const TEMA_BG = {caffe: '#110e0c', grafite: '#0e1114', chiaro: '#f2f3f5'};   // come --bg in style.css: il colore della barra del browser e del telefono
+const temaScelto = () => { const t = lsGet('bf-tema'); return t === 'light' ? 'chiaro' : TEMI.some(x => x[0] === t) ? t : 'caffe'; };
 function applicaTema(t) {
   const r = document.documentElement;
-  if (TEMA_BG[t]) r.dataset.theme = t; else delete r.dataset.theme;
-  $$('meta[name=theme-color]').forEach(m => { m.content = TEMA_BG[t] || TEMA_BG[/dark/.test(m.media) ? 'dark' : 'light']; });
+  if (t === 'caffe') delete r.dataset.tema; else r.dataset.tema = t;
+  $$('meta[name=theme-color]').forEach(m => { m.content = TEMA_BG[t] || TEMA_BG[/dark/.test(m.media) ? 'caffe' : 'chiaro']; });
 }
+const temaAnteprima = c => `<span class="tema-p" style="--p-bg:${c.bg};--p-surf:${c.surf};--p-acc:${c.acc};--p-ink:${c.ink}"><i class="t1"></i><i class="t2"></i><i class="t5"></i><i class="t3"></i><i class="t4"></i></span>`;
 function temaCard() {
-  const t = temaScelto();
-  const nota = t === 'dark' ? 'Sempre scuro, anche quando il telefono è in chiaro: riposa la vista la sera e nei locali poco illuminati.' : t === 'light' ? 'Sempre chiaro, anche quando il telefono è in scuro.' : 'Chiaro o scuro come il telefono o il computer.';
-  return `<div class="setgrp"><h2>Aspetto</h2><div class="card"><div class="fld"><span>Tema</span><div class="seg seg-w" role="group" aria-label="Tema">${TEMI.map(([v, l]) => `<button type="button" data-act="tema" data-v="${v}" aria-pressed="${t === v}">${l}</button>`).join('')}</div></div>
-    <p class="hint" style="margin:-4px 0 0">${esc(nota)} Vale solo su questo dispositivo.</p></div></div>`;
+  const t = temaScelto(), sc = TEMI.find(x => x[0] === t);
+  const prev = c => c ? temaAnteprima(c) : `<span class="tema-p due">${temaAnteprima(TEMI[0][4])}${temaAnteprima(TEMI[2][4])}</span>`;
+  return `<div class="setgrp"><h2>Colori della linea Cosmos</h2><div class="temi" role="group" aria-label="Colori della linea Cosmos">${TEMI.map(([v, l, d, , c]) => `<button type="button" class="tema" data-act="tema" data-v="${v}" aria-pressed="${t === v}"><span aria-hidden="true">${prev(c)}</span><b>${l}</b><small>${esc(d)}</small></button>`).join('')}</div>
+    <p class="hint" id="tema-nota" style="margin:12px 4px 0">${esc(sc[3])} Vale solo su questo dispositivo.</p></div>`;
 }
 /* codice dei lotti di produzione: lettere, sigla, numerazione con un esempio sotto ogni scelta e, in fondo, il prossimo
    codice di un prodotto vero (l'ultimo prodotto), che cambia mentre si sceglie, prima ancora di salvare */
@@ -540,7 +588,7 @@ function impRiassunto(k) {
     return `${n ? `${NF.format(n)} ${n === 1 ? 'elemento' : 'elementi'} su questo dispositivo` : 'Archivio vuoto'}${sincroOn() ? ' · dispositivi del bar sincronizzati' : ''}`;
   }
   if (k === 'voce') return voceRiassunto();
-  if (k === 'aspetto') return `Tema ${(TEMI.find(t => t[0] === temaScelto()) || TEMI[0])[1].toLowerCase()}`;
+  if (k === 'aspetto') return `Colori: ${TEMI.find(t => t[0] === temaScelto())[1]}`;
   return '';
 }
 const SEZ_VISTE = {bar: impBar, lotti: impLotti, haccp: () => haccpSetCard(), dispositivi: () => impDispositivi(), servizio: impServizio, dati: impDati, voce: () => impVoce(), aspetto: () => temaCard()};

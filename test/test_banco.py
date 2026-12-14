@@ -48,7 +48,7 @@ with sync_playwright() as p:
     ctx, pg = newpage(br, mock, 390, 844)
     pg.goto(URL); pg.wait_for_selector("#v-oggi .tiles"); pg.wait_for_timeout(300)
     vis = pg.evaluate("[...document.querySelectorAll('#tabs > *')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.textContent.trim() || e.getAttribute('aria-label'))")
-    check(vis == ["Oggi", "Produzione", "Nuova registrazione", "Magazzino", "Acquisti"], f"la barra in basso del telefono resta com'era {vis}")
+    check(vis == ["Oggi", "Produzione", "Magazzino", "Acquisti"] and pg.locator(".fab").is_visible(), f"la barra in basso del telefono resta com'era, con il + accanto {vis}")
     pg.locator("#v-oggi .bk-entry").click(); pg.wait_for_selector("#v-banco"); pg.wait_for_timeout(400)
     check(pg.evaluate("location.hash") == "#banco" and pg.locator("#tbTitle").inner_text() == "Banco", "il pulsante Banco di Oggi apre il Banco")
     tiles = [T(x) for x in pg.locator(".bt .bt-n").all_inner_texts()]

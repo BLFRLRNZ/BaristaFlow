@@ -5,7 +5,7 @@ root = pathlib.Path(__file__).resolve().parent
 src = root / "src"
 shell = (src / "shell.html").read_text(encoding="utf-8")
 css = (src / "style.css").read_text(encoding="utf-8")
-# il carattere (Instrument Sans, licenza OFL in fonts/) entra nel file come data URI:
+# il carattere (Geist, licenza OFL in fonts/, lo stesso di Atlas e della linea Cosmos) entra nel file come data URI:
 # l'app resta un solo file, funziona senza rete e non chiede nulla a server esterni
 def font_uri(m):
     data = (root / m.group(1)).read_bytes()

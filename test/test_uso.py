@@ -68,7 +68,7 @@ with sync_playwright() as p:
     check(pg.evaluate("history.state?.barista") != "foglio", "chiudendo con la X la cronologia torna com'era")
 
     # 4. scorciatoie: produci di nuovo con la quantità abituale, date Oggi e Ieri
-    pg.locator("#tabs .fab").click(); pg.wait_for_timeout(350)
+    pg.locator(".fab").click(); pg.wait_for_timeout(350)
     rep = pg.locator(".qrep .row")
     check(rep.count() == 3, f"nel + le produzioni recenti ({rep.count()})")
     nome, q = rep.first.locator("b").inner_text(), T(rep.first.locator(".q").inner_text())

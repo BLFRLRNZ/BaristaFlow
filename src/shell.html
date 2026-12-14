@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f1eb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0c1311" media="(prefers-color-scheme: dark)">
-<script>/* il tema scelto in Impostazioni vale prima che la pagina si disegni: niente lampo chiaro aprendo in scuro */try{var t=localStorage.getItem('bf-tema');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.content=t==='dark'?'#0c1311':'#f4f1eb'})}}catch(e){}</script>
+<meta name="theme-color" content="#110e0c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#110e0c" media="(prefers-color-scheme: dark)">
+<script>/* i colori scelti in Impostazioni valgono prima che la pagina si disegni: niente lampi aprendo l'app. Caffè di serie;
+  «light» e «dark» sono le scelte di prima (Chiaro e Scuro) */try{var t=localStorage.getItem('bf-tema');t=t==='light'?'chiaro':t;var c={grafite:'#0e1114',chiaro:'#f2f3f5'};if(c[t]||t==='auto')document.documentElement.setAttribute('data-tema',t);document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.content=t==='auto'?(/dark/.test(m.media)?'#110e0c':'#f2f3f5'):c[t]||'#110e0c'})}catch(e){}</script>
 <meta name="description" content="Barista Flow: schede tecniche, lotti di produzione, scadenze, giacenze e prezzi d'acquisto per bar e laboratori.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -36,13 +37,13 @@
     <a href="#oggi" data-tab="oggi"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-3.5v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg></span><span>Oggi</span></a>
     <a href="#banco" data-tab="banco" class="side-nav"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5h17M5 12.5V20h14v-7.5M5 16.2h14"/><path d="M8.6 5.8h5.6v1.7a2.8 2.8 0 0 1-5.6 0z"/><path d="M14.2 6.4h.9a1.2 1.2 0 0 1 0 2.4h-1.1"/></svg></span><span>Banco</span></a>
     <a href="#produzione" data-tab="produzione"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17.5h10V21H7z"/><path d="M7 17.5v-4a4 4 0 1 1 1.8-7.6 4 4 0 0 1 6.4 0A4 4 0 1 1 17 13.5v4"/></svg></span><span>Produzione</span></a>
-    <button type="button" class="fab w" data-act="quick" aria-label="Nuova registrazione"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <a href="#magazzino" data-tab="magazzino"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5 12 4l8.5 4.5v11h-17z"/><path d="M7.5 19.5v-7h9v7M7.5 16h9"/></svg></span><span>Magazzino</span></a>
     <a href="#acquisti" data-tab="acquisti"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span>Acquisti</span></a>
     <a href="#primanota" data-tab="primanota" class="side-nav"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.4 8.7a4.3 4.3 0 1 0 0 6.6M7.6 10.9h5.6M7.6 13.3h4.8"/></svg></span><span>Prima nota</span></a>
     <a href="#haccp" data-tab="haccp" hidden><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7.2a1.7 1.7 0 0 0-1.7 1.7v12.6A1.7 1.7 0 0 0 7.2 21h9.6a1.7 1.7 0 0 0 1.7-1.7V6.7A1.7 1.7 0 0 0 16.8 5H15"/><rect x="9" y="3.2" width="6" height="3.6" rx="1"/><path d="m9 13.8 2.1 2.1 4-4.3"/></svg></span><span>HACCP</span></a>
     <a href="#impostazioni" data-tab="impostazioni" class="side-only"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span>Impostazioni</span></a>
   </nav>
+  <button type="button" class="fab w" data-act="quick" aria-label="Nuova registrazione"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <main id="main" tabindex="-1"><div class="skel" role="status" aria-label="Carico Barista Flow"><div class="sk" style="height:22px;width:40%"></div><div class="sk" style="height:42px;width:65%"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div></div></main>   <!-- subito, mentre lo script parte: niente pagina vuota -->
 </div>
 <div id="sheets"></div>

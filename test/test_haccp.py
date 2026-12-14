@@ -54,10 +54,10 @@ def salva(pg):
     via_toast(pg); top(pg).locator(".sh-foot [data-act=save]").click(); pg.wait_for_timeout(450)
 def card(pg): return T(pg.locator("#hc-oggi").inner_text()) if pg.locator("#hc-oggi").count() else ""
 BARRA = "[...document.querySelectorAll('#tabs > *')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.textContent.trim() || e.getAttribute('aria-label'))"
-def piu(pg):   # il + : fisso (staccato dalla barra) o dentro la barra, e dove sta rispetto alla barra
-    return pg.evaluate("""() => { const f = document.querySelector('#tabs .fab').getBoundingClientRect(), b = document.querySelector('#tabs').getBoundingClientRect();
+def piu(pg):   # il + : fisso, accanto alla barra sospesa delle sezioni (quattro) o sopra (cinque), e se tocca le sezioni
+    return pg.evaluate("""() => { const f = document.querySelector('.fab').getBoundingClientRect(), b = document.querySelector('#tabs').getBoundingClientRect();
       const tabs = [...document.querySelectorAll('#tabs > a')].filter(a => getComputedStyle(a).display !== 'none').map(a => a.getBoundingClientRect());
-      return {fisso: getComputedStyle(document.querySelector('#tabs .fab')).position === 'fixed', sopra: f.bottom <= b.top, destra: innerWidth - f.right,
+      return {fisso: getComputedStyle(document.querySelector('.fab')).position === 'fixed', accanto: f.left >= b.right && Math.abs(f.bottom - b.bottom) < 2, sopra: f.bottom <= b.top, destra: innerWidth - f.right,
               tocca: tabs.some(t => !(t.right <= f.left || t.left >= f.right || t.bottom <= f.top || t.top >= f.bottom))}; }""")
 def foto(pg, nome, full=False): pg.screenshot(path=str(DIR / nome), style=SENZA_TOAST, full_page=full)
 
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     vai(pg, "impostazioni/haccp")
     check(pg.locator("#haccp-set").count() == 1 and "Importa il registro" in T(pg.locator("#haccp-set").inner_text()), "Impostazioni: c’è il registro HACCP, da importare")
     check(card(pg) == "", "prima di impostarlo, in Oggi niente")
-    check(pg.evaluate(BARRA) == ["Oggi", "Produzione", "Nuova registrazione", "Magazzino", "Acquisti"] and not piu(pg)["fisso"], "prima di impostarlo, la barra del telefono è quella di sempre, con il + al centro")
+    check(pg.evaluate(BARRA) == ["Oggi", "Produzione", "Magazzino", "Acquisti"] and piu(pg)["fisso"] and piu(pg)["accanto"], "prima di impostarlo, quattro sezioni nella barra sospesa e il + accanto, a destra")
     pg.locator("#haccp-set input[data-file=haccp]").set_input_files(str(REG)); pg.wait_for_timeout(400)
     msg = T(top(pg).locator(".sh-body").inner_text())
     check(msg == "Imposto il registro «Bar di prova di Mario Rossi»: 49 voci di pulizia in 5 schede e 10 temperature.", f"chiede conferma con quello che c’è nel file ({msg})")
@@ -79,8 +79,10 @@ with sync_playwright() as p:
     check("Bar di prova di Mario Rossi" in T(pg.locator("#haccp-set").inner_text()) and "49 voci di pulizia in 5 schede · 10 temperature" in T(pg.locator("#haccp-set").inner_text()), "la scheda di Impostazioni lo riassume")
     pg.locator("#haccp-set").scroll_into_view_if_needed(); foto(pg, "01-impostazioni.png")
     vis, f = pg.evaluate(BARRA), piu(pg)
-    check(vis == ["Oggi", "Produzione", "Nuova registrazione", "Magazzino", "Acquisti", "HACCP"] and pg.locator("#tabs a[data-tab=haccp]").is_visible(), f"impostato il registro, nella barra c’è la sezione HACCP {vis}")
-    check(f["fisso"] and f["sopra"] and 10 <= f["destra"] <= 22 and not f["tocca"], f"cinque sezioni: il + si stacca e sta in basso a destra, sopra la barra {f}")
+    check(vis == ["Oggi", "Produzione", "Magazzino", "Acquisti", "HACCP"] and pg.locator("#tabs a[data-tab=haccp]").is_visible(), f"impostato il registro, nella barra c’è la sezione HACCP {vis}")
+    check(f["fisso"] and f["sopra"] and 10 <= f["destra"] <= 22 and not f["tocca"], f"cinque sezioni: la barra prende tutta la larghezza e il + sale sopra, a destra {f}")
+    lab = pg.evaluate("[...document.querySelectorAll('#tabs > a')].filter(a => getComputedStyle(a).display !== 'none').map(a => { const r = document.createRange(); r.selectNodeContents(a.lastChild); return a.getBoundingClientRect().width - r.getBoundingClientRect().width; })")
+    check(min(lab) >= 6, f"le scritte delle cinque sezioni ci stanno, con aria intorno {[round(x) for x in lab]}")
     w = pg.evaluate("[...document.querySelectorAll('#tabs > a')].filter(a => getComputedStyle(a).display !== 'none').map(a => Math.round(a.getBoundingClientRect().width))")
     check(len(w) == 5 and max(w) - min(w) <= 1, f"le cinque sezioni sono larghe uguali {w}")
 
@@ -244,9 +246,9 @@ with sync_playwright() as p:
           and "(Allegato 8) Scheda n° 1/2" in pag2[6] and "(Allegato 8) Scheda n° 2/2" in pag2[7] and "Frigo bibite 50" in pag2[7] and "Giulia 08:00" in pag2[6] and "27/11/26 4 Giulia 08:00" in pag2[7],
           "il PDF segue le voci nuove: 6 schede pulizie, l’undicesima temperatura su una seconda scheda, la revisione")
 
-    # 9b. nascondere il registro: via la sezione e i controlli in Oggi, il + torna al centro della barra
+    # 9b. nascondere il registro: via la sezione e i controlli in Oggi, nella barra tornano quattro sezioni
     vai(pg, "impostazioni/haccp"); pg.locator("#haccp-set [data-act=hc-attivo]").click(); pg.wait_for_timeout(400)
-    check(reg(pg)["attivo"] is False and pg.locator("#tabs a[data-tab=haccp]").is_hidden() and not piu(pg)["fisso"] and "Nascosto: niente sezione" in T(pg.locator("#haccp-set").inner_text()), "nascosto: niente sezione HACCP e il + torna nella barra")
+    check(reg(pg)["attivo"] is False and pg.locator("#tabs a[data-tab=haccp]").is_hidden() and pg.evaluate(BARRA) == ["Oggi", "Produzione", "Magazzino", "Acquisti"] and piu(pg)["accanto"] and "Nascosto: niente sezione" in T(pg.locator("#haccp-set").inner_text()), "nascosto: niente sezione HACCP, quattro sezioni e il + accanto alla barra")
     pg.locator("#haccp-set [data-act=nav][data-to=haccp]").click(); pg.wait_for_selector("#v-haccp"); pg.wait_for_timeout(300)
     check(pg.locator("#cfgLink[aria-current=page]").count() == 1 and pg.locator("#hc-sez").count() == 0 and pg.locator("#hc-giorni .row").count() > 0, "il registro nascosto si apre ancora da Impostazioni, senza i controlli di oggi")
     vai(pg, "impostazioni/haccp"); pg.locator("#haccp-set [data-act=hc-attivo]").click(); pg.wait_for_timeout(400)

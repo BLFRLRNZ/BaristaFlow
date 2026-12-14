@@ -11,7 +11,7 @@ Web app per gestire banco e laboratorio di un bar: schede tecniche dei prodotti,
 - **Magazzino**: giacenze lotto per lotto di materie prime, prodotti da rivendere, imballaggi e prodotti propri. Si registrano vendite, scarti, uso interno e rettifiche d'inventario, e si impostano le scorte minime.
 - **Prezzi d'acquisto**: storico del prezzo al kg, al litro o al pezzo per ogni prodotto, con grafico e confronto fra fornitori. Mostra quanto si è speso in più nel periodo, quali prodotti sono rincarati o calati e quanto è cambiato il costo delle schede. In «Oggi» compare un avviso per i rincari recenti.
 - **Prima nota, incassi e spese**: l'incasso di ogni giorno (il totale della chiusura di cassa, scritto o letto con Claude dalla foto, con contanti, elettronico e reparti), la merce dagli acquisti e le spese generali (bollette, affitto, stipendi, servizi; le fatture elettroniche che non sono merce si registrano come spesa con un tocco). Il mese in quattro numeri senza IVA (incassi, merce, spese, quanto resta), gli incassi giorno per giorno, i giorni che mancano, e il file Excel per il commercialista (dettagli più sotto).
-- **Pagina «Oggi»**: le cose da fare divise per urgenza (da smaltire, scade oggi, fatture da importare, prossimi giorni, da ordinare, prezzi in aumento). I riquadri in alto filtrano l'elenco.
+- **Pagina «Oggi»**: in cima la merce acquistata nel mese (fatture, DDT e scontrini dei fornitori, IVA esclusa), con il grafico giorno per giorno sopra la linea tratteggiata del mese prima, e quattro tasti rotondi per quello che si registra tutti i giorni: Produzione, Acquisto, Scarico e Incasso. Sotto, le cose da fare divise per urgenza (da smaltire, scade oggi, fatture da importare, prossimi giorni, da ordinare, prezzi in aumento): le scadenze hanno un anello che si svuota con i giorni che restano, le scorte un anello con quanto ne resta sulla scorta minima, i rincari il piccolo grafico del prezzo. I riquadri con i quattro numeri filtrano l'elenco.
 - **Documenti HACCP**: attestati del personale, analisi, disinfestazione e manutenzioni con la foto o il PDF e la scadenza; in «Oggi» quelli da rinnovare, e l'elenco in PDF per i controlli (dettagli più sotto).
 - **Esportazioni**: scheda tecnica stampabile, scheda di produzione di un lotto in PDF (quando la chiedi), libro ingredienti, giacenze e storico prezzi in CSV, elenco dei documenti HACCP in PDF, backup completo in JSON (con le foto e i PDF dei documenti HACCP).
 
@@ -35,7 +35,7 @@ Impostazioni apre un indice di sei sezioni, ognuna con una riga che dice com'è 
 - **Registro HACCP**: il registro di autocontrollo, importato o ricopiato a mano.
 - **Servizio e collegamenti**: i due soli collegamenti dell'app, l'**attivazione del servizio** (indirizzo e codice di chi gestisce il servizio: abbonamento, avvisi, lettura con Claude) e lo **script del bar**, un solo script di Google per fatture dalla posta, notifiche, dispositivi del bar e copia di ogni notte nel Drive. Sotto lo script, quando è collegato, le tre cose che fa, ognuna con le sue scelte.
 - **Dati e backup**: l'archivio del dispositivo, backup ed esportazioni, i dati di esempio.
-- **Aspetto**: il tema.
+- **Aspetto**: i colori della linea Cosmos (Caffè, Grafite, Chiaro, Automatico).
 
 Sotto l'indice c'è **Aiuto**: «Chiama l'assistenza» con il contatto scritto nella console (BF Admin, «Il tuo contatto, che il bar vede nei promemoria»), che arriva con la risposta del servizio; se il contatto ha un numero si chiama con un tocco, se ha una mail c'è anche «Scrivi all'assistenza». Sempre c'è «Scrivi a Barista Flow» (barista.flow.io@gmail.com). Le mail partono con l'oggetto e, in fondo, il nome del bar e la versione dell'app.
 
@@ -308,7 +308,7 @@ Un riquadro mostra il prossimo codice dell'ultimo prodotto fatto e cambia mentre
 
 ## Pensata per l'uso al banco
 
-- Il pulsante **+** al centro della barra in basso apre le registrazioni rapide: produzione, acquisto, scarico, scheda, articolo e fornitore. Con il registro HACCP attivo le sezioni sono cinque e il + sta in basso a destra, sopra la barra.
+- Il pulsante **+** in basso a destra, accanto alla barra sospesa delle sezioni, apre le registrazioni rapide: produzione, acquisto, scarico, scheda, articolo e fornitore. Con il registro HACCP attivo le sezioni sono cinque: la barra prende tutta la larghezza e il + sale sopra, a destra.
 - **Una ricerca sola, nella lente in alto** (o con il tasto `/` sul computer). Le pagine non hanno più campi di ricerca propri, così si cerca sempre nello stesso posto; il Banco tiene la sua, perché fa parte dello scontrino. La lente si apre a tutta altezza con il campo in cima, così sul telefono la tastiera non lo copre. Dentro:
   - si sceglie **cosa cercare**: Tutto, Lotti prodotti, Lotti acquistati, Documenti (e il tipo: fatture, DDT, scontrini, ordini, inventario), Articoli (e la categoria), Schede, Fornitori; per i lotti anche se hanno ancora giacenza o sono finiti;
   - il **Periodo** («dal» e «al», o una scelta rapida: ultimi 7 giorni, questo mese, mese scorso, quest'anno) vale per i lotti, con la data di produzione o del documento, e per i documenti; basta anche una data sola, e le date invertite si raddrizzano;
@@ -327,7 +327,7 @@ Un riquadro mostra il prossimo codice dell'ultimo prodotto fatto e cambia mentre
 - Nel modulo dell'**articolo** c'è **Una confezione contiene**: quanto e in che unità (kg, g, litri, ml o pezzi), per esempio 3 kg, 500 g o 750 ml. Il magazzino conta in kg, litri o pezzi: una confezione in grammi tiene il magazzino in kg, una in ml lo tiene in litri. Si legge dall'etichetta con Claude; dalla fattura, se la descrizione dice il formato («RICOTTA 1,5KG»), l'articolo nuovo nasce con la confezione da 1,5 kg. Nella scheda dell'articolo si vede «confezione da 3 kg».
 - Creando un **articolo nuovo** (dal Magazzino, dal + o dal Banco) si scrivono subito le **Confezioni comprate**, e accanto c'è il totale (4 da 500 g = 2 kg): con «Crea e continua» si apre l'acquisto già compilato con articolo, quantità e fornitore abituale, e restano da aggiungere prezzo, lotto e scadenza. Dentro un acquisto o una fattura la quantità si scrive nella riga.
 - Le date dei moduli hanno le scelte rapide **Oggi** e **Ieri**. Nei documenti d'acquisto i fornitori usati di recente stanno in cima, il tipo di documento segue l'ultima volta (chi manda il DDT, chi la fattura) e nelle righe compaiono per primi gli articoli che compri di solito da quel fornitore.
-- Stile: verde Alpi (il marmo dei banconi) per azioni e struttura, ottone come filo sottile, superfici di porcellana; la sera diventa verde quasi nero con dettagli champagne, in automatico come il telefono. In Impostazioni → Aspetto si sceglie anche «Chiaro» o «Scuro» fisso: vale per quel dispositivo e si applica prima che la pagina si disegni, quindi aprendo in scuro non c'è nessun lampo chiaro. Un solo carattere, Instrument Sans, incluso nell'app: niente caratteri scaricati da Google, funziona anche senza rete. Layout per telefono e barra laterale da computer.
+- Stile: quello di **Atlas** e della linea Cosmos. Superfici morbide e arrotondate su un fondo con un alone in alto, la barra delle sezioni sospesa in vetro con il + a parte, numeri grandi e leggeri, anelli e piccoli grafici; rosso solo per quello che non va, verde per quello che va. In Impostazioni → Aspetto si scelgono i **colori della linea Cosmos**, ognuno con la sua anteprima: **Caffè** (di serie: fondo espresso e accento crema), **Grafite** (grafite e ambra, come Atlas e la console Cosmos), **Chiaro** (per il banco con tanta luce) e **Automatico** (Caffè o Chiaro come il telefono). La scelta vale per quel dispositivo e si applica prima che la pagina si disegni, quindi aprendo l'app non c'è nessun lampo di un altro colore. Un solo carattere, Geist (lo stesso di Atlas), incluso nell'app: niente caratteri scaricati da Google, funziona anche senza rete. Layout per telefono e barra laterale da computer.
 
 ## Installarla sul telefono
 
@@ -362,7 +362,7 @@ build.py              unisce src/ e il carattere in index.html, con dentro lo sc
 registro_pronto.py    mette nell'app il registro HACCP preparato per un bar, cifrato con il nome del bar
 src/
   shell.html          struttura della pagina
-  style.css           stile (tema chiaro e scuro)
+  style.css           stile di Atlas, con i colori della linea Cosmos
   core.js             dati e archivio sul dispositivo (IndexedDB), calcolo di lotti, giacenze, costi, allergeni, prezzi
   views.js            pagine: Oggi, Produzione, Schede, Magazzino, Acquisti, Prezzi, Impostazioni (indice e sezioni)
   details.js          dettagli: lotto, lotto del fornitore, articolo, scheda, documento, storico prezzi con grafico
@@ -387,7 +387,7 @@ src/
 manifest.webmanifest  nome, colori e icone per installare l'app
 sw.js                 funzionamento senza rete e notifiche
 icone/                icona dell'app (SVG e PNG)
-fonts/                Instrument Sans (WOFF2, solo caratteri latini) e la sua licenza OFL
+fonts/                Geist (WOFF2 variabile, lo stesso di Atlas) e la sua licenza OFL
 vendor/pdfjs/         pdf.js di Mozilla, per estrarre il testo dai PDF (licenza Apache 2.0)
 vendor/espeak/        espeak-ng in WebAssembly con i dati dell'italiano, per i fonemi delle voci (GPL-3.0; LEGGIMI.md dice
                       da quali sorgenti e come si rifà)

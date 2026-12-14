@@ -26,7 +26,7 @@ with sync_playwright() as p:
 
     # barra di navigazione del telefono: 4 sezioni + il pulsante centrale
     vis = pg.evaluate("[...document.querySelectorAll('#tabs > *')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.textContent.trim() || e.getAttribute('aria-label'))")
-    check(vis == ["Oggi", "Produzione", "Nuova registrazione", "Magazzino", "Acquisti"], f"tab del telefono {vis}")
+    check(vis == ["Oggi", "Produzione", "Magazzino", "Acquisti"] and pg.locator(".fab").is_visible(), f"tab del telefono, con il + accanto alla barra {vis}")
 
     # pulsante + e azioni rapide
     pg.locator(".fab").click(); pg.wait_for_timeout(250)

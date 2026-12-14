@@ -143,7 +143,7 @@ with sync_playwright() as p:
     page.locator(".sheet .btn.pri", has_text="Registra lotto").click()
     page.wait_for_selector(".sheet .big:has-text('BIS-241126-1')", timeout=4000)
     check(True, "lotto BIS-241126-1 creato e aperto")
-    check(page.evaluate("document.fonts.ready.then(() => [...document.fonts].some(f => f.family.replace(/\"/g, '') === 'Instrument Sans' && f.status === 'loaded'))"), "carattere Instrument Sans caricato dall'app, senza rete")
+    check(page.evaluate("document.fonts.ready.then(() => [...document.fonts].some(f => f.family.replace(/\"/g, '') === 'Geist' && f.status === 'loaded'))"), "carattere Geist (come Atlas) caricato dall'app, senza rete")
     pid = [w for w in page.evaluate("window.__writes") if w[1] == "produzioni"][-1][2]
     prod = page.evaluate(f"window.__store.produzioni['{pid}']")
     check([ (c['lotId'], c['qta']) for c in prod['consumi']] == [("d-fatt1187:r1", 0.5), ("d-ddt452:r1", 0.25), ("d-fatt889:r1", 0.2), ("d-fatt889:r2", 2)], f"consumi salvati {prod['consumi']}")

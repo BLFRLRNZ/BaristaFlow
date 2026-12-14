@@ -185,7 +185,7 @@ const ACT = {
   'banco-annulla': b => bancoAnnulla(b.dataset.id),
   'banco-tutti': () => { BANCO.tutti = true; renderMain(); },
   altri: b => { const p = UI.pag[b.dataset.k]; if (p) { p.n += PAG; renderMain(); } },
-  tema: b => { const t = TEMA_BG[b.dataset.v] ? b.dataset.v : 'auto'; lsSet('bf-tema', t === 'auto' ? '' : t); applicaTema(t); renderMain(); },
+  tema: b => { const t = TEMI.some(x => x[0] === b.dataset.v) ? b.dataset.v : 'caffe'; lsSet('bf-tema', t === 'caffe' ? '' : t); applicaTema(t); renderMain(); },
   'banco-new-art': () => { if (guard()) formArticolo(null, null, {categoria: 'rivendita', unita: 'pz'}); },
   search: () => sheetSearch(),
   car: b => scrollLabels(+b.dataset.dir),

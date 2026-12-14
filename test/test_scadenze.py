@@ -101,7 +101,7 @@ with sync_playwright() as p:
     check(heads.get("Biscotti al burro") == "1 lotto in vetrina" and heads.get("Tartellette crema e nocciole") == "2 lotti in vetrina" and heads.get("Crema pasticcera") == "600 g + 500 g scaduti", f"prodotti per lotti in vetrina, semilavorati con la giacenza {heads}")
 
     # 6. scarico rapido: solo quello che si scarica davvero
-    pg.locator("#tabs .fab").click(); pg.wait_for_timeout(300)
+    pg.locator(".fab").click(); pg.wait_for_timeout(300)
     pg.locator(".sheet .qa", has_text="Scarico").click(); pg.wait_for_timeout(350)
     nomi = [T(x) for x in pg.locator(".sheet .row .m b").all_inner_texts()]
     check("Crema pasticcera" in nomi and "Burro" in nomi and not {"Biscotti al burro", "Tartellette crema e nocciole", "Acqua naturale 0,5 l"} & set(nomi), f"nello scarico niente prodotti in vetrina né rivendita {nomi}")

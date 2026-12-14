@@ -2,7 +2,7 @@
 «Dispositivi del bar» → «Mostra il QR» fa collegare lo script (il Google finto esegue quello vero), accende la
 sincronizzazione e mostra il QR. La schermata del telefono, inclinata e un po' sfocata, diventa il video della
 fotocamera finta di Chrome sull'iPad (l'app dalla schermata Home): l'iPad la inquadra, legge il QR con il lettore
-dell'app, si collega e riceve i dati del bar; la fotocamera si spegne. Poi: un QR che non è di Barista Flow, il
+dell'app, si collega e riceve i dati del bar; la fotocamera si spegne. Poi: un QR che non è di Hestia, il
 permesso della fotocamera negato (si riprova o si incolla il link) e un browser senza fotocamera."""
 import functools, http.server, json, math, pathlib, re, socket, subprocess, sys, threading, urllib.request
 from datetime import datetime, timezone
@@ -168,7 +168,7 @@ with sync_playwright() as p:
     check("2 dispositivi con gli stessi dati" in T(A.locator(".setidx .row[data-sez=dispositivi]").inner_text()), "e nelle Impostazioni: «2 dispositivi con gli stessi dati»")
     ctxA.close()
 
-    # 5. un QR che non è di Barista Flow: lo dice e continua a cercare
+    # 5. un QR che non è di Hestia: lo dice e continua a cercare
     altro = cv2.QRCodeEncoder_create().encode("https://esempio.example/menu-del-giorno")
     altro = cv2.copyMakeBorder(cv2.resize(altro, None, fx=9, fy=9, interpolation=cv2.INTER_NEAREST), 40, 40, 40, 40, cv2.BORDER_CONSTANT, value=255)
     sc = stanza(); y0, x0 = (720 - altro.shape[0]) // 2, (1280 - altro.shape[1]) // 2; sc[y0:y0 + altro.shape[0], x0:x0 + altro.shape[1]] = cv2.cvtColor(altro, cv2.COLOR_GRAY2BGR)
@@ -179,7 +179,7 @@ with sync_playwright() as p:
     check(C.locator("main .setgrp").first.get_attribute("id") == "disp-collega" and C.locator("#disp-aggiungi [data-act=disp-aggiungi]").is_disabled(),
           "su un dispositivo nuovo: prima «Collega questo dispositivo»; «Mostra il QR» aspetta la registrazione")
     C.locator("#disp-collega [data-act=qr-inquadra]").click()
-    C.wait_for_function("(() => { const m = document.querySelector('#scan-msg'); return m && m.textContent.includes('non è quello di Barista Flow'); })()", timeout=30000)
+    C.wait_for_function("(() => { const m = document.querySelector('#scan-msg'); return m && m.textContent.includes('non è quello di Hestia'); })()", timeout=30000)
     check(C.locator(".sheet-wrap [data-act=collega-qui]").count() == 0, "un QR di un'altra cosa: lo dice, e non collega niente")
     ctxC.close(); br3.close()
 

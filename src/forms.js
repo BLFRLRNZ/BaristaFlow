@@ -179,7 +179,7 @@ function formDocumento(id, pre) {
     ${S.assets ? `<label class="btn">${IC.plus}Allega foto o PDF<input type="file" accept="image/*,application/pdf" data-file="att" multiple></label>${o?.uploading ? ' <span class="hint">Caricamento in corso…</span>' : ''}` : '<small class="hint">Gli allegati si possono aggiungere aprendo la pagina su claude.ai come proprietario o editor.</small>'}`;
   openSheet({form: true, st, dirty: !ex && !!(pre?.qta || pre?.righe?.length), title: ex ? 'Modifica documento' : 'Registra acquisto',
     body: () => { const o = stack.find(x => x.st === st); return `<div class="fld"><span>Tipo di documento</span>${fseg('tipo', st.tipo, [['fattura', 'Fattura'], ['ddt', 'DDT'], ['scontrino', 'Scontrino'], ['ordine', 'Ordine'], ['inventario', 'Inventario iniziale']])}</div>
-      ${st.tipo === 'inventario' ? '<p class="note">«Inventario iniziale» serve a caricare la merce che hai già in magazzino quando cominci a usare Barista Flow.</p>' : ''}
+      ${st.tipo === 'inventario' ? '<p class="note">«Inventario iniziale» serve a caricare la merce che hai già in magazzino quando cominci a usare Hestia.</p>' : ''}
       ${st.tipo === 'ordine' ? '<p class="note">Un ordine resta segnato negli acquisti, senza caricare merce in magazzino: la merce entra con il DDT o la fattura che arrivano dopo.</p>' : ''}
       <div class="g2"><label class="fld"><span>Numero</span><input type="text" data-k="numero" value="${esc(st.numero)}" placeholder="${st.tipo === 'inventario' ? 'Facoltativo' : 'Es. 1187'}" autocomplete="off"></label>
       ${dateFld('data', 'Data', st.data)}</div>

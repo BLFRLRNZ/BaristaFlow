@@ -221,9 +221,9 @@ with sync_playwright() as p:
     scorri(A, "#sincro"); A.wait_for_timeout(250); A.screenshot(path=str(SHOTS / "04-scheda.png"))
     g("/__now", at(2026, 11, 25, 3, 30)); g("/__run?fn=controllo")
     copie = [f for f in g("/__drive") if f["cartella"] == "Copie" and not f["trashed"]]
-    notte = next((f for f in copie if f["nome"] == "Barista Flow 2026-11-25.json"), None)
+    notte = next((f for f in copie if f["nome"] == "Hestia 2026-11-25.json"), None)
     cj = json.loads(notte["testo"]) if notte else {}
-    check(sorted(f["nome"] for f in copie) == ["Barista Flow 2026-11-24.json", "Barista Flow 2026-11-25.json"], "nel Drive la copia di oggi e quella della notte")
+    check(sorted(f["nome"] for f in copie) == ["Hestia 2026-11-24.json", "Hestia 2026-11-25.json"], "nel Drive la copia di oggi e quella della notte")
     check(cj.get("app") == "barista-flow" and any(f["nome"] == "Molino del Borgo" for f in cj["dati"]["fornitori"]) and not any(i["id"] == "posta" for i in cj["dati"]["impostazioni"]), "la copia ha i dati del bar, senza il collegamento allo script")
     ora(12, 1)
     ctxC, C = dispositivo(br, None)

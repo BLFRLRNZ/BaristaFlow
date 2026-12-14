@@ -905,7 +905,7 @@ function sheetFatture() {
         ${FE.ignored ? `<p class="hint" style="margin-top:10px">${FE.ignored === 1 ? 'Un file' : FE.ignored + ' file'} senza fattura (ricevute e metadati del Sistema di Interscambio) ${FE.ignored === 1 ? 'è stato saltato' : 'sono stati saltati'}.</p>` : ''}
         ${FE.altri.length ? `<p class="hint" id="fe-altri" style="margin-top:10px">Negli zip ${FE.altri.length === 1 ? 'c’era anche un file che non è una fattura' : `c’erano anche ${FE.altri.length} file che non sono fatture`}: ${esc(FE.altri.slice(0, 8).join(', '))}${FE.altri.length > 8 ? ` e altri ${FE.altri.length - 8}` : ''}.</p>` : ''}
         ${FE.list.some(e => e.f && feStatus(e).k === 'check') ? `<p class="hint" style="margin-top:10px">Tocca le fatture da controllare: la prima volta abbini le righe ai tuoi articoli${feAiOn() ? ' (Claude ti propone come)' : ''}, poi l’app se lo ricorda per quel fornitore.</p>` : ''}
-        ${FE.list.some(e => e.f) && claudeOn() && servCache() && !feAiOn() && (+servCache().versione || 0) < 10 ? '<p class="hint" style="margin-top:10px">Claude non controlla ancora le fatture: il servizio di Barista Flow va aggiornato. Avvisa chi te l’ha installato.</p>' : ''}
+        ${FE.list.some(e => e.f) && claudeOn() && servCache() && !feAiOn() && (+servCache().versione || 0) < 10 ? '<p class="hint" style="margin-top:10px">Claude non controlla ancora le fatture: il servizio di Hestia va aggiornato. Avvisa chi te l’ha installato.</p>' : ''}
         ${FE.list.some(e => e.f) && feBarPiva().length < 8 ? '<p class="hint" style="margin-top:10px">Scrivi la partita IVA del bar in Impostazioni → Il tuo bar: così l’app controlla che le fatture siano intestate al bar.</p>' : ''}`;
     },
     foot: () => {

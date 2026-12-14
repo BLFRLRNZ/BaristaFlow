@@ -1,4 +1,4 @@
-// Ambiente Google finto per eseguire lo script di Barista Flow fuori da Google:
+// Ambiente Google finto per eseguire lo script di Hestia fuori da Google:
 // Gmail, Drive, proprietà dello script, lucchetto, attivatori, UrlFetchApp e Utilities (con la crittografia di Node).
 const vm = require('vm'), crypto = require('crypto');
 
@@ -25,7 +25,7 @@ function driveFinto(o = {}) {
     getUrl: () => 'https://drive.google.com/file/d/' + f.id
   });
   const cartella = c => ({
-    getId: () => c.id, getName: () => c.nome, isTrashed: () => c.trashed, setTrashed: b => { c.trashed = !!b; return cartella(c); },
+    getId: () => c.id, getName: () => c.nome, setName: n => { c.nome = String(n); return cartella(c); }, isTrashed: () => c.trashed, setTrashed: b => { c.trashed = !!b; return cartella(c); },
     getUrl: () => 'https://drive.google.com/drive/folders/' + c.id,
     createFolder: nome => nuovaCartella(nome, c.id),
     createFile: (nome, testo, mime) => {

@@ -474,7 +474,7 @@ function pnExcel(da, a) {
     dopo: () => [[], [{t: `${cfg().nome ? cfg().nome + ' · ' : ''}Prima nota dal ${fmtD(da)} al ${fmtD(a)}`, s: 'b'}],
       [{t: 'Importi senza IVA. Gli incassi si scorporano con le aliquote della chiusura di cassa o, se mancano, con l’IVA sulle vendite delle Impostazioni (' + num(cfg().iva) + '%).', s: 'nota'}],
       [{t: 'La merce sono gli acquisti registrati (fatture, DDT e scontrini), senza quelli solo per lo storico dei prezzi. Non è la contabilità del commercialista.', s: 'nota'}],
-      [{t: `Esportato da Barista Flow il ${fmtD(today())}.`, s: 'nota'}]]};
+      [{t: `Esportato da Hestia il ${fmtD(today())}.`, s: 'nota'}]]};
   const voci = PN_CAT.map(([v, n]) => { const ss = asc.filter(m => m.k === 'sp' && !m.entrata && (PN_CATN[m.s.categoria] ? m.s.categoria : 'altro') === v); return ss.length ? [n, ss.length, r2(ss.reduce((t, m) => t + m.netto, 0)), r2(ss.reduce((t, m) => t + (m.iva || 0), 0)), r2(ss.reduce((t, m) => t + m.lordo, 0))] : null; }).filter(Boolean);
   const perVoce = {nome: 'Spese per voce', filtri: false, colonne: [{titolo: 'Voce', larghezza: 28}, {titolo: 'Quante', tipo: 'numero', larghezza: 9}, {titolo: 'Senza IVA', tipo: 'euro', larghezza: 14}, {titolo: 'IVA', tipo: 'euro', larghezza: 12}, {titolo: 'Con IVA', tipo: 'euro', larghezza: 14}],
     righe: voci, totali: voci.length ? {etichetta: 'Totale', colonne: [1, 2, 3, 4]} : null};

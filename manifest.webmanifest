@@ -1,6 +1,6 @@
 {
-  "name": "Barista Flow",
-  "short_name": "Barista Flow",
+  "name": "Hestia",
+  "short_name": "Hestia",
   "description": "Schede tecniche, lotti, scadenze, giacenze e prezzi d'acquisto per bar e laboratori.",
   "lang": "it",
   "start_url": "./#oggi",

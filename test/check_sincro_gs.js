@@ -29,12 +29,12 @@ const json = f => JSON.parse(f.testo);
 
 /* ---------- il primo dispositivo ---------- */
 let st = post({op: 'sincro-stato'});
-check(st.ok && st.seq === 0 && st.epoca === '' && st.versione === 5, 'all’inizio lo script non ha dati, e dice la versione 5');
+check(st.ok && st.seq === 0 && st.epoca === '' && st.versione === 6, 'all’inizio lo script non ha dati, e dice la versione 6');
 let r = giro(A, 0, '', [['fornitori', 'f1', {nome: 'Molino del Borgo'}, T(10)], ['articoli', 'a1', {nome: 'Farina'}, T(10)], ['articoli', 'a2', {nome: 'Burro'}, T(10)]]);
 const E = r.epoca;
 check(r.ok && r.seq === 3 && r.presi === 3 && r.voci.length === 0 && r.fino === 3 && !r.altro && /^[0-9a-f]{12}$/.test(E) && !r.nuovaEpoca, 'il primo dispositivo manda tre modifiche: numerate 1-3, nessuna da ricevere');
 check(triggers.some(t => t.fn === 'controllo' && t.m === 15), 'alla prima modifica si installa il controllo ogni 15 minuti (serve alla copia di notte)');
-check(drive.trova('modifiche-1.json', 'Sincronizzazione').length === 1 && [...drive.cartelle.values()].some(c => c.nome === 'Barista Flow'), 'nel Drive: Barista Flow → Sincronizzazione → modifiche-1.json');
+check(drive.trova('modifiche-1.json', 'Sincronizzazione').length === 1 && [...drive.cartelle.values()].some(c => c.nome === 'Hestia'), 'nel Drive: Hestia → Sincronizzazione → modifiche-1.json');
 check(r.dispositivi[A].nome === 'telefono' && r.dispositivi[A].visto === NOW, 'il dispositivo resta segnato, con il nome e quando si è visto');
 
 /* ---------- il secondo dispositivo ---------- */
@@ -69,7 +69,7 @@ giro(A, 28, E, [['ricette', 'r1', {nome: 'Crema pasticcera'}, T(55)]]);
 
 /* ---------- di notte: archivio.json, la copia del giorno ---------- */
 NOW = Date.UTC(2026, 10, 25, 1, 30); s.controllo();   // 02:30: ancora presto
-check(!indice().archivio && !drive.trova(/^Barista Flow /).length, 'prima delle 3 la copia non parte');
+check(!indice().archivio && !drive.trova(/^Hestia /).length, 'prima delle 3 la copia non parte');
 notte(2026, 10, 25);
 let x = indice();
 const arch = json(drive.file.get(x.archivio));
@@ -77,12 +77,12 @@ const v = (c, id) => arch.voci.find(e => e[0] === c && e[1] === id);
 check(x.base === 31 && arch.base === 31 && x.copia === '2026-11-25', 'alle 3:30 si rifà archivio.json fino all’ultima modifica');
 check(v('articoli', 'a1')[2].nome === 'Farina 00' && v('articoli', 'a2')[2] === null && v('fornitori', 'f1')[2].nome === 'Molino del Borgo', 'vince la modifica più recente; la cancellazione resta segnata; una modifica vecchia arrivata dopo non conta');
 check(v('fornitori', 'f2')[2].nome === 'Dal telefono' && v('ricette', 'r1')[2].nome === 'Crema', 'a parità di ora vince il dispositivo con il nome dopo; altrimenti la più recente, anche se arrivata prima');
-const copia = drive.trova('Barista Flow 2026-11-25.json', 'Copie');
+const copia = drive.trova('Hestia 2026-11-25.json', 'Copie');
 const cj = copia.length && json(copia[0]);
-check(copia.length === 1 && cj.app === 'barista-flow' && cj.versione === 1 && Array.isArray(cj.dati.articoli), 'nel Drive: Barista Flow → Copie → «Barista Flow 2026-11-25.json», nel formato del backup dell’app');
+check(copia.length === 1 && cj.app === 'barista-flow' && cj.versione === 1 && Array.isArray(cj.dati.articoli), 'nel Drive: Hestia → Copie → «Hestia 2026-11-25.json», nel formato del backup dell’app');
 check(cj.dati.articoli.map(a => a.id).sort().join() === 'a1,a6' && cj.dati.articoli.find(a => a.id === 'a1').nome === 'Farina 00' && cj.dati.movimenti.length === 20 && !cj.dati.articoli.some(a => a.id === 'a2'), 'nella copia gli elementi con il loro id, senza i cancellati');
 notte(2026, 10, 25);
-check(drive.trova(/^Barista Flow /, 'Copie').length === 1 && indice().base === 31, 'la stessa notte non si rifà');
+check(drive.trova(/^Hestia /, 'Copie').length === 1 && indice().base === 31, 'la stessa notte non si rifà');
 st = post({op: 'sincro-stato'});
 check(st.n === 25 && st.base === 31 && st.copia === '2026-11-25' && /^https:\/\/drive\.google\.com\/drive\/folders\//.test(st.cartella) && Object.keys(st.dispositivi).length === 2, 'lo stato: elementi, ultima copia, link alla cartella, dispositivi');
 
@@ -108,7 +108,7 @@ check(!r.daCapo && r.voci.length === 1 && r.voci[0][2] === 'a7' && r.fino === 32
 /* ---------- copie: 30 giorni, poi una al mese per un anno ---------- */
 const g0 = Date.UTC(2026, 11, 29);
 for (let i = 0; i < 75; i++) { const d = new Date(g0 + i * day); giro(A, indice().seq, E, [['movimenti', 'n' + i, {q: i}, +d]]); notte(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
-const copie = drive.trova(/^Barista Flow \d/, 'Copie').map(f => f.nome.slice(13, 23)).sort();
+const copie = drive.trova(/^Hestia \d/, 'Copie').map(f => f.nome.slice(7, 17)).sort();
 const ultimo = copie[copie.length - 1];
 check(ultimo === '2027-03-13' && copie.filter(d => d > '2027-02-11').length === 30, `restano le copie degli ultimi 30 giorni (fino al ${ultimo})`);
 check(['2026-11-25', '2026-12-28', '2027-01-01', '2027-02-01'].every(d => copie.includes(d)) && !copie.includes('2026-12-29') && !copie.includes('2027-01-15'), 'e la prima di ogni mese: ' + copie.filter(d => d <= '2027-02-11').join(', '));
@@ -121,7 +121,7 @@ check(arch2.voci.some(e => e[1] === 'a2' && e[2] === null) && arch2.voci.some(e 
 NOW = Date.UTC(2027, 2, 13, 15, 0);
 giro(A, indice().seq, E, [['fornitori', 'f9', {nome: 'Ultimo arrivato'}, NOW]]);
 st = post({op: 'copia-ora'});
-const oggi = drive.trova('Barista Flow 2027-03-13.json', 'Copie');
+const oggi = drive.trova('Hestia 2027-03-13.json', 'Copie');
 check(st.ok && st.copia === '2027-03-13' && oggi.length === 1 && json(oggi[0]).dati.fornitori.some(f => f.id === 'f9'), '«Fai una copia adesso» rifà la copia di oggi con le ultime modifiche');
 
 NOW = Date.UTC(2028, 0, 5, 15, 0);   // più di 400 giorni dopo la cancellazione
@@ -139,7 +139,7 @@ const E2 = r.epoca;
 r = giro(B, 99, E);
 check(r.nuovaEpoca === true && r.voci.length === 1 && r.voci[0][2] === 'a8' && r.fino === 1, 'l’altro dispositivo lo scopre alla prima sincronizzazione e riparte da capo');
 st = post({op: 'sincro-stato'});
-check(st.epoca === E2 && st.copia === '2028-01-05' && drive.trova(/^Barista Flow \d/, 'Copie').map(f => f.nome.slice(13, 23)).sort().join() === '2027-01-01,2027-02-01,2027-03-01,2028-01-05', 'le copie già fatte restano (dopo un anno, una al mese)');
+check(st.epoca === E2 && st.copia === '2028-01-05' && drive.trova(/^Hestia \d/, 'Copie').map(f => f.nome.slice(7, 17)).sort().join() === '2027-01-01,2027-02-01,2027-03-01,2028-01-05', 'le copie già fatte restano (dopo un anno, una al mese)');
 
 /* ---------- Drive pieno ---------- */
 drive.limite = drive.usato() + 50;
@@ -155,7 +155,7 @@ const su = (id, b, tipo = 'image/jpeg', nome = 'attestato.jpg') => post({op: 'fi
 r = su('funo', jpeg);
 const fileDrive = () => drive.trova(/./, 'File');
 check(r.ok && r.byte === jpeg.length && fileDrive().length === 1 && fileDrive()[0].nome === 'attestato.jpg' && fileDrive()[0].descrizione === 'funo' && Buffer.compare(fileDrive()[0].bytes, jpeg) === 0,
-  'file-su: la foto va nella cartella «Barista Flow/File», con il suo nome e il codice nella descrizione');
+  'file-su: la foto va nella cartella «Hestia/File», con il suo nome e il codice nella descrizione');
 check(s.leggi('file').funo[1] === jpeg.length && post({op: 'sincro-stato'}).file.n === 1, 'nella mappa dello script e nello stato: un file');
 r = su('funo', jpeg);
 check(r.ok && r.gia === true && fileDrive().length === 1, 'ricaricato: niente doppioni');
@@ -216,11 +216,14 @@ r = post({op: 'file-quali', ids: ['funo', 'fcinque', 'fsei'], controlla: true});
 check(r.ok && !r.incerto && r.ci.join() === 'funo,fsei' && !s.leggi('file').fcinque, 'file-quali che controlla: quello nel cestino non c’è più (e lascia la mappa), così chi ce l’ha lo ricarica');
 check(su('fcinque', jpeg).ok && fileDrive().filter(f => f.descrizione === 'fcinque').length === 1, 'ricaricato, torna nel Drive');
 const cf = indice().cartFile;
-drive.cartelle.get(indice().cartella).trashed = true;   // la cartella Barista Flow nel cestino: i dati ripartono con un'epoca nuova
+drive.cartelle.get(indice().cartella).trashed = true;   // la cartella Hestia nel cestino: i dati ripartono con un'epoca nuova
 for (const f of drive.file.values()) if (f.padre !== cf) f.trashed = true;
 r = giro(A, 0, E2, [['movimenti', 'q1', {q: 1}, NOW]]);
 const E3 = r.epoca;
 check(r.ok && E3 && E3 !== E2 && indice().cartFile === cf, `epoca nuova: lo script tiene la cartella dei file (${indice().cartFile})`);
+// la cartella com'era fino alla versione 5, «Barista Flow»: appena lo script la usa diventa «Hestia», senza farne una nuova
+const radice = drive.cartelle.get(indice().cartella), quante = drive.cartelle.size; radice.nome = 'Barista Flow';
+check(su('fsette', jpeg).ok && radice.nome === 'Hestia' && drive.cartelle.size === quante && indice().cartella === radice.id, `la cartella «Barista Flow» di prima diventa «Hestia» da sola, senza farne una nuova (${radice.nome})`);
 
 console.log(`\n${fails} controlli falliti`);
 process.exit(fails ? 1 : 0);

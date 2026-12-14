@@ -65,7 +65,7 @@ const IC = {
   flask: svg('<path d="M9.5 3.5h5M10.5 3.5v5.2L5.4 17.6a1.9 1.9 0 0 0 1.6 2.9h10a1.9 1.9 0 0 0 1.6-2.9l-5.1-8.9V3.5M7.6 14h8.8"/>'),
   clip: svg('<path d="m20 11.5-7.6 7.6a4.8 4.8 0 0 1-6.8-6.8l7.9-7.9a3.2 3.2 0 0 1 4.5 4.5l-7.8 7.8a1.6 1.6 0 0 1-2.3-2.3l7.1-7.1"/>')
 };
-const LOGO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0"/><path d="M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="#d4b47c"/></svg>`;
+const LOGO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.8c-1.48 0 -2.53 -1.1 -2.53 -2.53 0 -1.48 1.1 -2.36 1.73 -3.5 .17 .68 .55 1.1 1.01 1.31 .08 -1.1 .38 -2.07 .21 -2.87 1.39 1.01 2.11 2.62 2.11 4.26 0 1.98 -1.06 3.34 -2.53 3.34z"/><path d="M6.5 21V12M17.5 21V12M6.5 16.5h11"/></svg>`;   // Hestia: la H con la fiamma sopra
 
 /* ---------- utilità ---------- */
 const $ = (s, el = document) => el.querySelector(s);

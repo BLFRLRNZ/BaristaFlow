@@ -1,20 +1,20 @@
 /*
- * Barista Flow · script di Google
+ * Hestia · script di Google
  *
- * - passa a Barista Flow le fatture che arrivano come allegato (XML, P7M, ZIP o PDF)
+ * - passa a Hestia le fatture che arrivano come allegato (XML, P7M, ZIP o PDF)
  *   nella casella Gmail dell'account con cui crei questo script;
- * - manda sul telefono le notifiche di Barista Flow (scadenze, scorte, fatture arrivate),
+ * - manda sul telefono le notifiche di Hestia (scadenze, scorte, fatture arrivate),
  *   anche quando l'app è chiusa;
  * - tiene insieme i dispositivi del bar (telefono, computer, tablet): le modifiche fatte su uno passano da qui
- *   agli altri, e ogni notte una copia di tutti i dati va nel tuo Google Drive, nella cartella «Barista Flow»;
+ *   agli altri, e ogni notte una copia di tutti i dati va nel tuo Google Drive, nella cartella «Hestia» (fino alla versione 5 «Barista Flow»: la rinomina da solo);
  * - passa da un dispositivo all'altro le foto e i PDF dei documenti HACCP, tenendoli nel Drive (cartella «Barista
  *   Flow/File»), con un tetto: lo spazio gratuito di Google (15 GB per posta, Drive e Foto insieme) serve alle fatture;
- * - si aggiorna da solo (dalla versione 5): quando Barista Flow ne ha una versione più nuova, lo script la scarica dal
- *   repository di Barista Flow su GitHub e la usa al posto di questa, con la stessa chiave e lo stesso indirizzo.
- * Come si installa: in Barista Flow, Impostazioni → Fatture dalla posta.
+ * - si aggiorna da solo (dalla versione 5): quando Hestia ne ha una versione più nuova, lo script la scarica dal
+ *   repository di Hestia su GitHub (BaristaFlow, il nome di prima) e la usa al posto di questa, con la stessa chiave e lo stesso indirizzo.
+ * Come si installa: in Hestia, Impostazioni → Fatture dalla posta.
  */
 
-// La sceglie l'app: lo script copiato da Barista Flow la contiene già.
+// La sceglie l'app: lo script copiato da Hestia la contiene già.
 var CHIAVE = '__CHIAVE__';
 
 // Quali mail guardare, con la ricerca di Gmail. Con una casella usata solo per le fatture va bene così;
@@ -23,7 +23,7 @@ var RICERCA = 'has:attachment';
 
 var ALLEGATI = /\.(xml|p7m|zip|pdf)$/i;
 var GIORNI = 60;   // non si guarda più indietro di così
-var VERSIONE = 5;
+var VERSIONE = 6;
 // Permessi di Google e funzioni degli attivatori: una versione con BASE più alta non si installa da sola, va copiata a mano
 var BASE = 1;
 
@@ -88,9 +88,9 @@ function risposta(o) {
 
 /* ---------- aggiornamenti a distanza (dalla versione 5) ----------
    L'app chiede «aggiorna» quando conosce una versione più nuova di questa. Lo script la scarica sempre dagli stessi
-   indirizzi (il repository di Barista Flow su GitHub: chi chiama può solo far partire l'aggiornamento, non mandare
+   indirizzi (il repository di Hestia su GitHub: chi chiama può solo far partire l'aggiornamento, non mandare
    codice), controlla che sia lo script del bar, più nuovo, con la stessa BASE, e che parta; poi la tiene nel Drive
-   (cartella «Barista Flow») con la sua impronta. Da lì ogni richiesta e ogni controllo la eseguono al posto di questa:
+   (cartella «Hestia») con la sua impronta. Da lì ogni richiesta e ogni controllo la eseguono al posto di questa:
    dentro una funzione sua, con le sue variabili, la stessa chiave e lo stesso indirizzo. Se il file sparisce o non torna
    con l'impronta, risponde di nuovo questa versione (e l'app la fa riscaricare). Se non parte o si rompe, resta questa e
    quella versione non si reinstalla. Una versione che chiede permessi nuovi (BASE più alta) si copia a mano. */
@@ -163,7 +163,7 @@ function aggiornaScript() {
   var codice = testo.replace(segnaposto, 'var CHIAVE = ' + JSON.stringify(CHIAVE) + ';'), m;
   try { m = carica(codice); } catch (err) { return {ok: false, errore: 'aggiornamento', motivo: 'non parte', nuova: v, dettagli: String((err && err.message) || err).slice(0, 200), installata: inst.versione}; }
   if (m.VERSIONE !== v) return {ok: false, errore: 'aggiornamento', motivo: 'non parte', nuova: v, installata: inst.versione};
-  var x = leggi('sincro') || {}, cart = cartellaIn(x.cartella || (a0 && a0.cartella), 'Barista Flow');
+  var x = leggi('sincro') || {}, cart = cartellaApp(x.cartella || (a0 && a0.cartella));
   var f = cart.createFile('Script del bar, versione ' + v + ' (non cancellare)', codice, 'text/plain');
   var a = {v: v, file: f.getId(), sha: impronta(codice), lung: codice.length, t: Date.now(), da: VERSIONE, cartella: cart.getId()};
   inCache(a, codice);
@@ -237,7 +237,7 @@ function impostaNotifiche(n, p) {
   return n;
 }
 function provaNotifica() {
-  var esiti = inviaATutti({title: 'Barista Flow', body: 'Le notifiche funzionano: ogni giorno qui trovi scadenze e scorte da controllare.', tag: 'prova', url: './#impostazioni'});
+  var esiti = inviaATutti({title: 'Hestia', body: 'Le notifiche funzionano: ogni giorno qui trovi scadenze e scorte da controllare.', tag: 'prova', url: './#impostazioni'});
   if (!esiti.length) return {ok: false, errore: 'nessun dispositivo iscritto'};
   return {ok: true, inviate: esiti.filter(function (c) { return c >= 200 && c < 300; }).length, esiti: esiti};
 }
@@ -259,7 +259,7 @@ function controllo() {
     if (n.fattureDal) elenco(dal).file.forEach(function (f) { if (f.data > dal) { nuove[f.id.split(':')[0]] = f.oggetto || f.nome; ultimo = Math.max(ultimo, f.data); } });
     var ogg = Object.keys(nuove).map(function (k) { return nuove[k]; });
     aggiorna(function (m) { m.fattureDal = ultimo; });
-    if (ogg.length) inviaATutti({title: 'Barista Flow', body: ogg.length === 1 ? 'È arrivata una fattura dalla posta: ' + String(ogg[0]).slice(0, 80) : 'Sono arrivate ' + ogg.length + ' fatture dalla posta.', tag: 'fatture', url: './#acquisti'});
+    if (ogg.length) inviaATutti({title: 'Hestia', body: ogg.length === 1 ? 'È arrivata una fattura dalla posta: ' + String(ogg[0]).slice(0, 80) : 'Sono arrivate ' + ogg.length + ' fatture dalla posta.', tag: 'fatture', url: './#acquisti'});
   }
   // avvisi del giorno, una volta sola, dall'ora scelta in poi
   if (n.inviata === oggi || hm < (n.ora || '08:00')) return;
@@ -284,7 +284,7 @@ function avvisi(st, oggi, temi) {
   }
   if (temi.scorte !== false && (st.scorte || []).length) righe.push('Da riordinare: ' + nomi(st.scorte));
   if (!righe.length) return null;
-  return {title: 'Barista Flow', body: righe.join('\n'), tag: 'avvisi-' + oggi, url: './#oggi'};
+  return {title: 'Hestia', body: righe.join('\n'), tag: 'avvisi-' + oggi, url: './#oggi'};
 }
 function nomi(xs, conData) {
   var u = [];
@@ -346,7 +346,7 @@ function cifra(testo, p256dh, auth, fissi) {   // fissi: chiave effimera e sale 
 }
 
 /* ---------- dispositivi del bar: le modifiche passano da qui, e ogni notte una copia nel Drive ---------- */
-// Nel Drive, la cartella «Barista Flow»: in «Sincronizzazione» tutti i dati (archivio.json, rifatto ogni notte) e il
+// Nel Drive, la cartella «Hestia»: in «Sincronizzazione» tutti i dati (archivio.json, rifatto ogni notte) e il
 // registro delle modifiche degli ultimi 30 giorni, a pezzi; in «Copie» una copia al giorno nel formato del backup
 // dell'app, che si importa in Impostazioni → Importa backup. Ogni dispositivo tiene tutti i dati: lo script li mette
 // in fila. Per ogni elemento vince la modifica più recente (a parità di ora, quella del dispositivo con il nome dopo).
@@ -377,8 +377,14 @@ function cartellaIn(id, nome, dentro) {
   if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (err) { /* non c'è più */ } }
   return dentro ? dentro.createFolder(nome) : DriveApp.createFolder(nome);
 }
+// la cartella dell'app nel Drive si chiama «Hestia»; fino alla versione 5 «Barista Flow»: la prima volta che la usa la rinomina
+function cartellaApp(id) {
+  var f = cartellaIn(id, 'Hestia');
+  try { if (f.getName() === 'Barista Flow') f.setName('Hestia'); } catch (err) { /* resta col nome di prima: funziona lo stesso */ }
+  return f;
+}
 function cartelle(x) {
-  var radice = cartellaIn(x.cartella, 'Barista Flow'); x.cartella = radice.getId();
+  var radice = cartellaApp(x.cartella); x.cartella = radice.getId();
   var dati = cartellaIn(x.dati, 'Sincronizzazione', radice); x.dati = dati.getId();
   var copie = cartellaIn(x.copie, 'Copie', radice); x.copie = copie.getId();
   return {radice: radice, dati: dati, copie: copie};
@@ -541,7 +547,7 @@ function copiaDelGiorno(x, oggi, mappa) {
     var v = {}; for (var c in e[2]) v[c] = e[2][c]; v.id = e[1];
     (dati[e[0]] = dati[e[0]] || []).push(v);
   });
-  var nome = 'Barista Flow ' + oggi + '.json', testo = JSON.stringify({app: 'barista-flow', versione: 1, esportato: new Date().toISOString(), copia: 'notte', dati: dati});   // senza spazi: occupa meno nel Drive
+  var nome = 'Hestia ' + oggi + '.json', testo = JSON.stringify({app: 'barista-flow', versione: 1, esportato: new Date().toISOString(), copia: 'notte', dati: dati});   // senza spazi: occupa meno nel Drive
   var cartella = cartelle(x).copie, gia = cartella.getFilesByName(nome), f = null;
   while (!f && gia.hasNext()) { var g = gia.next(); if (!g.isTrashed()) f = g; }
   if (f) f.setContent(testo); else cartella.createFile(nome, testo, 'application/json');
@@ -551,7 +557,7 @@ function copiaDelGiorno(x, oggi, mappa) {
 function pulisciCopie(x, fuso) {
   var it = cartelle(x).copie.getFiles(), file = [];
   while (it.hasNext()) {
-    var f = it.next(), m = /^Barista Flow (\d{4}-\d{2}-\d{2})\.json$/.exec(f.getName());
+    var f = it.next(), m = /^(?:Hestia|Barista Flow) (\d{4}-\d{2}-\d{2})\.json$/.exec(f.getName());   // anche le copie col nome di prima
     if (m && !f.isTrashed()) file.push({f: f, d: m[1]});
   }
   file.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
@@ -568,7 +574,7 @@ function pulisciCopie(x, fuso) {
 
 /* ---------- foto e PDF dei documenti HACCP ----------
    Un dispositivo carica il file (file-su), gli altri lo scaricano quando lo aprono (file-giu) e lo tengono se vogliono.
-   Nel Drive stanno nella cartella «Barista Flow/File», con il nome che hanno nell'app e il loro codice nella descrizione;
+   Nel Drive stanno nella cartella «Hestia/File», con il nome che hanno nell'app e il loro codice nella descrizione;
    nelle proprietà dello script la mappa codice → [file nel Drive, byte, quando]. Tetti: un file al massimo FILE.uno, tutti
    insieme al massimo FILE.max; e se lo spazio di Google (posta, Drive e Foto insieme) supera FILE.soglia del totale non se
    ne caricano altri, perché quando è pieno Gmail non riceve più le mail, cioè le fatture. Di notte quelli che nessun
@@ -576,7 +582,7 @@ function pulisciCopie(x, fuso) {
 var FILE = {uno: 10 * 1024 * 1024, max: 2 * 1024 * 1024 * 1024, soglia: 0.9};
 
 function cartellaFile() {
-  var x = indiceSinc(), radice = cartellaIn(x.cartella, 'Barista Flow'), prima = x.cartella;
+  var x = indiceSinc(), radice = cartellaApp(x.cartella), prima = x.cartella;
   x.cartella = radice.getId();
   var c = cartellaIn(x.cartFile, 'File', radice);
   if (x.cartFile !== c.getId() || prima !== x.cartella) { x.cartFile = c.getId(); scrivi('sincro', x); }

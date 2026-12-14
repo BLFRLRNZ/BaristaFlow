@@ -172,6 +172,6 @@ async function checkVersion() {
   try {
     const html = await (await fetch('index.html', {cache: 'no-cache'})).text();
     const v = html.match(/name="barista-versione" content="([0-9a-f]+)"/)?.[1];
-    if (v && v !== cur && !versionAsked) { versionAsked = true; toast('C’è una versione nuova di Barista Flow.', false, {label: 'Aggiorna', stay: true, fn: () => location.reload()}); }
+    if (v && v !== cur && !versionAsked) { versionAsked = true; toast('C’è una versione nuova di Hestia.', false, {label: 'Aggiorna', stay: true, fn: () => location.reload()}); }
   } catch { /* senza rete: si riprova la prossima volta */ }
 }

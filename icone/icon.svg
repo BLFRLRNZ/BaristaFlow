@@ -1,12 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Hestia: la H con la fiamma sopra, in crema su un fondo espresso (la linea Cosmos, colori Caffè) -->
   <defs>
-    <radialGradient id="g" cx="0.3" cy="0.2" r="1"><stop offset="0" stop-color="#2f5d4e"/><stop offset="0.55" stop-color="#1b382f"/><stop offset="1" stop-color="#10241e"/></radialGradient>
-    <linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6cf9d"/><stop offset="0.5" stop-color="#c9a464"/><stop offset="1" stop-color="#a9843f"/></linearGradient>
+    <radialGradient id="g" cx="0.3" cy="0.12" r="1.1"><stop offset="0" stop-color="#3b2d22"/><stop offset="0.52" stop-color="#1f1712"/><stop offset="1" stop-color="#110e0c"/></radialGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="6" y1="2" x2="18" y2="21"><stop offset="0" stop-color="#f6d6a2"/><stop offset="0.55" stop-color="#e3a65b"/><stop offset="1" stop-color="#c4813a"/></linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#g)"/>
-  <circle cx="256" cy="256" r="178" fill="none" stroke="url(#o)" stroke-width="3" opacity="0.75"/>
-  <g transform="translate(256 252) scale(12.6) translate(-11.5 -11.7)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.15">
-    <path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0" stroke="#f1e8d8"/>
-    <path d="M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="url(#o)"/>
-  </g>
+  <g transform="translate(256 256) scale(14) translate(-12 -11.6)" fill="none" stroke="url(#c)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9.8c-1.48 0 -2.53 -1.1 -2.53 -2.53 0 -1.48 1.1 -2.36 1.73 -3.5 .17 .68 .55 1.1 1.01 1.31 .08 -1.1 .38 -2.07 .21 -2.87 1.39 1.01 2.11 2.62 2.11 4.26 0 1.98 -1.06 3.34 -2.53 3.34z"/><path d="M6.5 21V12M17.5 21V12M6.5 16.5h11"/></g>
 </svg>

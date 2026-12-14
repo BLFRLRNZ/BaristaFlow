@@ -12,9 +12,9 @@ const notifDispositivo = () => notifIos() ? 'iPhone o iPad' : /Android/i.test(na
 const nErr = msg => Object.assign(new Error(msg), {msg});
 function notifSupporto() {
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  if (notifIos() && !standalone) return {ok: false, msg: 'Su iPhone le notifiche arrivano solo dall’app sulla schermata Home: in Safari tocca Condividi, poi «Aggiungi alla schermata Home», e apri Barista Flow da lì.'};
+  if (notifIos() && !standalone) return {ok: false, msg: 'Su iPhone le notifiche arrivano solo dall’app sulla schermata Home: in Safari tocca Condividi, poi «Aggiungi alla schermata Home», e apri Hestia da lì.'};
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return {ok: false, msg: 'Questo browser non riceve notifiche: usa Chrome su Android o l’app sulla schermata Home dell’iPhone.'};
-  if (Notification.permission === 'denied') return {ok: false, msg: 'Le notifiche sono bloccate per Barista Flow: riattivale nelle impostazioni del telefono, alla voce Notifiche.'};
+  if (Notification.permission === 'denied') return {ok: false, msg: 'Le notifiche sono bloccate per Hestia: riattivale nelle impostazioni del telefono, alla voce Notifiche.'};
   return {ok: true};
 }
 async function notifSalva(patch) {
@@ -24,7 +24,7 @@ async function notifSalva(patch) {
 function notifHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
 async function swPronto() {
   if (!('serviceWorker' in navigator)) throw nErr('Questo browser non riceve notifiche.');
-  return Promise.race([navigator.serviceWorker.ready, sleep(8000).then(() => { throw nErr('Il servizio dell’app non è ancora attivo: chiudi e riapri Barista Flow, poi riprova.'); })]);
+  return Promise.race([navigator.serviceWorker.ready, sleep(8000).then(() => { throw nErr('Il servizio dell’app non è ancora attivo: chiudi e riapri Hestia, poi riprova.'); })]);
 }
 const b64uBytes = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(String(s).length / 4) * 4, '=')), c => c.charCodeAt(0));
 

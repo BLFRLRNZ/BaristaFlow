@@ -128,7 +128,7 @@ function pdfDoc() {
     objs[0] = '<< /Type /Catalog /Pages 2 0 R >>';
     objs[1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
     const t = new Date(), p2 = v => String(v).padStart(2, '0');
-    const info = add(`<< /Title ${pdfUtf16(title)} /Creator (Barista Flow) /Producer (Barista Flow) /CreationDate (D:${t.getFullYear()}${p2(t.getMonth() + 1)}${p2(t.getDate())}${p2(t.getHours())}${p2(t.getMinutes())}${p2(t.getSeconds())}) >>`);
+    const info = add(`<< /Title ${pdfUtf16(title)} /Creator (Hestia) /Producer (Hestia) /CreationDate (D:${t.getFullYear()}${p2(t.getMonth() + 1)}${p2(t.getDate())}${p2(t.getHours())}${p2(t.getMinutes())}${p2(t.getSeconds())}) >>`);
     let s = '%PDF-1.4\n%âãÏÓ\n';
     const off = objs.map((o, i) => { const at = s.length; s += `${i + 1} 0 obj\n${o}\nendobj\n`; return at; });
     const xref = s.length;
@@ -188,5 +188,5 @@ function schedaProduzionePdf(id) {
   d.need(80); d.y += 52;
   d.line(M, d.y, M + 220, d.y, 0, .6); d.text(M, d.y + 12, 'Firma dell’operatore', 8.5, {gray: .4});
   d.line(M + d.CW - 160, d.y, M + d.CW, d.y, 0, .6); d.text(M + d.CW - 160, d.y + 12, 'Data', 8.5, {gray: .4});
-  return d.out(`Scheda di produzione ${p.lotto}`, `Barista Flow · scheda di produzione del lotto ${p.lotto} · generata il ${fmtD(today())}`);
+  return d.out(`Scheda di produzione ${p.lotto}`, `Hestia · scheda di produzione del lotto ${p.lotto} · generata il ${fmtD(today())}`);
 }

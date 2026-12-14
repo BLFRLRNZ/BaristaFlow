@@ -1,4 +1,4 @@
-/* ---------- abbonamento: il Barista Flow del bar chiede al ponte come sta il suo abbonamento ----------
+/* ---------- abbonamento: l'app Hestia del bar chiede al ponte come sta il suo abbonamento ----------
    Con l'indirizzo del servizio e il codice del bar (gli stessi della lettura con Claude) l'app chiede al ponte, all'avvio,
    ogni dieci minuti in cui resta aperta e quando torna in primo piano (se l'ultima domanda ha più di due minuti: un avviso
    appena pubblicato si vede riaprendo l'app), lo stato dell'abbonamento, cosa sa fare il ponte (l'assistente, Claude sulle
@@ -7,7 +7,7 @@
    promemoria in Oggi; limitato si fermano la lettura con Claude e le fatture dalla posta; sospeso l'app va in sola
    lettura, con i dati sempre visibili ed esportabili. Gli avvisi delle scadenze dei prodotti non si fermano mai. */
 const SERV = {busy: false, last: 0, timer: 0};
-/* L'attivazione: finita la prova con i dati di esempio, Barista Flow chiede l'indirizzo del servizio e il codice del bar
+/* L'attivazione: finita la prova con i dati di esempio, Hestia chiede l'indirizzo del servizio e il codice del bar
    (Impostazioni → Servizio e collegamenti → Attivazione del servizio, o direttamente registrando il bar). Senza, l'app
    resta in sola lettura come da sospesa: si vede tutto e si esporta, non si registra niente di nuovo. Vale solo dove il
    ponte si raggiunge (l'app pubblicata sul sito): su claude.ai no. */
@@ -112,10 +112,10 @@ async function servRicontrolla() {
 function servMessaggio() {
   const c = servCache();
   if (!c || S.mode !== 'local') return null;
-  const s = c.servizio, d = servData, chi = c.contatto ? `${s.manuale ? 'Per informazioni' : 'Per rinnovare'}: ${c.contatto}.` : 'Senti chi ti ha installato Barista Flow.';
+  const s = c.servizio, d = servData, chi = c.contatto ? `${s.manuale ? 'Per informazioni' : 'Per rinnovare'}: ${c.contatto}.` : 'Senti chi ti ha installato Hestia.';
   const poi = s.prossimo?.fase === 'limitato' ? ` Dal ${d(s.prossimo.data)} si fermano la lettura con Claude e le fatture dalla posta.`
     : s.prossimo?.fase === 'sospeso' ? ` Dal ${d(s.prossimo.data)} l’app va in sola lettura.` : '';
-  if (s.stato === 'sospeso') return {tono: 'bad', ancora: true, t: 'Barista Flow è in sola lettura',
+  if (s.stato === 'sospeso') return {tono: 'bad', ancora: true, t: 'Hestia è in sola lettura',
     d: `${s.manuale ? 'Il servizio è sospeso.' : 'L’abbonamento è scaduto.'} Puoi vedere ed esportare i tuoi dati, ma non registrarne di nuovi. ${chi}`};
   if (s.stato === 'limitato') return {tono: 'bad', ancora: true, t: s.manuale ? 'Servizio limitato' : s.gratis ? 'Prova gratuita finita' : 'Abbonamento scaduto',
     d: `La lettura con Claude e le fatture dalla posta sono ferme.${poi} ${chi}`};
@@ -131,7 +131,7 @@ function servMessaggio() {
 // l'invito ad attivare il servizio: in cima a Oggi e alle Impostazioni
 function attivaBox() {
   if (!daAttivare()) return '';
-  return `<div class="note serv bad attiva" role="status">${IC.alert}<span><b>Attiva il servizio per continuare</b> La prova è finita: per registrare acquisti, produzioni e lotti serve l’attivazione, con l’indirizzo e il codice che ti dà chi ti ha installato Barista Flow. Intanto puoi vedere ed esportare i tuoi dati.
+  return `<div class="note serv bad attiva" role="status">${IC.alert}<span><b>Attiva il servizio per continuare</b> La prova è finita: per registrare acquisti, produzioni e lotti serve l’attivazione, con l’indirizzo e il codice che ti dà chi ti ha installato Hestia. Intanto puoi vedere ed esportare i tuoi dati.
     <button type="button" class="btn sm pri" data-act="claude-setup">Attiva il servizio</button></span></div>`;
 }
 // in cima a Oggi: lo stato dell'abbonamento e gli avvisi di chi gestisce il servizio

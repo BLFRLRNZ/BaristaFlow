@@ -12,7 +12,7 @@ def check(c, m):
 
 random.seed(7)
 URL = "https://blfrlrnz.github.io/BaristaFlow/#collega=AKfycbzX3k9Q_vT1mP2rS8uW4yZ6bD0fH5jL7nC9eG1iK3oM5qO7sU9wY1aE3gI5~Ab3dEf6hIj9kLm2nOp5qRs8t~s"
-casi = [["A", "M", -1], ["Barista Flow", "M", -1], [URL, "M", -1], [URL[:60], "M", -1]]
+casi = [["A", "M", -1], ["Hestia", "M", -1], [URL, "M", -1], [URL[:60], "M", -1]]
 for n in [17, 34, 55, 78, 106, 134, 154, 180, 213, 251, 287, 331, 420, 520]:
     casi.append(["".join(random.choice(string.ascii_letters + string.digits + "-_~#/:.?=&%") for _ in range(n)), "M", -1])
 for k in range(8):

@@ -27,7 +27,7 @@ function feAiErr(e) {
   if (c === 'codice') return 'Il codice del bar non è riconosciuto: controllalo in Impostazioni → Servizio e collegamenti.';
   if (c === 'sospeso' || c === 'limitato') return 'Il controllo con Claude è fermo per questo bar: trovi i dettagli in Oggi.';
   if (c === 'tetto') return 'Il controllo con Claude delle fatture si è fermato per questo mese.';
-  if (c === 'chiave_api' || c === 'crediti') return 'Il controllo con Claude non è disponibile in questo momento: avvisa chi ti ha installato Barista Flow.';
+  if (c === 'chiave_api' || c === 'crediti') return 'Il controllo con Claude non è disponibile in questo momento: avvisa chi ti ha installato Hestia.';
   if (c === 'occupato') return 'Claude è molto occupato: riapri la fattura tra un minuto.';
   if (e?.name === 'AbortError') return 'Il controllo con Claude ci ha messo troppo: riapri la fattura per riprovare.';
   if (!navigator.onLine) return 'Sei senza connessione: il controllo con Claude riparte quando riapri la fattura con la rete.';

@@ -1,6 +1,6 @@
 """Documenti HACCP fra i dispositivi del bar, con lo script vero di Google in un Google finto (test/fake_google.js, Drive
 in memoria). Il telefono aggiunge un attestato con la foto: il documento passa con la sincronizzazione, la foto va nel
-Drive (Barista Flow → File). Il computer apre il documento e scarica la foto solo allora; «Libera spazio» la toglie dal
+Drive (Hestia → File). Il computer apre il documento e scarica la foto solo allora; «Libera spazio» la toglie dal
 computer e riaprendo torna; «Tieni qui tutti i file» scarica quelli che mancano. Lo spazio di Google: nella scheda dei
 dispositivi, e oltre il 90% le foto nuove restano sul telefono (le mail con le fatture devono poter arrivare) e in Oggi
 c'è l'avviso; liberato lo spazio, la foto rimasta parte da sola."""

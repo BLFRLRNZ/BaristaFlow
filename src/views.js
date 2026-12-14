@@ -21,9 +21,9 @@ function renderChrome() {
   $('#tabs a[data-tab=banco]').hidden = !vendite();
   $('#tabs a[data-tab=haccp]').hidden = !hc; $('#tabs').classList.toggle('t5', hc);   // cinque sezioni: sul telefono il + si stacca dalla barra
   const cl = $('#cfgLink'); if (tab === 'impostazioni') cl.setAttribute('aria-current', 'page'); else cl.removeAttribute('aria-current');
-  // in alto il nome del bar e, sotto, la partita IVA (o l'indirizzo); finché il bar non ha un nome, Barista Flow
-  const c = cfg(), nome = String(c.nome || '').trim(), sotto = !nome ? 'Banco e laboratorio' : c.piva ? `P.IVA ${c.piva}` : String(c.indirizzo || '').trim() || 'Barista Flow';
-  for (const [n, s] of [['#bizName', '#bizSub'], ['#bizName2', '#bizSub2']]) { $(n).textContent = nome || 'Barista Flow'; $(s).textContent = sotto; }
+  // in alto il nome del bar e, sotto, la partita IVA (o l'indirizzo); finché il bar non ha un nome, Hestia
+  const c = cfg(), nome = String(c.nome || '').trim(), sotto = !nome ? 'Banco e laboratorio' : c.piva ? `P.IVA ${c.piva}` : String(c.indirizzo || '').trim() || 'Hestia';
+  for (const [n, s] of [['#bizName', '#bizSub'], ['#bizName2', '#bizSub2']]) { $(n).textContent = nome || 'Hestia'; $(s).textContent = sotto; }
   $('#assBtn').hidden = !assOn();
   $('#tbTitle').textContent = r === 'impostazioni' && setSez() ? SEZ_SET[setSez()][0] : TITOLI[r];
   const sy = $('#sync'); let t = '', w = false;
@@ -50,7 +50,7 @@ function renderMain() {
   const fid = ae && main.contains(ae) && ae.id ? ae.id : null;
   const sel = fid && typeof ae.selectionStart === 'number' ? [ae.selectionStart, ae.selectionEnd] : null;
   const html = (S.mode === 'loading' || (S.got.size < COLS.length && !S.slow))
-    ? `<div class="skel" role="status" aria-label="Carico i dati"><div class="sk" style="height:22px;width:40%"></div><div class="sk" style="height:42px;width:65%"></div><div class="tiles"><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div></div>${ARCHIVIO.aspetta && S.mode === 'loading' ? '<p class="hint" id="archivio-aspetta">Aspetto che si chiuda Barista Flow aperto in un’altra scheda o finestra. Se resta così, chiudi l’app e riaprila.</p>' : ''}`
+    ? `<div class="skel" role="status" aria-label="Carico i dati"><div class="sk" style="height:22px;width:40%"></div><div class="sk" style="height:42px;width:65%"></div><div class="tiles"><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div></div>${ARCHIVIO.aspetta && S.mode === 'loading' ? '<p class="hint" id="archivio-aspetta">Aspetto che si chiuda Hestia aperto in un’altra scheda o finestra. Se resta così, chiudi l’app e riaprila.</p>' : ''}`
     : VIEWS[route()]();
   if (main._h === html) return;
   main.innerHTML = html; main._h = html;
@@ -218,13 +218,13 @@ function rincariRecenti() {
 }
 function vBenvenuto() {
   return `<section id="v-oggi"><div class="welcome"><span class="logo" aria-hidden="true">${LOGO}</span>
-    <h1>Benvenuto in Barista Flow</h1>
+    <h1>Benvenuto in Hestia</h1>
     <p>Schede tecniche, lotti con scadenze e fatture, giacenze e prezzi d'acquisto del tuo bar, sempre a portata di mano.</p></div>
     ${modeNote()}
     <div class="wl-opts">
       <button type="button" class="qa main" data-act="load-sample"><span class="ti">${IC.chef}</span><span><b>Esplora con i dati di esempio</b><br><span>Un bar già avviato: quattro settimane di produzioni, acquisti e vendite, diciotto mesi di prezzi. Prova tutto liberamente.</span></span></button>
-      <button type="button" class="qa" data-act="register"><span class="ti">${IC.shop}</span><span><b>Registra il tuo bar</b><br><span>Parti subito con i tuoi dati: fornitori, merce in magazzino, schede tecniche.${claudeOk() ? ' Serve il codice di attivazione che ti dà chi ti installa Barista Flow.' : ''}</span></span></button>
-      ${postaOk() ? `<button type="button" class="qa" data-act="collega-incolla"><span class="ti">${IC.mail}</span><span><b>Collega a un bar già avviato</b><br><span>Barista Flow c’è già su un altro dispositivo del bar: inquadra il suo QR o incolla il suo link.</span></span></button>` : ''}
+      <button type="button" class="qa" data-act="register"><span class="ti">${IC.shop}</span><span><b>Registra il tuo bar</b><br><span>Parti subito con i tuoi dati: fornitori, merce in magazzino, schede tecniche.${claudeOk() ? ' Serve il codice di attivazione che ti dà chi ti installa Hestia.' : ''}</span></span></button>
+      ${postaOk() ? `<button type="button" class="qa" data-act="collega-incolla"><span class="ti">${IC.mail}</span><span><b>Collega a un bar già avviato</b><br><span>Hestia c’è già su un altro dispositivo del bar: inquadra il suo QR o incolla il suo link.</span></span></button>` : ''}
     </div>
     <p class="hint wl-hint">Quando registri il bar, i dati di esempio e le prove che hai fatto vengono cancellati.</p></section>`;
 }
@@ -463,7 +463,7 @@ function vPrezzi() {
 /* Aspetto: i colori della linea Cosmos, con l'anteprima di ognuno; valgono per questo dispositivo. Caffè di serie;
    «light» è la scelta Chiaro di prima, «dark» lo Scuro di prima (oggi Caffè) */
 const TEMI = [
-  ['caffe', 'Caffè', 'Di serie', 'Fondo espresso e accento crema: i colori di Barista Flow.', {bg: '#110e0c', surf: '#221d19', acc: '#e3a65b', ink: '#f5efe9'}],
+  ['caffe', 'Caffè', 'Di serie', 'Fondo espresso e accento crema: i colori di Hestia.', {bg: '#110e0c', surf: '#221d19', acc: '#e3a65b', ink: '#f5efe9'}],
   ['grafite', 'Grafite', 'Come Atlas', 'Grafite e ambra, come Atlas e la console Cosmos.', {bg: '#0e1114', surf: '#1c2126', acc: '#ffb21e', ink: '#f1f3f5'}],
   ['chiaro', 'Chiaro', 'Per tanta luce', 'Sempre chiaro: si legge meglio al banco quando c’è tanta luce.', {bg: '#f2f3f5', surf: '#ffffff', acc: '#ffb21e', ink: '#12161b'}],
   ['auto', 'Automatico', 'Come il telefono', 'Caffè o Chiaro, come il telefono o il computer.', null]];
@@ -532,7 +532,7 @@ function lotCard(c, dis) {
 }
 /* ---------- archivio del dispositivo (fuori da claude.ai) ---------- */
 const archivioErrore = () => `<p class="note warn" id="archivio-errore">${IC.alert}<span>L’archivio di questo dispositivo non si è aperto, perciò ora l’app è vuota e non salva. I dati non sono persi: chiudi l’app e riaprila; se non basta, riavvia il telefono o il computer. <button type="button" class="btn sm" data-act="ricarica">Riprova</button></span></p>`;
-const archivioBloccato = () => `<p class="note warn" id="archivio-bloccato">${IC.alert}<span>Questo browser non lascia salvare dati a Barista Flow (succede con «Blocca tutti i cookie» o in certe finestre private): puoi provare l’app, ma quello che inserisci si perde quando la chiudi. Consenti ai siti di salvare dati e riaprila.</span></p>`;
+const archivioBloccato = () => `<p class="note warn" id="archivio-bloccato">${IC.alert}<span>Questo browser non lascia salvare dati a Hestia (succede con «Blocca tutti i cookie» o in certe finestre private): puoi provare l’app, ma quello che inserisci si perde quando la chiudi. Consenti ai siti di salvare dati e riaprila.</span></p>`;
 const archivioPieno = () => `<p class="note warn" id="archivio-pieno">${IC.alert}<span>${ARCHIVIO.tipo === 'idb' ? 'Lo spazio su questo dispositivo è finito: le ultime modifiche non sono state salvate. Libera spazio (foto, video, app che non usi) e rifalle.' : 'L’archivio del browser è pieno (tiene al massimo 5 MB): le ultime modifiche non sono state salvate. Esporta un backup ed elimina dati vecchi.'}</span></p>`;
 function safariNota() {
   const r = rischioSafari();
@@ -603,28 +603,28 @@ function vImpostazioni() {
     ${aiutoBox()}</section>`;
 }
 /* Aiuto, in fondo alle Impostazioni: il contatto dell'assistenza scritto nella console (BF Admin), con il numero da
-   chiamare e la mail se ci sono, e la mail di Barista Flow; la mail parte già con il nome del bar e la versione dell'app */
+   chiamare e la mail se ci sono, e la mail di Hestia; la mail parte già con il nome del bar e la versione dell'app */
 const BF_MAIL = 'barista.flow.io@gmail.com';
 function aiutoBox() {
   const ct = String(servCache()?.contatto || '').trim(), tel = (ct.match(/\+?\d[\d .\/-]{5,}\d/) || [''])[0], mail = (ct.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/) || [''])[0];
   const c = cfg(), ver = appVersione();
-  const scrivi = a => `mailto:${a}?subject=${encodeURIComponent(`Barista Flow: aiuto${c.nome ? ' per ' + c.nome : ''}`)}&body=${encodeURIComponent(`\n\n—\n${c.nome ? 'Bar: ' + c.nome + '\n' : ''}${ver ? 'Versione dell’app: ' + ver : ''}`)}`;
+  const scrivi = a => `mailto:${a}?subject=${encodeURIComponent(`Hestia: aiuto${c.nome ? ' per ' + c.nome : ''}`)}&body=${encodeURIComponent(`\n\n—\n${c.nome ? 'Bar: ' + c.nome + '\n' : ''}${ver ? 'Versione dell’app: ' + ver : ''}`)}`;
   const riga = (href, ic, t, s) => href ? `<a class="row" href="${esc(href)}">${av(ic, 'tint')}<span class="m"><b>${t}</b><span>${esc(s)}</span></span></a>` : `<div class="row">${av(ic, 'tint')}<span class="m"><b>${t}</b><span>${esc(s)}</span></span></div>`;
   const righe = [
     assOn() ? `<button type="button" class="row" data-act="assistente">${av(IC.chat, 'tint')}<span class="m"><b>Chiedi all’assistente</b><span>Come si usa l’app, i dati del bar; registra e modifica per te, con la tua conferma</span></span></button>`
-      : aiutoOn() ? `<button type="button" class="row" data-act="assistente">${av(IC.chat, 'tint')}<span class="m"><b>Chiedi come si usa l’app</b><span>La chat Aiuto risponde su Barista Flow, passo per passo</span></span></button>` : '',
+      : aiutoOn() ? `<button type="button" class="row" data-act="assistente">${av(IC.chat, 'tint')}<span class="m"><b>Chiedi come si usa l’app</b><span>La chat Aiuto risponde su Hestia, passo per passo</span></span></button>` : '',
     ct ? riga(tel ? `tel:${tel.replace(/[^\d+]/g, '')}` : '', IC.phone, tel ? 'Chiama l’assistenza' : 'Assistenza', (mail && ct.split(/\s*[·|;,]\s*/).filter(x => x && x !== mail).join(' · ')) || ct) : '',
     mail && mail.toLowerCase() !== BF_MAIL ? riga(scrivi(mail), IC.mail, 'Scrivi all’assistenza', mail) : '',
-    riga(scrivi(BF_MAIL), IC.mail, 'Scrivi a Barista Flow', BF_MAIL),
+    riga(scrivi(BF_MAIL), IC.mail, 'Scrivi a Hestia', BF_MAIL),
   ].join('');
   return `<div class="setgrp setaiuto"><h2>Aiuto</h2><div class="list">${righe}</div>
-    <p class="about"><span class="logo">${LOGO}</span><span><b>Barista Flow</b>${ver ? ` · versione ${esc(ver)}` : ''}<br>Schede tecniche, lotti, scadenze, giacenze e prezzi.</span></p></div>`;
+    <p class="about"><span class="logo">${LOGO}</span><span><b>Hestia</b>${ver ? ` · versione ${esc(ver)}` : ''}<br>Schede tecniche, lotti, scadenze, giacenze e prezzi.</span></p></div>`;
 }
 // Il tuo bar: nome, indirizzo e partita IVA, vendite, avvisi e calcoli; si salvano insieme
 function impBar() {
   const c = cfg(), n = countSample(), reg = registered(), dis = S.ro ? 'disabled' : '';
   const bar = n && !reg
-    ? `<div class="setgrp"><h2>Il bar</h2><div class="card regbox"><p>Non hai ancora registrato il bar. Con la registrazione nome, indirizzo e partita IVA compaiono nell'app e sulle schede che stampi, e i dati di esempio vengono cancellati.${claudeOk() && !attivato() ? ' Per registrarlo serve il codice di attivazione che ti dà chi ti ha installato Barista Flow.' : ''}</p><button type="button" class="btn pri w" data-act="register">Registra il tuo bar</button></div></div>`
+    ? `<div class="setgrp"><h2>Il bar</h2><div class="card regbox"><p>Non hai ancora registrato il bar. Con la registrazione nome, indirizzo e partita IVA compaiono nell'app e sulle schede che stampi, e i dati di esempio vengono cancellati.${claudeOk() && !attivato() ? ' Per registrarlo serve il codice di attivazione che ti dà chi ti ha installato Hestia.' : ''}</p><button type="button" class="btn pri w" data-act="register">Registra il tuo bar</button></div></div>`
     : `<div class="setgrp"><h2>Il bar</h2><div class="card">
       <label class="fld"><span>Nome del bar</span><input type="text" id="cfg-nome" name="nome" value="${esc(c.nome)}" placeholder="Es. Bar Centrale" ${dis}></label>
       <label class="fld"><span>Ragione sociale</span><input type="text" id="cfg-rag" name="ragione" value="${esc(c.ragione)}" placeholder="Es. Centrale s.r.l." ${dis}></label>
@@ -633,7 +633,7 @@ function impBar() {
         <label class="fld"><span>Referente</span><input type="text" id="cfg-ref" name="referente" value="${esc(c.referente)}" placeholder="Nome e cognome" ${dis}></label></div>
       <div class="g2"><label class="fld"><span>Telefono</span><input type="tel" id="cfg-tel" name="telefono" value="${esc(c.telefono)}" ${dis}></label>
         <label class="fld"><span>Email</span><input type="email" id="cfg-email" name="email" value="${esc(c.email)}" autocapitalize="off" ${dis}></label></div>
-      <p class="hint" style="margin:-4px 0 0">Nome, indirizzo e partita IVA compaiono in alto nell'app e sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.${attivato() ? ' Tutti questi dati arrivano anche a chi ti ha installato Barista Flow, per la sua anagrafica dei clienti.' : ''}</p></div></div>`;
+      <p class="hint" style="margin:-4px 0 0">Nome, indirizzo e partita IVA compaiono in alto nell'app e sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.${attivato() ? ' Tutti questi dati arrivano anche a chi ti ha installato Hestia, per la sua anagrafica dei clienti.' : ''}</p></div></div>`;
   return `<form id="cfgForm">${bar}
     <div class="setgrp"><h2>Vendite</h2><div class="card">
       <div class="opts" role="radiogroup" aria-label="Scarico delle vendite">
@@ -656,7 +656,7 @@ function impLotti() {
 // Servizio e collegamenti: l'attivazione (il ponte di chi gestisce il servizio) e lo script di Google del bar, con quello che fa
 function impServizio() {
   const fa = postaOn() ? `${postaCard()}${notifCard()}${sincroCard()}` : '';
-  return `<p class="muted setlead">Due collegamenti soltanto: l’attivazione, con l’indirizzo e il codice che ti dà chi ti ha installato Barista Flow, e lo script di Google del bar, che porta le fatture dalla posta, manda le notifiche e tiene insieme i dispositivi.</p>
+  return `<p class="muted setlead">Due collegamenti soltanto: l’attivazione, con l’indirizzo e il codice che ti dà chi ti ha installato Hestia, e lo script di Google del bar, che porta le fatture dalla posta, manda le notifiche e tiene insieme i dispositivi.</p>
     ${claudeCard()}${scriptCard()}${fa ? `<h2 class="setsub">Cosa fa lo script</h2>${fa}` : ''}`;
 }
 function impDati() {

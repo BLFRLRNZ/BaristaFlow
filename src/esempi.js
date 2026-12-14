@@ -252,7 +252,7 @@ function buildSample(T = today()) {
         }
       }
       /* il giorno prima di cominciare: inventario della merce già in casa */
-      const inv = newDoc('', INV, 'inventario', {note: 'Merce già in magazzino il primo giorno con Barista Flow.'});
+      const inv = newDoc('', INV, 'inventario', {note: 'Merce già in magazzino il primo giorno con Hestia.'});
       for (const a of Object.values(A)) {
         let q = ES_FISSO[a.k];
         if (q == null) {
@@ -467,7 +467,7 @@ function formRegistra() {
   const st = {nome: c.nome, ragione: c.ragione, indirizzo: c.indirizzo, piva: c.piva, referente: c.referente, telefono: c.telefono, email: c.email, url: cl.url || '', codice: cl.codice || ''};
   openSheet({form: true, st, title: 'Registra il tuo bar',
     body: () => { const n = countSample(); return `${serve ? `<h3>Attiva il servizio</h3>
-      <p class="muted">Per registrare il bar serve l’attivazione del servizio: indirizzo e codice te li dà chi ti ha installato Barista Flow.</p>
+      <p class="muted">Per registrare il bar serve l’attivazione del servizio: indirizzo e codice te li dà chi ti ha installato Hestia.</p>
       ${campiAttivazione(st)}<h3>Il tuo bar</h3>` : ''}<p class="muted">Il nome compare in alto nell'app. Nome, indirizzo e partita IVA vanno anche sulle schede tecniche e sui documenti dei lotti che scarichi o stampi.</p>
       <label class="fld"><span>Nome del bar</span><input type="text" data-k="nome" value="${esc(st.nome)}" placeholder="Es. Bar Centrale" autocomplete="organization"></label>
       <label class="fld"><span>Ragione sociale (facoltativa)</span><input type="text" data-k="ragione" value="${esc(st.ragione)}" placeholder="Es. Centrale s.r.l." autocomplete="off"></label>
@@ -476,7 +476,7 @@ function formRegistra() {
         <label class="fld"><span>Referente (facoltativo)</span><input type="text" data-k="referente" value="${esc(st.referente)}" placeholder="Nome e cognome" autocomplete="name"></label></div>
       <div class="g2"><label class="fld"><span>Telefono (facoltativo)</span><input type="tel" data-k="telefono" value="${esc(st.telefono)}" autocomplete="tel"></label>
         <label class="fld"><span>Email (facoltativa)</span><input type="email" data-k="email" value="${esc(st.email)}" autocomplete="email" autocapitalize="off"></label></div>
-      ${serve || attivato() ? `<p class="hint">Ragione sociale, partita IVA e contatti arrivano anche a chi ti ha installato Barista Flow, per la sua anagrafica dei clienti: così non li deve riscrivere.</p>` : ''}
+      ${serve || attivato() ? `<p class="hint">Ragione sociale, partita IVA e contatti arrivano anche a chi ti ha installato Hestia, per la sua anagrafica dei clienti: così non li deve riscrivere.</p>` : ''}
       ${n ? `<p class="note warn">${IC.alert}<span>Registrando il bar cancello i dati di esempio e tutto quello che hai inserito durante la prova (${n} elementi): si parte da zero con i tuoi dati.</span></p>` : ''}
       <p class="err" id="ferr" role="alert"></p>`; },
     foot: () => foot(serve ? 'Attiva e registra' : 'Registra e inizia'),
@@ -504,7 +504,7 @@ function formRegistra() {
 }
 function sheetProva() {
   const o = {title: 'Dati di esempio', small: true,
-    body: () => `<p>Stai provando Barista Flow con un bar di esempio: fornitori, schede tecniche, quattro settimane di acquisti, produzioni e vendite, e diciotto mesi di prezzi d'acquisto.</p><p>Puoi produrre, scaricare, registrare acquisti e modificare tutto liberamente. ${registered() ? 'Quando vuoi, cancelli gli esempi e resti con i tuoi dati.' : 'Quando registri il tuo bar, gli esempi e quello che hai inserito durante la prova vengono cancellati.'}</p>`,
+    body: () => `<p>Stai provando Hestia con un bar di esempio: fornitori, schede tecniche, quattro settimane di acquisti, produzioni e vendite, e diciotto mesi di prezzi d'acquisto.</p><p>Puoi produrre, scaricare, registrare acquisti e modificare tutto liberamente. ${registered() ? 'Quando vuoi, cancelli gli esempi e resti con i tuoi dati.' : 'Quando registri il tuo bar, gli esempi e quello che hai inserito durante la prova vengono cancellati.'}</p>`,
     foot: () => S.ro ? '' : `<button type="button" class="btn" data-act="reset-sample">Riporta a oggi</button><button type="button" class="btn ${registered() ? 'dan' : 'pri'}" data-act="register">${registered() ? 'Cancella gli esempi' : 'Registra il tuo bar'}</button>`};
   openSheet(o);
 }

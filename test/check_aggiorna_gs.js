@@ -14,7 +14,7 @@ const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FAIL ') + msg); if (!o
 const V = +SRC.match(/^var VERSIONE = (\d+);/m)[1];
 const RAW = 'https://raw.githubusercontent.com/BLFRLRNZ/BaristaFlow/main/apps-script/fatture-dalla-posta.gs';
 const PAGES = 'https://blfrlrnz.github.io/BaristaFlow/apps-script/fatture-dalla-posta.gs';
-check(SRC.includes(`'${RAW}'`) && SRC.includes(`'${PAGES}'`) && /^var BASE = 1;$/m.test(SRC), `lo script si aggiorna da GitHub (repository e sito di Barista Flow), BASE 1, versione ${V}`);
+check(SRC.includes(`'${RAW}'`) && SRC.includes(`'${PAGES}'`) && /^var BASE = 1;$/m.test(SRC), `lo script si aggiorna da GitHub (repository e sito di Hestia), BASE 1, versione ${V}`);
 
 // le versioni «pubblicate» da provare: la prossima con un'operazione nuova e il controllo segnato
 const pubblicata = (v, extra = {}) => {
@@ -49,8 +49,8 @@ const n0 = s.serviti || 0;
 r = post({op: 'aggiorna'});
 check(r.ok && r.nuova === V + 1 && r.prima === V && r.installata === V && r.versione === V, `aggiorna: dalla ${V} alla ${V + 1} (${JSON.stringify(r)})`);
 const a = agg(), f = nelDrive();
-check(a && a.v === V + 1 && f.length === 1 && f[0].id === a.file && /versione \d+ \(non cancellare\)/.test(f[0].nome) && (drive.cartelle.get(f[0].padre) || {}).nome === 'Barista Flow' && /^[0-9a-f]{64}$/.test(a.sha),
-      `la versione nuova nel Drive, cartella «Barista Flow», con la sua impronta (${f.map(x => x.nome)})`);
+check(a && a.v === V + 1 && f.length === 1 && f[0].id === a.file && /versione \d+ \(non cancellare\)/.test(f[0].nome) && (drive.cartelle.get(f[0].padre) || {}).nome === 'Hestia' && /^[0-9a-f]{64}$/.test(a.sha),
+      `la versione nuova nel Drive, cartella «Hestia», con la sua impronta (${f.map(x => x.nome)})`);
 check(f[0].testo.includes(`var CHIAVE = ${JSON.stringify(KEY)};`) && !f[0].testo.includes("'__CHIAVE__'"), 'con la chiave del bar al posto del segnaposto');
 check((s.serviti || 0) - n0 === 1, 'scaricata una volta sola (dal repository; il sito serve se il repository non risponde)');
 r = post({op: 'ciao'});

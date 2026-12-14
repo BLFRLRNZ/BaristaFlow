@@ -188,7 +188,7 @@ async function sincroCopia() {
     await sincroCorpo();   // prima le ultime modifiche di qui
     const st = await sincReq({op: 'copia-ora'});
     await S.db.sinc.salva({copia: st.copia, copiaT: st.copiaT, cartella: st.cartella || sincCfg().cartella || '', dispositivi: st.dispositivi || sincCfg().dispositivi});
-    toast('Copia fatta: nel tuo Google Drive, cartella Barista Flow → Copie.');
+    toast('Copia fatta: nel tuo Google Drive, cartella Hestia → Copie.');
   } catch (e) { toast(sincErr(e), true); }
   finally { SINC.busy = false; SINC.ultimo = Date.now(); bump(); }
 }
@@ -265,7 +265,7 @@ function sincroCard(qui = false) {   // qui: dentro Impostazioni → Dispositivi
   return `${head}<p><b>Attiva su questo dispositivo.</b> ${esc(stato)}${esc(attesa)}</p>
     ${c.errore ? `<p class="note warn">${IC.alert}<span>${esc(c.errore)}</span></p>` : ''}
     ${disp ? `<ul class="sinc-disp">${disp}</ul>` : ''}
-    <p class="muted">${copia}${c.cartella ? ` <a class="lnk" href="${esc(c.cartella)}" target="_blank" rel="noopener">Apri la cartella Barista Flow</a>` : ''}</p>
+    <p class="muted">${copia}${c.cartella ? ` <a class="lnk" href="${esc(c.cartella)}" target="_blank" rel="noopener">Apri la cartella Hestia</a>` : ''}</p>
     <div class="acts"><button type="button" class="btn" data-act="sinc-ora" ${SINC.busy ? 'disabled' : ''}>Sincronizza adesso</button><button type="button" class="btn" data-act="sinc-copia" ${SINC.busy ? 'disabled' : ''}>Fai una copia adesso</button><button type="button" class="btn dan" data-act="sinc-stop">Smetti su questo dispositivo</button></div>
     ${qui ? '' : '<p class="hint" style="margin-top:10px">Per aggiungere un dispositivo: <a class="lnk" href="#impostazioni/dispositivi">Dispositivi del bar</a> → «Mostra il QR». L’altro dispositivo lo inquadra, si collega allo script e riceve i dati del bar.</p>'}${end}`;
 }

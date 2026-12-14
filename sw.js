@@ -1,4 +1,4 @@
-/* Barista Flow: lavoro senza rete, e apertura veloce anche con la rete lenta.
+/* Hestia: lavoro senza rete, e apertura veloce anche con la rete lenta.
    L'app (la pagina): se c'è una copia salvata, la rete ha 2,5 secondi per darla tutta; se non ce la fa (rete lenta, Wi-Fi
    che non porta a Internet, segnale debole nel locale) si apre la copia salvata e la nuova finisce di scaricarsi intanto,
    per la prossima apertura: l'app dice «C'è una versione nuova» (checkVersion) e «Aggiorna» la apre subito. Prima la pagina
@@ -52,12 +52,12 @@ self.addEventListener('fetch', e => {
   })());
 });
 
-/* notifiche di Barista Flow, mandate dallo script di Google anche quando l'app è chiusa */
+/* notifiche di Hestia, mandate dallo script di Google anche quando l'app è chiusa */
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = {body: e.data ? e.data.text() : ''}; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Barista Flow', {
-    body: d.body || 'Apri Barista Flow per vedere cosa c’è da fare oggi.',
+  e.waitUntil(self.registration.showNotification(d.title || 'Hestia', {
+    body: d.body || 'Apri Hestia per vedere cosa c’è da fare oggi.',
     tag: d.tag || 'barista-flow', icon: 'icone/icon-192.png', badge: 'icone/icon-192.png',
     data: {url: d.url || './#oggi'}
   }));

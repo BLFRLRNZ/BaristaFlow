@@ -281,7 +281,7 @@ with sync_playwright() as p:
     ctx, pg = newpage(br)
     pg.goto(URL); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(1500)
     n0 = len(STATE["calls"]); importa(pg, ["IT55555555555_00001.xml"])
-    check("Claude non controlla ancora le fatture: il servizio di Barista Flow va aggiornato" in T(pg.locator(".sheet-wrap").first.inner_text()), "ponte di prima: l'elenco dice che il servizio va aggiornato")
+    check("Claude non controlla ancora le fatture: il servizio di Hestia va aggiornato" in T(pg.locator(".sheet-wrap").first.inner_text()), "ponte di prima: l'elenco dice che il servizio va aggiornato")
     apri(pg, "A-1"); pg.wait_for_timeout(700)
     check(len(STATE["calls"]) == n0 and top(pg).locator(".fe-ai").count() == 0 and val(top(pg), "righe.1.a") != "__ai" and top(pg).locator(".chip", has_text="Claude").count() == 0,
           "ponte di prima: niente Claude, restano le proposte dell'app da controllare a mano")

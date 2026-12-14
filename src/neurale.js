@@ -22,7 +22,7 @@ const NV_VOCI = [
   {id: 'giorgio', nome: 'Giorgio', chi: 'uomo', mb: 63, nota: 'sperimentale', onnx: NV_KI + 'Giorgio/giorgio-epoch=5028-step=1098436.onnx', cfg: NV_KI + 'Giorgio/giorgio-epoch=5028-step=1098436.json'},
   {id: 'riccardo', nome: 'Riccardo', chi: 'uomo', mb: 28, nota: 'più leggera, meno naturale', onnx: NV_RH + 'riccardo/x_low/it_IT-riccardo-x_low.onnx'},
 ];
-const NV_CREDITI = 'Voci di Piper (rhasspy/piper-voices): Serena (dati serena-synthetic-it di committa, CC BY 4.0), Paola (voce di Paola Persico, CC0), Riccardo (dati M-AILABS). Aurora, Leonardo e Giorgio: kirys79/piper_italiano (CC BY 4.0), da Multilingual LibriSpeech. Il testo diventa fonemi con espeak-ng (GPL-3.0), compilato per Barista Flow: sorgenti e istruzioni nel repository, in vendor/espeak; il modello gira con onnxruntime-web.';
+const NV_CREDITI = 'Voci di Piper (rhasspy/piper-voices): Serena (dati serena-synthetic-it di committa, CC BY 4.0), Paola (voce di Paola Persico, CC0), Riccardo (dati M-AILABS). Aurora, Leonardo e Giorgio: kirys79/piper_italiano (CC BY 4.0), da Multilingual LibriSpeech. Il testo diventa fonemi con espeak-ng (GPL-3.0), compilato per Hestia: sorgenti e istruzioni nel repository, in vendor/espeak; il modello gira con onnxruntime-web.';
 const NV = {cache: 'barista-flow-voci', pronte: new Set(), controllate: false, ort: null, espeak: {}, voce: null, carica: null, ac: null, gen: 0, suona: null, timer: 0, scarichi: new Map()};
 const nvTest = () => window.__bfVoce || null;
 const nvUrl = u => { const t = nvTest(); return t && !u.startsWith(location.origin + '/') ? t.base + u.replace(/^https?:\/\/[^/]+\//, '').replace(/[^\w.=-]+/g, '_') : u; };

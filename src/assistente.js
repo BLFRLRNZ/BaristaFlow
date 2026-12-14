@@ -341,12 +341,12 @@ function assErr(e, aiuto) {
   const c = e?.code, j = e?.j || {};
   if (c === 'tetto') return aiuto ? `Le domande alla chat Aiuto di questo mese sono finite${j.tetto ? ` (${j.tetto})` : ''}: ripartono il primo del mese. Per l’assistenza: Impostazioni → Aiuto.`
     : `Le richieste all’assistente di questo mese sono finite${j.tetto ? ` (${j.tetto})` : ''}: ripartono il primo del mese. Intanto trovi tutto con la lente; per l’assistenza: Impostazioni → Aiuto.`;
-  if (c === 'piano') return 'L’assistente non è nel piano di questo bar: c’è la chat Aiuto, in Impostazioni → Aiuto. Per averlo, chiedi a chi ti ha installato Barista Flow.';
+  if (c === 'piano') return 'L’assistente non è nel piano di questo bar: c’è la chat Aiuto, in Impostazioni → Aiuto. Per averlo, chiedi a chi ti ha installato Hestia.';
   if (c === 'limitato' || c === 'sospeso') return `${aiuto ? 'La chat Aiuto è ferma' : 'L’assistente è fermo'} per questo bar: trovi i dettagli in Oggi.`;
-  if (c === 'foto') return 'Il servizio va aggiornato per usare l’assistente: avvisa chi ti ha installato Barista Flow.';
+  if (c === 'foto') return 'Il servizio va aggiornato per usare l’assistente: avvisa chi ti ha installato Hestia.';
   if (c === 'richiesta') return 'La conversazione è diventata troppo lunga: tocca «Nuova conversazione» e chiedi di nuovo.';
   if (c === 'rifiuto') return 'A questa domanda l’assistente non risponde: prova a chiederla in un altro modo.';
-  if (c === 'chiave_api' || c === 'crediti') return 'L’assistente non è disponibile in questo momento: avvisa chi ti ha installato Barista Flow.';
+  if (c === 'chiave_api' || c === 'crediti') return 'L’assistente non è disponibile in questo momento: avvisa chi ti ha installato Hestia.';
   if (c === 'occupato') return 'Claude è molto occupato: riprova tra un minuto.';
   if (c === 'codice') return claudeErr(e);
   if (e?.name === 'AbortError') return 'La risposta ci ha messo troppo: riprova.';
@@ -387,7 +387,7 @@ function assCorpo() {
     <div class="ass-sugg">${(postaCoda().length ? ['Importa le fatture arrivate dalla posta', ...AS_SUGG.slice(0, 4)] : AS_SUGG).map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare. Ogni modifica la confermi tu, e si può annullare. Per parlare con una persona: Impostazioni → Aiuto.</p>
     <p class="hint"><button type="button" class="lnk ass-vc" data-act="voce-apri">${IC.voce}<span>La voce che ti risponde: ${esc(voceRiassunto())}</span></button></p>${pochi}</div>`
-    : `<div class="ass-intro"><p>Chiedimi come si usa Barista Flow: dove si trova una funzione, come si fa una cosa, passo per passo.</p>
+    : `<div class="ass-intro"><p>Chiedimi come si usa Hestia: dove si trova una funzione, come si fa una cosa, passo per passo.</p>
     <div class="ass-sugg">${AIUTO_SUGG.map(s => `<button type="button" class="dchip" data-act="ass-sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <p class="hint">Risponde Claude, un’intelligenza artificiale: può sbagliare, e non vede i dati del bar. Per parlare con una persona: Impostazioni → Aiuto.</p>${pochi}</div>`;
   return `<div class="ass-top">${ass ? `<button type="button" class="lnk ass-vc" data-act="voce-apri">${IC.voce}<span>${esc(voceRiassunto())}</span></button>` : ''}<button type="button" class="lnk" data-act="ass-nuova" ${AS.busy ? 'disabled' : ''}>Nuova conversazione</button></div>

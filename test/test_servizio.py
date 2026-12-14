@@ -149,7 +149,7 @@ with sync_playwright() as p:
 
     # 2. gli avvisi di chi gestisce il servizio
     STATE["avvisi"] = [{"id": "A-1", "testo": "Lunedì 1° dicembre la lettura con Claude sarà ferma dalle 14 alle 15 per manutenzione.", "importante": False},
-                       {"id": "A-2", "testo": "È uscita una nuova versione di Barista Flow: chiudi e riapri l’app.", "importante": True}]
+                       {"id": "A-2", "testo": "È uscita una nuova versione di Hestia: chiudi e riapri l’app.", "importante": True}]
     ricarica(pg)
     av = pg.locator("#v-oggi .note.avviso")
     check(av.count() == 2 and "manutenzione" in T(av.nth(0).inner_text()) and pg.locator("#v-oggi .note.avviso.bad").count() == 1 and "nuova versione" in T(pg.locator("#v-oggi .note.avviso.bad").inner_text()),
@@ -187,7 +187,7 @@ with sync_playwright() as p:
         STATE["servizio"] = s; ricarica(pg)
         check(nota(pg).startswith(atteso), f"{cosa}: «{nota(pg)[:90]}»")
     STATE["contatto"] = ""; STATE["servizio"] = SCADENZA; ricarica(pg)
-    check(nota(pg).endswith("Senti chi ti ha installato Barista Flow."), "senza un contatto nelle impostazioni del ponte: «senti chi ti ha installato»")
+    check(nota(pg).endswith("Senti chi ti ha installato Hestia."), "senza un contatto nelle impostazioni del ponte: «senti chi ti ha installato»")
     STATE["contatto"] = CONTATTO
 
     # 4. in ritardo: le date dei passi successivi; tutto funziona ancora
@@ -218,7 +218,7 @@ with sync_playwright() as p:
     sh = acquisto(pg)
     check(sh.locator("input[data-file=etichetta]").count() == 0 and sh.locator("[data-act=save]").count() == 1, "negli acquisti niente «Leggi l’etichetta», ma si registrano")
     close_all(pg); pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#posta")
-    check("Ferma finché il servizio di Barista Flow non torna attivo" in T(pg.locator("#posta").inner_text()) and pg.locator("#posta [data-act=posta-sync]").is_disabled()
+    check("Ferma finché il servizio di Hestia non torna attivo" in T(pg.locator("#posta").inner_text()) and pg.locator("#posta [data-act=posta-sync]").is_disabled()
           and not pg.locator("#posta [data-act=fe-import]").count(), "Fatture dalla posta: ferma, «Controlla adesso» spento, la fattura in coda aspetta")
     check("Abbonamento scaduto" in T(pg.locator("#attivazione").inner_text()), "Attivazione del servizio: lo stato dell’abbonamento")
     via_toast(pg); pg.locator("#attivazione [data-act=claude-prova]").click(); pg.wait_for_timeout(700)
@@ -249,25 +249,25 @@ with sync_playwright() as p:
     prima = len(store(pg)["fornitori"])
     t.locator("[data-act=save]").click(); pg.wait_for_timeout(500)
     check(stato(pg) == "sospeso" and len(STATE["calls"]) > n and ro(pg), "tornando in primo piano dopo un’ora l’app richiede: ora è sospeso")
-    check(len(store(pg)["fornitori"]) == prima and toast(pg).startswith("Barista Flow è in sola lettura") and pg.locator(".sheet-wrap").count() == 1, f"il fornitore scritto prima non si salva più ({toast(pg)})")
+    check(len(store(pg)["fornitori"]) == prima and toast(pg).startswith("Hestia è in sola lettura") and pg.locator(".sheet-wrap").count() == 1, f"il fornitore scritto prima non si salva più ({toast(pg)})")
     close_all(pg); pg.clock.set_fixed_time("2026-11-24T10:00:00+01:00")
 
     # 9. sospeso: sola lettura, dati visibili ed esportabili, avvisi delle scadenze che continuano
     STATE["servizio"] = SOSPESO; ricarica(pg)
     check(ro(pg), "sospeso: l’app è in sola lettura")
-    check(nota(pg) == "Barista Flow è in sola lettura L’abbonamento è scaduto. Puoi vedere ed esportare i tuoi dati, ma non registrarne di nuovi. Per rinnovare: Mario Rossi, 333 1234567. Controlla di nuovo", f"in Oggi spiegato in rosso ({nota(pg)})")
+    check(nota(pg) == "Hestia è in sola lettura L’abbonamento è scaduto. Puoi vedere ed esportare i tuoi dati, ma non registrarne di nuovi. Per rinnovare: Mario Rossi, 333 1234567. Controlla di nuovo", f"in Oggi spiegato in rosso ({nota(pg)})")
     check(pg.locator("#v-oggi .tiles").count() == 1 and T(pg.locator("#sync").inner_text()) == "Sola lettura" and "warn" in pg.get_attribute("#sync", "class"), "i dati si vedono; in alto, su ogni pagina, «Sola lettura»")
     pg.screenshot(path=str(DIR / "04-sospeso.png"), style=SENZA_TOAST)
     via_toast(pg); act(pg, "new-doc")
-    check(toast(pg) == "Barista Flow è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati." and not pg.locator(".sheet-wrap").count(), f"un pulsante per scrivere spiega perché non si può ({toast(pg)})")
+    check(toast(pg) == "Hestia è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati." and not pg.locator(".sheet-wrap").count(), f"un pulsante per scrivere spiega perché non si può ({toast(pg)})")
     prima = len(store(pg)["fornitori"])
     pg.goto(URL + "#impostazioni/dati"); pg.wait_for_selector("#v-impostazioni[data-sez=dati]")
     with pg.expect_download() as dl: pg.locator("[data-act=dl-backup]").first.click()
     d = dl.value; dati = json.loads(pathlib.Path(d.path()).read_text(encoding="utf-8"))
-    check(d.suggested_filename == "Backup Barista Flow 2026-11-24.json" and len(dati["dati"]["fornitori"]) == prima, "il backup si scarica con tutti i dati")
+    check(d.suggested_filename == "Backup Hestia 2026-11-24.json" and len(dati["dati"]["fornitori"]) == prima, "il backup si scarica con tutti i dati")
     pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#attivazione")
     cl = T(pg.locator("#attivazione").inner_text())
-    check("Barista Flow è in sola lettura" in cl and "Controllato oggi alle 10:00." in cl and pg.locator("#attivazione [data-act=serv-check]").count() == 1 and pg.locator("#attivazione [data-act=claude-setup]").count() == 1,
+    check("Hestia è in sola lettura" in cl and "Controllato oggi alle 10:00." in cl and pg.locator("#attivazione [data-act=serv-check]").count() == 1 and pg.locator("#attivazione [data-act=claude-setup]").count() == 1,
           "Attivazione del servizio: lo stato, «Controlla l’abbonamento» e «Cambia codice»")
     pg.locator("#attivazione").scroll_into_view_if_needed(); pg.screenshot(path=str(DIR / "05-sospeso-impostazioni.png"), style=SENZA_TOAST)
     pg.goto(URL + "#banco"); pg.wait_for_selector("#v-banco")
@@ -279,14 +279,14 @@ with sync_playwright() as p:
 
     # 10. il ponte non risponde: vale l'ultima risposta
     STATE["giu"] = True; ricarica(pg)
-    check(ro(pg) and nota(pg).startswith("Barista Flow è in sola lettura"), "senza risposta dal ponte resta l’ultima: sempre in sola lettura")
+    check(ro(pg) and nota(pg).startswith("Hestia è in sola lettura"), "senza risposta dal ponte resta l’ultima: sempre in sola lettura")
     check(ricontrolla(pg) == "Il servizio non risponde: riprova tra poco.", "«Controlla di nuovo» senza risposta: spiegato")
     STATE["giu"] = False
 
     # 11. scelte a mano di chi gestisce il servizio
     STATE["servizio"] = serv(stato="sospeso", manuale=True, prossimo=None)
     ricontrolla(pg)
-    check(nota(pg) == "Barista Flow è in sola lettura Il servizio è sospeso. Puoi vedere ed esportare i tuoi dati, ma non registrarne di nuovi. Per informazioni: Mario Rossi, 333 1234567. Controlla di nuovo", f"sospeso a mano ({nota(pg)})")
+    check(nota(pg) == "Hestia è in sola lettura Il servizio è sospeso. Puoi vedere ed esportare i tuoi dati, ma non registrarne di nuovi. Per informazioni: Mario Rossi, 333 1234567. Controlla di nuovo", f"sospeso a mano ({nota(pg)})")
     STATE["servizio"] = serv(stato="limitato", manuale=True, prossimo=None)
     check(ricontrolla(pg) == "Servizio limitato." and not ro(pg), "da sospeso a limitato: la sola lettura si toglie")
     check(nota(pg) == "Servizio limitato La lettura con Claude e le fatture dalla posta sono ferme. Per informazioni: Mario Rossi, 333 1234567. Controlla di nuovo", f"limitato a mano ({nota(pg)})")
@@ -296,7 +296,7 @@ with sync_playwright() as p:
     # 12. chi gestisce cambia il codice del bar sospeso: la sospensione resta finché il bar non mette il codice nuovo
     STATE["servizio"] = SOSPESO; ricarica(pg); check(ro(pg), "di nuovo sospeso")
     STATE["codici"] = {CODICE2}
-    check(ricontrolla(pg) == "Il codice del bar non è riconosciuto: controllalo in Impostazioni → Servizio e collegamenti." and ro(pg) and nota(pg).startswith("Barista Flow è in sola lettura"),
+    check(ricontrolla(pg) == "Il codice del bar non è riconosciuto: controllalo in Impostazioni → Servizio e collegamenti." and ro(pg) and nota(pg).startswith("Hestia è in sola lettura"),
           "codice vecchio non più valido: la sospensione non si toglie")
     STATE["servizio"] = REGOLA
     pg.goto(URL + "#impostazioni/servizio"); pg.wait_for_selector("#attivazione"); via_toast(pg)

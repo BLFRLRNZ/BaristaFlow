@@ -74,7 +74,7 @@ with sync_playwright() as p:
     pg.locator(".wl-opts .qa", has_text="Registra").click(); pg.wait_for_selector(".sheet [data-k=nome]")
     campi = [pg.locator(f".sheet [data-k={k}]").count() for k in ("nome", "ragione", "indirizzo", "piva", "referente", "telefono", "email")]
     check(campi == [1] * 7, "registrando il bar: nome, ragione sociale, indirizzo, partita IVA, referente, telefono, email")
-    check("arrivano anche a chi ti ha installato Barista Flow" in T(pg.locator(".sheet").inner_text()), "il modulo dice che quei dati arrivano a chi gestisce il servizio")
+    check("arrivano anche a chi ti ha installato Hestia" in T(pg.locator(".sheet").inner_text()), "il modulo dice che quei dati arrivano a chi gestisce il servizio")
     pg.fill(".sheet [data-k=url]", PONTE); pg.fill(".sheet [data-k=codice]", CODICE)
     for k, v in {"nome": "Bar Centrale", "ragione": "Centrale s.r.l.", "indirizzo": "Via Roma 1, Cittanova", "piva": "01234567890", "referente": "Anna Rossi", "telefono": "0965 123456", "email": "non-una-email"}.items():
         pg.fill(f".sheet [data-k={k}]", v)
@@ -93,7 +93,7 @@ with sync_playwright() as p:
     pg.goto(URL + "#impostazioni/bar"); pg.wait_for_selector("#cfg-tel")
     check(pg.locator("#cfg-rag").input_value() == "Centrale s.r.l." and pg.locator("#cfg-ref").input_value() == "Anna Rossi" and pg.locator("#cfg-email").input_value() == "bar@centrale.it",
           "in Impostazioni → Il bar ci sono anche ragione sociale, referente, telefono ed email")
-    check("arrivano anche a chi ti ha installato Barista Flow" in T(pg.locator("#cfgForm").inner_text()), "e la sezione dice dove arrivano")
+    check("arrivano anche a chi ti ha installato Hestia" in T(pg.locator("#cfgForm").inner_text()), "e la sezione dice dove arrivano")
     pg.fill("#cfg-tel", "333 1234567"); salva(pg)
     check(arrivate(2) and STATE["anagrafiche"][1]["dati"]["telefono"] == "333 1234567", "cambiato il telefono: riparte, con quello nuovo")
     salva(pg)

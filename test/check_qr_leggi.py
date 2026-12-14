@@ -13,7 +13,7 @@ def check(c, m):
     if not c: fails.append(m)
 rng = random.Random(5); nrng = np.random.default_rng(5)
 URL = "https://blfrlrnz.github.io/BaristaFlow/#collega=AKfycbzX3k9Q_vT1mP2rS8uW4yZ6bD0fH5jL7nC9eG1iK3oM5qO7sU9wY1aE3gI5~Ab3dEf6hIj9kLm2nOp5qRs8t~s"
-testi = [URL, URL[:60], "Barista Flow", "Caffè città perché 1,20 €"] + ["".join(rng.choice(string.ascii_letters + string.digits + "-_~#/:.?=&%") for _ in range(n)) for n in [17, 78, 134, 200, 287, 420]]
+testi = [URL, URL[:60], "Hestia", "Caffè città perché 1,20 €"] + ["".join(rng.choice(string.ascii_letters + string.digits + "-_~#/:.?=&%") for _ in range(n)) for n in [17, 78, 134, 200, 287, 420]]
 casi = [[t, "M", -1] for t in testi] + [[URL, l, -1] for l in "LQH"] + [[URL[:90], "M", k] for k in range(8)]
 prog = "\n".join((SRC / f).read_text() for f in ["qr.js"]) + "\nconst esc = s => s;\nconst casi = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify(casi.map(([t, l, k]) => qrMatrice(t, l, k).map(r => r.map(c => c ? 1 : 0)))));"
 mat = json.loads(subprocess.run(["node", "-e", prog], input=json.dumps(casi), capture_output=True, text=True, check=True).stdout)

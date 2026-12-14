@@ -26,11 +26,11 @@ async function claudeReq(c, body) {
 function claudeErr(e) {
   const c = e?.code, j = e?.j || {};
   if (c === 'codice') return 'Il codice del bar non è riconosciuto: controllalo in Impostazioni → Servizio e collegamenti.';
-  if (c === 'sospeso') return 'La lettura con Claude è sospesa per questo bar: senti chi ti ha installato Barista Flow.';
+  if (c === 'sospeso') return 'La lettura con Claude è sospesa per questo bar: senti chi ti ha installato Hestia.';
   if (c === 'limitato') return 'La lettura con Claude è ferma per questo bar: trovi i dettagli in Oggi.';
   if (c === 'tetto') return `Le foto di questo mese sono finite${j.tetto ? ` (${j.tetto})` : ''}: ripartono il primo del mese. Lotto e scadenza si scrivono a mano.`;
   if (c === 'foto' || c === 'immagine') return 'Questa foto non si può leggere: rifalla, oppure scegli un’altra immagine.';
-  if (c === 'chiave_api' || c === 'crediti') return 'Il servizio di lettura non è disponibile in questo momento: avvisa chi ti ha installato Barista Flow.';
+  if (c === 'chiave_api' || c === 'crediti') return 'Il servizio di lettura non è disponibile in questo momento: avvisa chi ti ha installato Hestia.';
   if (c === 'occupato') return 'Claude è molto occupato: riprova tra un minuto.';
   if (c === 'rifiuto') return 'Claude non ha letto questa foto: prova con una foto solo dell’etichetta.';
   if (e?.name === 'AbortError') return 'La lettura ci ha messo troppo: riprova.';
@@ -229,11 +229,11 @@ function claudeConta(j) {   // quante foto restano: si vede in Impostazioni
 /* --- Impostazioni → Servizio e collegamenti → Attivazione del servizio --- */
 function claudeCard() {
   const head = '<div class="setgrp" id="attivazione"><h2>Attivazione del servizio</h2><div class="card">', end = '</div></div>';
-  const cosa = 'Il servizio di Barista Flow si attiva con l’indirizzo e il codice che ti dà chi ti ha installato l’app: porta la lettura delle etichette con Claude e gli avvisi di chi gestisce il servizio.';
+  const cosa = 'Il servizio di Hestia si attiva con l’indirizzo e il codice che ti dà chi ti ha installato l’app: porta la lettura delle etichette con Claude e gli avvisi di chi gestisce il servizio.';
   if (!claudeOk()) return `${head}<p class="muted">${cosa} Si attiva dall’app pubblicata sul tuo sito (GitHub Pages): da qui la pagina non può collegarsi.</p>${end}`;
   const c = claudeCfg();
   if (!c?.url) return `${head}<p>${cosa}</p>
-    ${daAttivare() ? `<p class="note bad">${IC.alert}<span>La prova è finita: senza attivazione Barista Flow resta in sola lettura.</span></p>` : countSample() ? '<p class="hint">Durante la prova con i dati di esempio non serve: si attiva quando registri il bar.</p>' : ''}
+    ${daAttivare() ? `<p class="note bad">${IC.alert}<span>La prova è finita: senza attivazione Hestia resta in sola lettura.</span></p>` : countSample() ? '<p class="hint">Durante la prova con i dati di esempio non serve: si attiva quando registri il bar.</p>' : ''}
     <button type="button" class="btn pri" data-act="claude-setup">${IC.check}Attiva il servizio</button>${end}`;
   if (S.ro && !S.roServizio) return `${head}<p>Attivo${c.bar ? ` per <b>${esc(c.bar)}</b>` : ''}.</p>${end}`;
   if (S.roServizio) return `${head}${servRiga()}<div class="acts"><button type="button" class="btn" data-act="serv-check" ${SERV.busy ? 'disabled' : ''}>${SERV.busy ? 'Controllo…' : 'Controlla l’abbonamento'}</button><button type="button" class="btn" data-act="claude-setup">Cambia codice</button></div>${end}`;   // sospeso: si ricontrolla, o si mette il codice nuovo
@@ -255,12 +255,12 @@ async function claudeAttiva(url0, codice0) {
 }
 const campiAttivazione = st => `<label class="fld"><span>Indirizzo del servizio</span><input type="url" data-k="url" value="${esc(st.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
       <label class="fld"><span>Codice del bar</span><input type="text" data-k="codice" value="${esc(st.codice)}" placeholder="Es. BF-7KQ3-M9XT" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-      <p class="hint" style="margin-top:-6px">Indirizzo e codice te li dà chi ti ha installato Barista Flow. Il codice vale solo per il tuo bar: non condividerlo.</p>`;
+      <p class="hint" style="margin-top:-6px">Indirizzo e codice te li dà chi ti ha installato Hestia. Il codice vale solo per il tuo bar: non condividerlo.</p>`;
 function formClaude() {
   if (!(S.roServizio || guard()) || !claudeOk()) return;   // sospeso o da attivare: il codice si può sempre mettere
   const c = claudeCfg() || {}, st = {url: c.url || '', codice: c.codice || ''};
   openSheet({form: true, st, title: c.url ? 'Attivazione del servizio' : 'Attiva il servizio',
-    body: () => `<p class="muted">Con il servizio attivo fotografi l’etichetta di una confezione e Claude legge lotto e scadenza, e in Oggi arrivano gli avvisi di chi gestisce il servizio. Le foto passano da un servizio di chi ti ha installato Barista Flow, che le manda a Claude: né l’app né il servizio le conservano.</p>
+    body: () => `<p class="muted">Con il servizio attivo fotografi l’etichetta di una confezione e Claude legge lotto e scadenza, e in Oggi arrivano gli avvisi di chi gestisce il servizio. Le foto passano da un servizio di chi ti ha installato Hestia, che le manda a Claude: né l’app né il servizio le conservano.</p>
       ${campiAttivazione(st)}
       <p class="err" id="ferr" role="alert"></p>`,
     foot: () => foot(c.url ? 'Prova e salva' : 'Attiva'),

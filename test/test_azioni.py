@@ -218,18 +218,18 @@ with sync_playwright() as p:
     pg.screenshot(path=str(SHOTS / "azioni_computer.png"))
     ctx.close()
 
-    # 7. Impostazioni → Aiuto: il contatto della console (BF Admin) e la mail di Barista Flow
+    # 7. Impostazioni → Aiuto: il contatto della console (BF Admin) e la mail di Hestia
     ctx, pg = newpage(br, mock, 390, 844)
     pg.goto(URL + "#impostazioni"); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_timeout(300)
     a = pg.locator(".setaiuto")
-    check(T(a.locator("h2").inner_text()) == "Aiuto" and [T(x) for x in a.locator(".row .m b").all_inner_texts()] == ["Scrivi a Barista Flow"], "senza servizio collegato: solo la mail di Barista Flow")
-    h = a.locator(".row", has_text="Scrivi a Barista Flow").get_attribute("href")
-    check(h.startswith("mailto:barista.flow.io@gmail.com?subject=Barista%20Flow%3A%20aiuto"), f"la mail parte già con l'oggetto ({h[:70]})")
+    check(T(a.locator("h2").inner_text()) == "Aiuto" and [T(x) for x in a.locator(".row .m b").all_inner_texts()] == ["Scrivi a Hestia"], "senza servizio collegato: solo la mail di Hestia")
+    h = a.locator(".row", has_text="Scrivi a Hestia").get_attribute("href")
+    check(h.startswith("mailto:barista.flow.io@gmail.com?subject=Hestia%3A%20aiuto"), f"la mail parte già con l'oggetto ({h[:70]})")
     pg.evaluate("localStorage.setItem('bf-servizio', JSON.stringify({servizio: {stato: 'attivo', fase: 'libero'}, avvisi: [], contatto: 'Luca · 333 123 4567 · assistenza@bar.it', t: Date.now()}))")
     pg.reload(); pg.wait_for_selector("#v-impostazioni"); pg.wait_for_timeout(300)
     a = pg.locator(".setaiuto")
     voci_a = [T(x) for x in a.locator(".row .m b").all_inner_texts()]
-    check(voci_a == ["Chiama l’assistenza", "Scrivi all’assistenza", "Scrivi a Barista Flow"], f"con il contatto della console: chiama e scrivi ({voci_a})")
+    check(voci_a == ["Chiama l’assistenza", "Scrivi all’assistenza", "Scrivi a Hestia"], f"con il contatto della console: chiama e scrivi ({voci_a})")
     check(a.locator(".row", has_text="Chiama").get_attribute("href") == "tel:3331234567" and T(a.locator(".row", has_text="Chiama").locator(".m > span").inner_text()) == "Luca · 333 123 4567"
           and a.locator(".row", has_text="Scrivi all").get_attribute("href").startswith("mailto:assistenza@bar.it?"), "il numero si chiama con un tocco, la mail si scrive")
     a.scroll_into_view_if_needed(); pg.screenshot(path=str(SHOTS / "aiuto_impostazioni.png"))

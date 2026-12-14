@@ -59,7 +59,7 @@ async function scriptControlla() {
 // cosa dire dell'ultimo tentativo, nella scheda dello script
 function scriptAggTxt(a) {
   if (a.esito === 'a mano') return `La versione ${a.v || POSTA_VERSIONE} dello script chiede a Google permessi nuovi: va copiata a mano, una volta, come la prima (qui sotto, «Modifica» → «Lo script c’è già? Come aggiornarlo»).`;
-  if (a.esito === 'rotta' || a.esito === 'non parte') return `La versione ${a.v || POSTA_VERSIONE} dello script non è partita: resta quella di prima, che funziona. Avvisa chi ti ha installato Barista Flow.`;
+  if (a.esito === 'rotta' || a.esito === 'non parte') return `La versione ${a.v || POSTA_VERSIONE} dello script non è partita: resta quella di prima, che funziona. Avvisa chi ti ha installato Hestia.`;
   if (a.esito === 'scaricare' || a.esito === 'rete') return 'Non sono riuscito a scaricare la versione nuova dello script: riprovo più tardi.';
   if (a.esito === 'gia') return '';
   return a.esito && a.esito !== 'ok' ? 'L’aggiornamento dello script non è riuscito: riprovo più tardi.' : '';
@@ -89,7 +89,7 @@ function spazioGoogle() {
 const fmtGB = b => (b >= 1024 ** 3 ? `${num(Math.round(b / 1024 ** 3 * 10) / 10)} GB` : b >= 1024 ** 2 ? `${num(Math.round(b / 1024 ** 2 * 10) / 10)} MB` : `${NF.format(Math.max(1, Math.round(b / 1024)))} kB`);   // come Google: i 15 GB sono 15 × 1024³ byte
 function spazioRiga() {   // in Oggi, dall'85%
   const s = spazioGoogle(); if (!s || s.quota < .85) return '';
-  return `<div class="row"><span class="row-main">${av(IC.alert, s.quota >= .95 ? 'red' : 'amb')}<span class="m"><b>Lo spazio di Google è quasi pieno</b><span>Usati ${esc(fmtGB(s.usato))} su ${esc(fmtGB(s.limite))}${s.tutto ? '' : ' nel Drive'}: quando è pieno, le mail con le fatture non arrivano più. Libera spazio in Gmail, Drive o Google Foto e svuota i cestini; la cartella Barista Flow lasciala: tiene le copie e le foto dei documenti.</span></span></span></div>`;
+  return `<div class="row"><span class="row-main">${av(IC.alert, s.quota >= .95 ? 'red' : 'amb')}<span class="m"><b>Lo spazio di Google è quasi pieno</b><span>Usati ${esc(fmtGB(s.usato))} su ${esc(fmtGB(s.limite))}${s.tutto ? '' : ' nel Drive'}: quando è pieno, le mail con le fatture non arrivano più. Libera spazio in Gmail, Drive o Google Foto e svuota i cestini; la cartella Hestia lasciala: tiene le copie e le foto dei documenti.</span></span></span></div>`;
 }
 
 /* --- chiamate allo script --- */
@@ -113,7 +113,7 @@ async function postaReq(p, params, body, ms = 45000) {   // ms: quanto aspettare
   return j;
 }
 function postaErr(e) {
-  if (e?.code === 'chiave') return 'La chiave non corrisponde: lo script del bar va copiato da Barista Flow (Script del bar → Modifica), non da GitHub, perché contiene la chiave del bar. Incollalo, salva e pubblica una nuova versione.';
+  if (e?.code === 'chiave') return 'La chiave non corrisponde: lo script del bar va copiato da Hestia (Script del bar → Modifica), non da GitHub, perché contiene la chiave del bar. Incollalo, salva e pubblica una nuova versione.';
   if (e?.name === 'AbortError') return 'Lo script non ha risposto in tempo: riprova tra poco.';
   if (!navigator.onLine) return 'Sei senza connessione: la posta si controlla quando torna.';
   if (!e?.code || e.code === 'risposta') return 'Lo script non risponde: controlla l’URL (finisce con /exec) e che l’accesso sia «Chiunque».';
@@ -279,7 +279,7 @@ function postaCard() {   // con lo script collegato: le fatture dalla posta
   if (S.ro || !postaOk() || !postaOn()) return '';
   const p = postaCfg(), n = postaMail(postaCoda());
   return `<div class="setgrp" id="posta"><h2>Fatture dalla posta</h2><div class="card"><p>Le fatture che arrivano come allegato nella casella, XML o PDF, compaiono da sole in «Importa fatture». La posta si controlla quando apri l’app e ogni 15 minuti mentre è aperta${p.controllata ? `; ultimo controllo ${esc(fmtWhen(p.controllata))}` : ''}.</p>
-    ${servLimitato() ? `<p class="note bad">${IC.alert}<span>Ferma finché il servizio di Barista Flow non torna attivo: trovi i dettagli in Oggi.</span></p>` : ''}
+    ${servLimitato() ? `<p class="note bad">${IC.alert}<span>Ferma finché il servizio di Hestia non torna attivo: trovi i dettagli in Oggi.</span></p>` : ''}
     ${n ? `<p><button type="button" class="lnk" data-act="fe-import">${n === 1 ? 'Una fattura da importare' : n + ' fatture da importare'}</button></p>` : ''}
     <div class="acts"><button type="button" class="btn" data-act="posta-sync" ${POSTA.busy || servLimitato() ? 'disabled' : ''}>Controlla adesso</button></div></div></div>`;
 }
@@ -343,7 +343,7 @@ async function postaCopia(b) {
   }
 }
 /* ---------- collegare un altro dispositivo: con il QR o con il link, a scelta ----------
-   Il link apre Barista Flow sull'altro dispositivo, che si collega da solo allo script del bar (e, se il bar ha i
+   Il link apre Hestia sull'altro dispositivo, che si collega da solo allo script del bar (e, se il bar ha i
    dispositivi sincronizzati, ne riceve i dati). URL dello script e chiave stanno dopo il #: il browser non li manda a nessun sito. */
 const POSTA_ID = /^https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]+)\/exec$/;
 function collegaLink(p) {
@@ -367,13 +367,13 @@ function collegaLeggi(testo) {   // da un link aperto o incollato: {url, chiave,
 }
 function collegaAltro() {
   const p = postaCfg(); if (!p?.url) return;
-  const link = collegaLink(p), st = {modo: 'qr'};   // prima il QR: l'altro dispositivo lo inquadra da Barista Flow
+  const link = collegaLink(p), st = {modo: 'qr'};   // prima il QR: l'altro dispositivo lo inquadra da Hestia
   const cosa = sincroOn() ? 'si collega da solo allo script del bar e ne riceve i dati' : 'si collega da solo alla posta';
   openSheet({title: 'Collega un altro dispositivo', small: true, st, link,
     body: () => `<div class="seg collega-modo" role="group"><button type="button" data-act="collega-modo" data-v="qr" aria-pressed="${st.modo === 'qr'}">Con il QR</button><button type="button" data-act="collega-modo" data-v="link" aria-pressed="${st.modo === 'link'}">Con il link</button></div>
       ${st.modo === 'qr' ? `<div class="qr">${qrSvg(link, 'Codice QR per collegare un altro dispositivo')}</div>
-        <p>Sull’altro dispositivo apri Barista Flow e inquadra questo QR: se è nuovo, con «Collega a un bar già avviato»; se no, da Impostazioni → Dispositivi del bar → «Inquadra il QR». Barista Flow ${cosa}.</p>`
-      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Barista Flow ${cosa}. Oppure incollalo lì in Impostazioni → Dispositivi del bar → «Incolla il link».</p>
+        <p>Sull’altro dispositivo apri Hestia e inquadra questo QR: se è nuovo, con «Collega a un bar già avviato»; se no, da Impostazioni → Dispositivi del bar → «Inquadra il QR». Hestia ${cosa}.</p>`
+      : `<p>Manda il link all’altro dispositivo, per esempio a te stesso su WhatsApp o per mail, e aprilo lì: Hestia ${cosa}. Oppure incollalo lì in Impostazioni → Dispositivi del bar → «Incolla il link».</p>
         <pre class="posta-link">${esc(link)}</pre>
         <div class="acts"><button type="button" class="btn pri" data-act="collega-copia">${IC.copy}Copia il link</button>${navigator.share ? '<button type="button" class="btn" data-act="collega-condividi">Condividi…</button>' : ''}</div>`}
       <p class="hint">${sincroOn() ? 'Il link apre tutti i dati del bar' : 'Il link apre le fatture della casella'}: mandalo solo a te stesso e non mostrarlo ad altri.</p>`});
@@ -398,7 +398,7 @@ async function collegaArrivo(testo) {
     : o.fase === 'errore' ? `<p class="note warn">${IC.alert}<span>${esc(o.errore)}</span></p><p class="muted">Chiedi di nuovo il QR o il link all’altro dispositivo.</p>`
     : `<p>Lo script del bar risponde${o.casella ? ` (casella <b>${esc(o.casella)}</b>)` : ''}. Collegando questo dispositivo, qui arrivano le fatture dalla posta${c.sincro ? ' e i dati del bar, che da ora restano sincronizzati con gli altri dispositivi' : ''}.</p>
       ${cur?.url ? `<p class="note warn">${IC.alert}<span>Questo dispositivo è collegato a un’altra casella${cur.casella ? ` (${esc(cur.casella)})` : ''}: lo collego a questa al suo posto.</span></p>` : ''}
-      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Barista Flow dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Dispositivi del bar → «Incolla il link») e incollalo.</span></p>` : ''}`;
+      ${ios ? `<p class="note warn" id="collega-ios">${IC.alert}<span>Su iPhone conviene usare Hestia dalla schermata Home, che ha un archivio tutto suo: copia il link, apri l’app dalla schermata Home e lì tocca «Collega a un bar già avviato» (o Impostazioni → Dispositivi del bar → «Incolla il link») e incollalo.</span></p>` : ''}`;
   o.foot = () => o.fase !== 'pronto' ? '' : ios
     ? `<button type="button" class="btn" data-act="collega-qui">Collega qui in Safari</button><button type="button" class="btn pri" data-act="collega-copia-qui">${IC.copy}Copia il link</button>`
     : `<button type="button" class="btn" data-act="close">Annulla</button><button type="button" class="btn pri" data-act="collega-qui">Collega</button>`;

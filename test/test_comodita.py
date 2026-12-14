@@ -177,7 +177,7 @@ with sync_playwright() as p:
     check(pg.locator(".sheet-wrap").count() == 1 and pg.evaluate("document.activeElement.id") == "q-globale", "il tasto / apre la ricerca")
     pg.keyboard.press("Escape")
     vis = pg.evaluate("[...document.querySelectorAll('#tabs > *')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.textContent.trim())")
-    check(vis[0].startswith("Barista Flow") and "Nuova registrazione" in vis[1] and vis[-1] == "Impostazioni", f"barra laterale desktop {vis}")
+    check(vis[0].startswith("Hestia") and "Nuova registrazione" in vis[1] and vis[-1] == "Impostazioni", f"barra laterale desktop {vis}")
     br.close()
 
 # installabile: pagina servita da un sito, senza claude.ai
@@ -191,7 +191,7 @@ try:
         pg.goto("http://localhost:8765/"); pg.wait_for_selector("#v-oggi"); pg.wait_for_timeout(800)
         check(pg.evaluate("!!document.querySelector('link[rel=manifest]')"), "manifest collegato")
         man = pg.evaluate("fetch('manifest.webmanifest').then(r => r.json())")
-        check(man["name"] == "Barista Flow" and len(man["icons"]) == 3, "manifest valido")
+        check(man["name"] == "Hestia" and len(man["icons"]) == 3, "manifest valido")
         codes = pg.evaluate("Promise.all(['icone/icon-192.png','icone/icon-512.png','icone/icon-maskable-512.png','icone/icon-180.png','icone/icon.svg','sw.js'].map(u => fetch(u).then(r => r.status)))")
         check(codes == [200] * 6, f"icone e service worker raggiungibili {codes}")
         reg = pg.evaluate("navigator.serviceWorker.ready.then(r => !!r.active)")

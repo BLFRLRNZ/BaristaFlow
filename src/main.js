@@ -31,7 +31,7 @@ async function saveFile(filename, data) {
 }
 const bizLine = () => { const c = cfg(); return [c.nome, c.indirizzo, c.piva ? 'P.IVA ' + c.piva : ''].filter(Boolean).map(esc).join(' · '); };
 function printable(title, body) {
-  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><style>body{font:15px/1.5 Arial,Helvetica,sans-serif;color:#111;max-width:800px;margin:28px auto;padding:0 20px}h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:24px 0 8px;border-bottom:1.5px solid #333;padding-bottom:4px}table{width:100%;border-collapse:collapse;margin:4px 0}th,td{border-bottom:1px solid #bbb;padding:6px 6px;text-align:left;vertical-align:top}th{font-size:13px;color:#444}.n{text-align:right;white-space:nowrap}.muted{color:#555}.box{border:1.5px solid #111;padding:10px 14px;margin:8px 0}table.kv th{width:34%}.nw{white-space:nowrap}.sub td:first-child{padding-left:22px}section{page-break-inside:avoid;margin-bottom:22px}@media print{body{margin:0}}</style></head><body>${bizLine() ? `<p class="muted" style="margin:0 0 14px">${bizLine()}</p>` : ''}${body}<p class="muted" style="margin-top:30px">Barista Flow · documento generato il ${fmtD(today())}</p></body></html>`;
+  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><style>body{font:15px/1.5 Arial,Helvetica,sans-serif;color:#111;max-width:800px;margin:28px auto;padding:0 20px}h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:24px 0 8px;border-bottom:1.5px solid #333;padding-bottom:4px}table{width:100%;border-collapse:collapse;margin:4px 0}th,td{border-bottom:1px solid #bbb;padding:6px 6px;text-align:left;vertical-align:top}th{font-size:13px;color:#444}.n{text-align:right;white-space:nowrap}.muted{color:#555}.box{border:1.5px solid #111;padding:10px 14px;margin:8px 0}table.kv th{width:34%}.nw{white-space:nowrap}.sub td:first-child{padding-left:22px}section{page-break-inside:avoid;margin-bottom:22px}@media print{body{margin:0}}</style></head><body>${bizLine() ? `<p class="muted" style="margin:0 0 14px">${bizLine()}</p>` : ''}${body}<p class="muted" style="margin-top:30px">Hestia · documento generato il ${fmtD(today())}</p></body></html>`;
 }
 function schedaDoc(r) {
   const u = unitOk(r.resaUnita), info = labelInfo(r, [r.id]), c = recCostOf(r, [r.id]);
@@ -74,7 +74,7 @@ const backupCompleto = async () => backupJSON(await dhFileBackup().catch(() => [
 async function importBackup(file) {
   let obj;
   try { obj = JSON.parse(await file.text()); } catch { toast('Il file non è un backup valido.', true); return; }
-  if (!obj || !['barista-flow', 'gestionale-bar'].includes(obj.app) || typeof obj.dati !== 'object' || !obj.dati) { toast('Il file non è un backup di Barista Flow.', true); return; }
+  if (!obj || !['barista-flow', 'gestionale-bar'].includes(obj.app) || typeof obj.dati !== 'object' || !obj.dati) { toast('Il file non è un backup di Hestia.', true); return; }
   const ops = [];
   for (const c of COLS) for (const v of (Array.isArray(obj.dati[c]) ? obj.dati[c] : [])) {
     if (!v || typeof v !== 'object' || typeof v.id !== 'string' || !/^[A-Za-z0-9_\-~:@+]{1,120}$/.test(v.id)) continue;
@@ -95,7 +95,7 @@ async function importBackup(file) {
 const guard = () => {
   if (!S.ro) return true;
   toast(ARCHIVIO.tipo === 'errore' ? 'L’archivio di questo dispositivo non si è aperto: chiudi l’app e riaprila prima di inserire dati.'
-    : S.roServizio ? (daAttivare() ? 'Per registrare dati nuovi attiva il servizio: Impostazioni → Servizio e collegamenti. Intanto puoi vedere ed esportare i dati.' : 'Barista Flow è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati.') : 'Hai accesso solo in lettura.', true);
+    : S.roServizio ? (daAttivare() ? 'Per registrare dati nuovi attiva il servizio: Impostazioni → Servizio e collegamenti. Intanto puoi vedere ed esportare i dati.' : 'Hestia è in sola lettura finché l’abbonamento è sospeso: puoi vedere ed esportare i dati.') : 'Hai accesso solo in lettura.', true);
   return false;
 };
 const sheetOf = el => { const w = el.closest('.sheet-wrap'); return w ? stack.find(x => x.el === w) : null; };
@@ -326,7 +326,7 @@ const ACT = {
   'pdf-lotto': b => { const p = S.data.produzioni.get(b.dataset.id), pdf = p && schedaProduzionePdf(p.id); if (pdf) saveFile(`Scheda di produzione ${p.lotto}.pdf`, pdf); },
   'dl-libro': () => saveFile(`Libro ingredienti ${today()}.html`, libroDoc()),
   'dl-csv': () => saveFile(`Giacenze ${today()}.csv`, csvGiacenze()),
-  'dl-backup': async () => saveFile(`Backup Barista Flow ${today()}.json`, await backupCompleto()),
+  'dl-backup': async () => saveFile(`Backup Hestia ${today()}.json`, await backupCompleto()),
   'del-sample': () => { if (guard()) clearSample(); },
   'fe-import': () => sheetFatture(),
   'fe-open': b => { const e = FE.list[+b.dataset.i]; if (e?.f) sheetFattura(e); },
@@ -368,9 +368,9 @@ const ACT = {
   'qr-incolla': b => { const o = sheetOf(b); if (o?.scan && top() === o) closeSheet(); if (!stack.some(x => x.incolla)) collegaIncolla(); },
   'collega-modo': b => { const o = sheetOf(b); if (o?.st) { o.st.modo = b.dataset.v; paintSheet(o); } },
   'collega-copia': b => { const o = sheetOf(b); if (o?.link) collegaCopia(o.link, 'Link copiato: aprilo sull’altro dispositivo, o incollalo lì in Dispositivi del bar → «Incolla il link».'); },
-  'collega-condividi': async b => { const o = sheetOf(b); if (!o?.link) return; try { await navigator.share({title: 'Barista Flow', text: 'Collega questo dispositivo al bar', url: o.link}); } catch { /* annullato */ } },
+  'collega-condividi': async b => { const o = sheetOf(b); if (!o?.link) return; try { await navigator.share({title: 'Hestia', text: 'Collega questo dispositivo al bar', url: o.link}); } catch { /* annullato */ } },
   'collega-qui': b => collegaQui(b),
-  'collega-copia-qui': b => { const o = sheetOf(b); if (o?.testo) collegaCopia(o.testo, 'Link copiato: apri Barista Flow dalla schermata Home e incollalo in «Collega a un bar già avviato».'); },
+  'collega-copia-qui': b => { const o = sheetOf(b); if (o?.testo) collegaCopia(o.testo, 'Link copiato: apri Hestia dalla schermata Home e incollalo in «Collega a un bar già avviato».'); },
   'collega-incolla': () => collegaIncolla(),
   'notif-on': () => notifAttiva(),
   'notif-off': () => notifDisattiva(),

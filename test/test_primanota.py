@@ -367,7 +367,7 @@ with sync_playwright() as p:
     xf = DIR / "prima-nota.xlsx"; dl.value.save_as(xf)
     check(dl.value.suggested_filename == "Prima nota Bar Aurora dal 01-11-2026 al 02-12-2026.xlsx", f"nome del file ({dl.value.suggested_filename})")
     wb = openpyxl.load_workbook(xf)
-    check(wb.sheetnames == ["Riepilogo", "Prima nota", "Incassi", "Spese per voce"] and wb.properties.title == "Prima nota dal 01/11/2026 al 02/12/2026" and wb.properties.creator == "Barista Flow", f"fogli e proprietà ({wb.sheetnames})")
+    check(wb.sheetnames == ["Riepilogo", "Prima nota", "Incassi", "Spese per voce"] and wb.properties.title == "Prima nota dal 01/11/2026 al 02/12/2026" and wb.properties.creator == "Hestia", f"fogli e proprietà ({wb.sheetnames})")
     st = dati(pg); cn, cd = conti(st, "2026-11-01", "2026-11-30"), conti(st, "2026-12-01", "2026-12-02")
     ws = wb["Prima nota"]; rows = list(ws.iter_rows(values_only=True))
     check(rows[0] == ("Data", "Movimento", "Voce", "Descrizione", "Documento", "Pagamento", "Entrate senza IVA", "Uscite senza IVA", "IVA", "Totale con IVA") and ws.freeze_panes == "A2" and ws.auto_filter.ref == f"A1:J{len(rows) - 3}",

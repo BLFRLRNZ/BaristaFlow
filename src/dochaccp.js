@@ -217,7 +217,7 @@ function dhFileCard() {
   const spazio = sp ? `<p class="${sp.quota >= .85 ? 'note warn' : 'muted'}">${sp.quota >= .85 ? IC.alert : ''}<span>Spazio di Google${sp.tutto ? ' (posta, Drive e Foto)' : ' (solo il Drive)'}: ${esc(fmtGB(sp.usato))} su ${esc(fmtGB(sp.limite))}. Quando è pieno le mail con le fatture non arrivano più: oltre il 90% le foto restano sui dispositivi.</span></p>` : '';
   if (!v5) return `<div class="setgrp" id="dh-file"><h2>Foto e PDF dei documenti</h2><div class="card"><p class="muted">Le foto e i PDF dei documenti HACCP restano sul dispositivo dove si aggiungono. Con lo script del bar aggiornato (dalla versione 5) passano agli altri dispositivi dal tuo Google Drive: aggiornalo da Impostazioni → Servizio e collegamenti → Script del bar.</p>${spazio}</div></div>`;
   return `<div class="setgrp" id="dh-file"><h2>Foto e PDF dei documenti</h2><div class="card">
-    <p class="muted">Passano dal tuo Google Drive (cartella Barista Flow → File): il dispositivo dove li aggiungi li carica, gli altri li scaricano quando apri il documento.</p>
+    <p class="muted">Passano dal tuo Google Drive (cartella Hestia → File): il dispositivo dove li aggiungi li carica, gli altri li scaricano quando apri il documento.</p>
     <p id="dh-conto" class="dh-conto">${fd ? `Nel Drive: ${esc(dhNFile(fd.n, fd.byte))}. ` : ''}<span class="muted">Su questo dispositivo…</span></p>
     ${DH.errore ? `<p class="note warn">${IC.alert}<span>${esc(DH.errore)}</span></p>` : ''}${spazio}
     <label class="chk"><input type="checkbox" data-dhqui ${dhQui() ? 'checked' : ''}>Tieni qui tutti i file (si vedono anche senza rete)</label>
@@ -444,6 +444,6 @@ function dhPdf() {
     d.table(cols, xs.map(x => { const s = dhStato(x, t), f = (x.file || []).length; return {cells: [dhT(x.titolo, 120) + (f ? ` (${f === 1 ? '1 file' : f + ' file'})` : ''), [x.persona, x.ente].filter(Boolean).join(' · '), validIso(x.data) ? fmtD(x.data) : '', dhScad(x) ? fmtD(dhScad(x)) + (dhRipete(x) ? ' (si rifà)' : '') : '—', s.k === 'valido' ? 'In regola' : s.t]}; }));
   }
   if (!attivi.length) { d.y += 10; d.para('Nessun documento registrato.', 10, {gray: .4}); }
-  d.y += 16; d.para('Le copie dei documenti sono nell’app Barista Flow (foto e PDF) e in originale presso il locale.', 8.5, {gray: .45});
+  d.y += 16; d.para('Le copie dei documenti sono nell’app Hestia (foto e PDF) e in originale presso il locale.', 8.5, {gray: .45});
   return d.out(`Documenti HACCP ${c.nome || ''}`.trim(), `${c.nome ? c.nome + ' · ' : ''}Documenti HACCP · ${fmtD(t)}`);
 }

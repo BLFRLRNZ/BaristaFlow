@@ -36,4 +36,4 @@ out = out.replace("/*VERSIONE*/", hashlib.sha256(out.encode("utf-8")).hexdigest(
 (root / "index.html").write_text(out, encoding="utf-8")
 print("index.html:", len(out), "byte,", out.count("\n"), "righe")
 
-# il ponte di Claude e la sua console stanno nel repository Barista-administration- (Barista Flow Admin)
+# il ponte di Claude e la sua console stanno nel repository Barista-administration- (la console Cosmos)

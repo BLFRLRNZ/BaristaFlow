@@ -9,7 +9,7 @@ function impDispositivi() {
   if (!postaOk()) return `<div class="setgrp"><div class="card"><p class="muted">${S.mode === 'cloud' ? 'Qui su claude.ai i dati del bar stanno nel tuo account: sono già gli stessi su tutti i dispositivi da cui apri l’app.' : 'I dispositivi del bar si collegano dall’app pubblicata sul tuo sito (GitHub Pages).'}</p></div></div>`;
   const reg = registered(), sinc = sincroOn();
   const aggiungi = `<div class="setgrp" id="disp-aggiungi"><h2>Aggiungi un dispositivo</h2><div class="card">
-    <p>Per avere questo bar anche su un iPad, un computer o un altro telefono: qui mostri il QR, sull’altro dispositivo lo inquadri da Barista Flow. Da quel momento hanno gli stessi dati.</p>
+    <p>Per avere questo bar anche su un iPad, un computer o un altro telefono: qui mostri il QR, sull’altro dispositivo lo inquadri da Hestia. Da quel momento hanno gli stessi dati.</p>
     ${!reg ? `<p class="note">${IC.info}<span>Prima registra il tuo bar: i dati di esempio restano solo su questo dispositivo.</span></p>`
       : !postaOn() ? `<p class="note">${IC.info}<span>I dispositivi restano insieme grazie allo script di Google del bar, lo stesso che porta le fatture dalla posta. Si prepara una volta sola: il primo passo è quello.</span></p>`
       : !sinc ? '<p class="hint">Su questo dispositivo si accende la sincronizzazione: i suoi dati diventano quelli del bar.</p>' : ''}
@@ -65,7 +65,7 @@ async function qrAvvia(o) {
     if (!stack.includes(o)) return;
     const n = e?.name || '';
     o.fase = 'errore';
-    o.errore = n === 'NotAllowedError' || n === 'SecurityError' ? 'Barista Flow non ha il permesso di usare la fotocamera. Tocca «Riprova» e consentilo; se non lo chiede più, su iPhone e iPad apri Impostazioni → Safari → Fotocamera e scegli «Chiedi». Oppure incolla il link.'
+    o.errore = n === 'NotAllowedError' || n === 'SecurityError' ? 'Hestia non ha il permesso di usare la fotocamera. Tocca «Riprova» e consentilo; se non lo chiede più, su iPhone e iPad apri Impostazioni → Safari → Fotocamera e scegli «Chiedi». Oppure incolla il link.'
       : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'Non trovo una fotocamera su questo dispositivo: incolla il link che ti dà l’altro dispositivo.'
       : n === 'NotReadableError' ? 'La fotocamera la sta usando un’altra app: chiudila e tocca «Riprova».'
       : 'La fotocamera non si è avviata: tocca «Riprova», o incolla il link.';
@@ -106,7 +106,7 @@ function qrCiclo(o) {
   }
   if (testo && Date.now() > o.avviso) {   // un QR, ma non quello per collegare un dispositivo
     o.avviso = Date.now() + 5000;
-    const m = $('#scan-msg', o.el); if (m) m.textContent = 'Questo QR non è quello di Barista Flow: sull’altro dispositivo apri Impostazioni → Dispositivi del bar → «Mostra il QR».';
+    const m = $('#scan-msg', o.el); if (m) m.textContent = 'Questo QR non è quello di Hestia: sull’altro dispositivo apri Impostazioni → Dispositivi del bar → «Mostra il QR».';
   }
   o.timer = setTimeout(() => qrCiclo(o), 60);
 }

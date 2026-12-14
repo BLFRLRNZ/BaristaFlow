@@ -4,7 +4,7 @@
    firma della riga). Se qualcosa non va, nella casella esce «NC» e si scrive cosa si è fatto. A fine mese il PDF con le
    stesse pagine della carta, da stampare e far firmare al responsabile dell'autocontrollo.
    Voci, intestazione e persone si impostano una volta (Impostazioni → Registro HACCP) o arrivano con il file del
-   registro, preparato da chi installa Barista Flow ricopiando le schede di carta. Un giorno è un documento della
+   registro, preparato da chi installa Hestia ricopiando le schede di carta. Un giorno è un documento della
    raccolta «haccp» con la data come codice: {data, chiuso, temp: {chi, t, valori, spenti, nc}, pul: {chi, t, nc}}. */
 const HC_FREQ = {G: 'Giornaliera', S: 'Settimanale', DU: 'Dopo l’uso'};
 const HC_MAXCOL = 10;   // colonne per scheda, come sulla carta
@@ -247,7 +247,7 @@ function vHaccp() {
   return head + (mese === t.slice(0, 7) ? haccpCard(true) : '') + `<div class="hc-mese"><button type="button" class="btn icon" data-act="hc-mese" data-d="-1" aria-label="Mese prima" ${mese.slice(0, 7) <= dal.slice(0, 7) ? 'disabled' : ''}>${IC.left}</button><b>${esc(cap(nome))}</b><button type="button" class="btn icon" data-act="hc-mese" data-d="1" aria-label="Mese dopo" ${mese >= t.slice(0, 7) ? 'disabled' : ''}>${IC.right}</button></div>
     ${giorni.length ? `<p class="finding">${esc(cap(sintesi))}${chiusi ? `, ${chiusi === 1 ? '1 giorno chiuso' : chiusi + ' giorni chiusi'}` : ''}${nnc ? `. ${nnc === 1 ? '1 non conformità' : nnc + ' non conformità'}.` : '.'}</p>` : ''}
     <div class="acts hc-acts"><button type="button" class="btn pri" data-act="hc-pdf" data-m="${mese}">${IC.down}PDF di ${esc(nome)}</button><button type="button" class="btn w" data-act="hc-edit">Voci del registro</button></div>
-    ${rows ? `<div class="list" id="hc-giorni">${rows}</div>` : empty(mese < dal.slice(0, 7) ? `Il registro in Barista Flow parte dal ${fmtD(dal)}.` : 'Nessun giorno da mostrare.', IC.cal)}</section>`;
+    ${rows ? `<div class="list" id="hc-giorni">${rows}</div>` : empty(mese < dal.slice(0, 7) ? `Il registro in Hestia parte dal ${fmtD(dal)}.` : 'Nessun giorno da mostrare.', IC.cal)}</section>`;
 }
 function sheetHcGiorno(iso) {
   if (!validIso(iso)) return;
@@ -356,7 +356,7 @@ function registroPdf(c, mese) {
     firme();
   }
   const nome = hcMeseNome(mese);
-  return d.out(`Registro autocontrollo alimentare ${nome}`, `${c.ditta ? c.ditta + ' · ' : ''}Registro autocontrollo alimentare di ${nome} · Barista Flow, ${fmtD(oggi)}`);
+  return d.out(`Registro autocontrollo alimentare ${nome}`, `${c.ditta ? c.ditta + ' · ' : ''}Registro autocontrollo alimentare di ${nome} · Hestia, ${fmtD(oggi)}`);
 }
 function hcScaricaPdf(mese) {
   const c = hcfg(); if (!c || !/^\d{4}-\d{2}$/.test(mese || '')) return;
@@ -380,7 +380,7 @@ function haccpSetCard() {
       <p>Le schede del registro di autocontrollo, temperature e pulizie, si compilano dal telefono con un tocco al giorno. A fine mese esce il PDF con le stesse pagine della carta, da stampare e firmare.</p>
       ${p ? `<p class="hc-pronto-set">Pronto per questo bar: <b>${esc(p.ditta || cfg().nome)}</b><br><span class="muted">${hcConta(p)}</span></p>` : ''}
       <div class="acts">${p ? '<button type="button" class="btn pri w" data-act="hc-pronto">Usa questo registro</button>' : ''}<label class="btn ${p ? '' : 'pri '}w">Importa il registro<input type="file" accept="application/json,.json" data-file="haccp" ${dis}></label><button type="button" class="btn w" data-act="hc-nuovo">Ricopia a mano le schede</button></div>
-      <p class="hint" style="margin-top:10px">Il file del registro lo prepara chi ti ha installato Barista Flow, ricopiando le schede di carta del consulente HACCP.</p></div>${dhSetCard()}</div>`;
+      <p class="hint" style="margin-top:10px">Il file del registro lo prepara chi ti ha installato Hestia, ricopiando le schede di carta del consulente HACCP.</p></div>${dhSetCard()}</div>`;
   const ns = new Set(c.pulizie.map(v => v.scheda)).size;
   return `<div class="setgrp" id="haccp-set"><h2>Registro HACCP</h2><div class="card">
       <p><b>${esc(c.ditta || cfg().nome || 'Registro di autocontrollo')}</b>${c.indirizzo || c.comune ? `<br><span class="muted">${esc([c.indirizzo, c.comune].filter(Boolean).join(', '))}</span>` : ''}<br><span class="muted">${c.pulizie.length} ${c.pulizie.length === 1 ? 'voce' : 'voci'} di pulizia${ns ? ` in ${ns === 1 ? '1 scheda' : ns + ' schede'}` : ''} · ${c.temperature.length === 1 ? '1 temperatura' : c.temperature.length + ' temperature'}${c.persone.length ? ' · ' + esc(c.persone.join(', ')) : ''}</span></p>
@@ -399,7 +399,7 @@ async function hcImporta(file) {
   let obj; try { obj = JSON.parse(await file.text()); } catch { toast('Il file non è un registro valido.', true); return; }
   const raw = obj?.tipo === 'registro-haccp' ? obj.registro : obj?.app === 'barista-flow' ? hcArr(obj.dati?.impostazioni).find(x => x?.id === 'haccp') : obj;
   const n = hcNorm(raw);
-  if (!n || (!n.pulizie.length && !n.temperature.length)) { toast('Nel file non c’è un registro HACCP di Barista Flow.', true); return; }
+  if (!n || (!n.pulizie.length && !n.temperature.length)) { toast('Nel file non c’è un registro HACCP di Hestia.', true); return; }
   await hcImposta(n, true);
 }
 const hcConta = n => { const ns = new Set(n.pulizie.map(v => v.scheda)).size; return `${n.pulizie.length} voci di pulizia${ns ? ` in ${ns === 1 ? '1 scheda' : ns + ' schede'}` : ''} e ${n.temperature.length === 1 ? '1 temperatura' : n.temperature.length + ' temperature'}`; };

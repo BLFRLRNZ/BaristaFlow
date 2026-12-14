@@ -2,7 +2,7 @@
 il browser si iscrive, l'app manda il riepilogo, lo script cifra e firma le notifiche, il «telefono» le decifra
 e il service worker dell'app le mostra. Il servizio push vero non si può raggiungere da qui: l'iscrizione del browser
 è simulata con le chiavi del telefono finto."""
-import functools, http.server, json, pathlib, socket, subprocess, sys, threading, time, urllib.request
+import functools, http.server, json, pathlib, re, socket, subprocess, sys, threading, time, urllib.request
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -10,6 +10,8 @@ from mock import MOCK_TEMPLATE
 from archivio import ATTIVO, ponte_attivo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# la versione dello script del bar, come la scrive il file nel repository
+VERS_GS = re.search(r"^var VERSIONE = \d+;", (ROOT / "apps-script" / "fatture-dalla-posta.gs").read_text(encoding="utf-8"), re.M).group(0)
 SHOTS = ROOT / "test" / "screenshot"
 fails, errors = [], []
 def check(c, m):
@@ -90,7 +92,7 @@ with sync_playwright() as p:
     pg.locator("#script .btn", has_text="Collega lo script").click(); pg.wait_for_timeout(350)
     t = top(pg); t.locator("[data-act=posta-copia]").click(); toast(pg, "Script copiato")
     copiato = pg.evaluate("navigator.clipboard.readText()")
-    check("var VERSIONE = 5;" in copiato and "__CHIAVE__" not in copiato, "lo script copiato dall'app è quello con le notifiche, con la chiave")
+    check(VERS_GS in copiato and "__CHIAVE__" not in copiato, "lo script copiato dall'app è quello con le notifiche, con la chiave")
     g("/__script", copiato)   # incollato e pubblicato su Google
     t.locator("[data-k=url]").fill(SCRIPT_URL); t.locator("[data-act=save]").click()
     toast(pg, "Script del bar collegato: fatture.bar@gmail.com"); pg.wait_for_timeout(400)
@@ -130,7 +132,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(700)
         return pg.evaluate("navigator.serviceWorker.ready.then(r => r.getNotifications()).then(ns => ns.map(n => ({title: n.title, body: n.body, tag: n.tag, url: n.data && n.data.url})))")
     shown = consegna(pr["note"])
-    check(any(x["tag"] == "prova" and x["title"] == "Barista Flow" and x["body"].startswith("Le notifiche funzionano") for x in shown), f"il service worker dell'app mostra la notifica: {shown}")
+    check(any(x["tag"] == "prova" and x["title"] == "Hestia" and x["body"].startswith("Le notifiche funzionano") for x in shown), f"il service worker dell'app mostra la notifica: {shown}")
 
     # il mattino dopo, alle 08:05, con l'app chiusa
     g("/__now", at(2026, 11, 25, 7, 50)); g("/__run?fn=controllo")
